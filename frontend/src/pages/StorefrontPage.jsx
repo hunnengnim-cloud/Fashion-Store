@@ -48,6 +48,7 @@ import {
   KEYS,
   normalizeProductCat,
   notify,
+  resolveAvatarUrl,
   saveLang,
   toggleWishlistItem,
 } from '../lib/store';
@@ -368,6 +369,12 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
   const cartCount = cart.reduce((s, i) => s + (i.qty || 1), 0);
   const activeSortLabel = sortOptions.find((s) => s.value === sortBy)?.label || (lang === 'km' ? 'ពេញនិយម' : 'Popular');
   const adminLoggedIn = isAdminUser(user);
+  const backupAdminAvatar = typeof localStorage !== 'undefined' ? localStorage.getItem('fs_admin_avatar_backup') : '';
+  const userAvatarSrc = user
+    ? (adminLoggedIn
+        ? (resolveAvatarUrl(user.avatar || user.avatar_url || backupAdminAvatar, true) || '/avatars/admin_avatar.jpg')
+        : (resolveAvatarUrl(user.avatar || user.avatar_url, false) || ''))
+    : '';
 
   const scrollTitle = activeCategory === 'all' ? (lang === 'km' ? 'ទំនិញមកដល់ថ្មីៗ' : (layout.scrollTitle || 'New Arrivals')) : hero.scrollTitle;
   const normalTitle = activeCategory === 'all' ? (lang === 'km' ? 'ផលិតផលទាំងអស់' : (layout.normalTitle || 'All Products')) : hero.catalogTitle;
@@ -691,53 +698,66 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
                   aria-expanded={userMenuOpen}
                   aria-label="User Account Menu"
                 >
-                  {user.avatar || user.avatar_url ? (
+                  {userAvatarSrc ? (
                     <img
-                      src={user.avatar || user.avatar_url}
-                      alt={user.name}
+                      src={userAvatarSrc}
+                      alt={user.name || 'User'}
                       className="nav-user-img"
-                      onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        if (adminLoggedIn) {
+                          e.currentTarget.src = '/avatars/admin_avatar.jpg';
+                        } else {
+                          e.currentTarget.style.display = 'none';
+                        }
+                      }}
                     />
-                  ) : (
-                    <span className="nav-user-avatar-dot">
-                      {(user.name || user.email || 'U')[0].toUpperCase()}
+                    ) : (
+                      <span className="nav-user-avatar-dot">
+                        {(user.name || user.email || 'U')[0].toUpperCase()}
+                      </span>
+                    )}
+                    <span className="nav-user-name">
+                      {user.name?.split(' ')[0] || (lang === 'km' ? 'គណនី' : 'Account')}
                     </span>
-                  )}
-                  <span className="nav-user-name">
-                    {user.name?.split(' ')[0] || (lang === 'km' ? 'គណនី' : 'Account')}
-                  </span>
-                  <span className={`nav-user-chevron ${userMenuOpen ? 'open' : ''}`}>▾</span>
-                </button>
+                    <span className={`nav-user-chevron ${userMenuOpen ? 'open' : ''}`}>▾</span>
+                  </button>
 
-                {userMenuOpen && (
-                  <div className="user-dropdown-menu" style={{ right: 0, top: 'calc(100% + 10px)' }}>
-                    <div className="user-dropdown-header">
-                      {user.avatar || user.avatar_url ? (
-                        <img
-                          src={user.avatar || user.avatar_url}
-                          alt={user.name}
-                          style={{
-                            width: 44,
-                            height: 44,
-                            borderRadius: '50%',
-                            objectFit: 'cover',
-                            border: '2px solid var(--accent)',
-                            boxShadow: '0 2px 8px rgba(0,0,0,0.12)',
-                          }}
-                        />
-                      ) : (
-                        <div className="user-dropdown-avatar">
-                          {(user.name || user.email || 'U')[0].toUpperCase()}
+                  {userMenuOpen && (
+                    <div className="user-dropdown-menu" style={{ right: 0, top: 'calc(100% + 10px)' }}>
+                      <div className="user-dropdown-header">
+                        {userAvatarSrc ? (
+                          <img
+                            src={userAvatarSrc}
+                            alt={user.name || 'User'}
+                            style={{
+                              width: 44,
+                              height: 44,
+                              borderRadius: '50%',
+                              objectFit: 'cover',
+                              border: '2px solid var(--accent)',
+                              boxShadow: '0 2px 8px rgba(0,0,0,0.12)',
+                            }}
+                            onError={(e) => {
+                              e.currentTarget.onerror = null;
+                              if (isCurrentAdmin) {
+                                e.currentTarget.src = '/avatars/admin_avatar.jpg';
+                              }
+                            }}
+                          />
+                        ) : (
+                          <div className="user-dropdown-avatar">
+                            {(user.name || user.email || 'U')[0].toUpperCase()}
+                          </div>
+                        )}
+                        <div className="user-dropdown-info">
+                          <div className="user-dropdown-name">{user.name || (lang === 'km' ? 'អតិថិជនកិត្តិយស' : 'Valued Customer')}</div>
+                          <div className="user-dropdown-email" title={user.email}>{user.email}</div>
+                          <span className="user-dropdown-badge">
+                            {adminLoggedIn ? (lang === 'km' ? 'អ្នកគ្រប់គ្រងហាង' : 'Store Administrator') : (lang === 'km' ? 'អតិថិជនបានផ្ទៀងផ្ទាត់' : 'Verified Customer')}
+                          </span>
                         </div>
-                      )}
-                      <div className="user-dropdown-info">
-                        <div className="user-dropdown-name">{user.name || (lang === 'km' ? 'អតិថិជនកិត្តិយស' : 'Valued Customer')}</div>
-                        <div className="user-dropdown-email" title={user.email}>{user.email}</div>
-                        <span className="user-dropdown-badge">
-                          {adminLoggedIn ? (lang === 'km' ? 'អ្នកគ្រប់គ្រងហាង' : 'Store Administrator') : (lang === 'km' ? 'អតិថិជនបានផ្ទៀងផ្ទាត់' : 'Verified Customer')}
-                        </span>
                       </div>
-                    </div>
 
                     <div className="user-dropdown-divider" />
 
@@ -1427,8 +1447,16 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
               aria-label="Account"
             >
               <div className="mobile-dock-icon">
-                {user.avatar || user.avatar_url ? (
-                  <img src={user.avatar || user.avatar_url} alt="" className="mobile-dock-avatar" />
+                {user.avatar || user.avatar_url || (adminLoggedIn ? '/avatars/admin_avatar.jpg' : '') ? (
+                  <img
+                    src={resolveAvatarUrl(user.avatar || user.avatar_url, adminLoggedIn) || (adminLoggedIn ? '/avatars/admin_avatar.jpg' : '')}
+                    alt=""
+                    className="mobile-dock-avatar"
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      if (adminLoggedIn) e.currentTarget.src = '/avatars/admin_avatar.jpg';
+                    }}
+                  />
                 ) : (
                   <span className="mobile-dock-avatar-dot">{(user.name || user.email || 'U')[0].toUpperCase()}</span>
                 )}
@@ -1439,9 +1467,9 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
             {userMenuOpen && (
               <div className="user-dropdown-menu mobile-user-dropdown-menu">
                 <div className="user-dropdown-header">
-                  {user.avatar || user.avatar_url ? (
+                  {user.avatar || user.avatar_url || (adminLoggedIn ? '/avatars/admin_avatar.jpg' : '') ? (
                     <img
-                      src={user.avatar || user.avatar_url}
+                      src={resolveAvatarUrl(user.avatar || user.avatar_url, adminLoggedIn) || (adminLoggedIn ? '/avatars/admin_avatar.jpg' : '')}
                       alt={user.name}
                       style={{
                         width: 44,
@@ -1450,6 +1478,10 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
                         objectFit: 'cover',
                         border: '2px solid var(--accent)',
                         boxShadow: '0 2px 8px rgba(0,0,0,0.12)',
+                      }}
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        if (adminLoggedIn) e.currentTarget.src = '/avatars/admin_avatar.jpg';
                       }}
                     />
                   ) : (

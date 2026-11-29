@@ -82,8 +82,14 @@ export function getUser() {
     const user = JSON.parse(raw);
     if (user) {
       const isUserAdmin = isAdminUser(user);
-      if (user.avatar) user.avatar = resolveAvatarUrl(user.avatar, isUserAdmin);
-      if (user.avatar_url) user.avatar_url = resolveAvatarUrl(user.avatar_url, isUserAdmin);
+      const backupAvatar = typeof localStorage !== 'undefined' ? localStorage.getItem('fs_admin_avatar_backup') : '';
+      if (isUserAdmin) {
+        user.avatar = resolveAvatarUrl(user.avatar || user.avatar_url || backupAvatar, true) || '/avatars/admin_avatar.jpg';
+        user.avatar_url = user.avatar;
+      } else {
+        if (user.avatar) user.avatar = resolveAvatarUrl(user.avatar, false);
+        if (user.avatar_url) user.avatar_url = resolveAvatarUrl(user.avatar_url, false);
+      }
     }
     return user;
   } catch {
