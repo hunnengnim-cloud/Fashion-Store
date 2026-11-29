@@ -81,8 +81,9 @@ export function getUser() {
     if (!raw) return null;
     const user = JSON.parse(raw);
     if (user) {
-      if (user.avatar) user.avatar = resolveAvatarUrl(user.avatar);
-      if (user.avatar_url) user.avatar_url = resolveAvatarUrl(user.avatar_url);
+      const isUserAdmin = isAdminUser(user);
+      if (user.avatar) user.avatar = resolveAvatarUrl(user.avatar, isUserAdmin);
+      if (user.avatar_url) user.avatar_url = resolveAvatarUrl(user.avatar_url, isUserAdmin);
     }
     return user;
   } catch {
@@ -90,12 +91,15 @@ export function getUser() {
   }
 }
 
-export function resolveAvatarUrl(url) {
+export function resolveAvatarUrl(url, isAdmin = false) {
   if (!url || typeof url !== 'string' || url.includes('pravatar.cc')) {
-    if (typeof window !== 'undefined') {
-      return `${window.location.origin}/avatars/admin_avatar.jpg`;
+    if (isAdmin) {
+      if (typeof window !== 'undefined') {
+        return `${window.location.origin}/avatars/admin_avatar.jpg`;
+      }
+      return '/avatars/admin_avatar.jpg';
     }
-    return '/avatars/admin_avatar.jpg';
+    return '';
   }
   if (url.startsWith('data:')) return url;
   if (typeof window !== 'undefined') {

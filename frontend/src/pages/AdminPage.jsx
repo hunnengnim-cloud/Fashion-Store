@@ -2992,71 +2992,78 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                         </tr>
                       </thead>
                       <tbody>
-                        {users.map((u) => (
-                          <tr key={u.id}>
-                            <td>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                                <div style={{ position: 'relative', width: 36, height: 36, flexShrink: 0 }}>
-                                  {(u.roles?.includes('super_admin') || u.avatar || u.avatar_url || u.email?.includes('hunnengnim') || u.email?.includes('neng1207')) ? (
-                                    <img
-                                      src={u.roles?.includes('super_admin') ? (resolveAvatarUrl(avatarPreview || user?.avatar_url || user?.avatar || u.avatar) || '/avatars/admin_avatar.jpg') : (resolveAvatarUrl(u.avatar || u.avatar_url) || (u.email?.includes('hunnengnim') ? '/avatars/hunnengnim.jpg' : '/avatars/neng.jpg'))}
-                                      alt={u.name}
-                                      style={{
-                                        width: 36,
-                                        height: 36,
-                                        borderRadius: '50%',
-                                        objectFit: 'cover',
-                                        border: u.roles?.includes('super_admin') ? '2px solid #d4af37' : '2px solid #3b82f6',
-                                        boxShadow: '0 2px 6px rgba(0,0,0,0.12)',
-                                        display: 'block',
-                                      }}
-                                      onError={(e) => {
-                                        if (u.roles?.includes('super_admin')) {
-                                          e.currentTarget.onerror = null;
-                                          e.currentTarget.src = '/avatars/admin_avatar.jpg';
-                                          return;
-                                        }
-                                        if (!e.currentTarget.dataset.retried) {
-                                          e.currentTarget.dataset.retried = 'true';
-                                          if (u.email?.includes('hunnengnim')) {
-                                            e.currentTarget.src = '/avatars/hunnengnim.jpg';
+                        {users.map((u) => {
+                          const isSuperAdmin = u.roles?.includes('super_admin') || String(u.email || '').toLowerCase().includes('adminstore');
+                          const customerAvatar = u.avatar || u.avatar_url || (u.email?.includes('hunnengnim') ? '/avatars/hunnengnim.jpg' : (u.email?.includes('neng1207') ? '/avatars/neng.jpg' : ''));
+                          const avatarSrc = isSuperAdmin
+                            ? (resolveAvatarUrl(avatarPreview || user?.avatar_url || user?.avatar || u.avatar, true) || '/avatars/admin_avatar.jpg')
+                            : (resolveAvatarUrl(customerAvatar, false));
+
+                          return (
+                            <tr key={u.id}>
+                              <td>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                                  <div style={{ position: 'relative', width: 36, height: 36, flexShrink: 0 }}>
+                                    {avatarSrc ? (
+                                      <img
+                                        src={avatarSrc}
+                                        alt={u.name}
+                                        style={{
+                                          width: 36,
+                                          height: 36,
+                                          borderRadius: '50%',
+                                          objectFit: 'cover',
+                                          border: isSuperAdmin ? '2px solid #d4af37' : '2px solid #3b82f6',
+                                          boxShadow: '0 2px 6px rgba(0,0,0,0.12)',
+                                          display: 'block',
+                                        }}
+                                        onError={(e) => {
+                                          if (isSuperAdmin) {
+                                            e.currentTarget.onerror = null;
+                                            e.currentTarget.src = '/avatars/admin_avatar.jpg';
                                             return;
                                           }
-                                          if (u.email?.includes('neng1207')) {
-                                            e.currentTarget.src = '/avatars/neng.jpg';
-                                            return;
+                                          if (!e.currentTarget.dataset.retried) {
+                                            e.currentTarget.dataset.retried = 'true';
+                                            if (u.email?.includes('hunnengnim')) {
+                                              e.currentTarget.src = '/avatars/hunnengnim.jpg';
+                                              return;
+                                            }
+                                            if (u.email?.includes('neng1207')) {
+                                              e.currentTarget.src = '/avatars/neng.jpg';
+                                              return;
+                                            }
                                           }
-                                        }
-                                        e.currentTarget.style.display = 'none';
-                                        if (e.currentTarget.nextSibling) {
-                                          e.currentTarget.nextSibling.style.display = 'flex';
-                                        }
-                                      }}
-                                    />
-                                  ) : null}
-                                  <div style={{
-                                    width: 36,
-                                    height: 36,
-                                    borderRadius: '50%',
-                                    background: u.roles?.includes('super_admin') ? 'linear-gradient(135deg, #d4af37, #b8860b)' : 'rgba(59, 130, 246, 0.15)',
-                                    color: u.roles?.includes('super_admin') ? '#0b0f19' : '#2563eb',
-                                    display: (u.avatar || u.roles?.includes('super_admin') || u.avatar_url || u.email?.includes('hunnengnim') || u.email?.includes('neng1207')) ? 'none' : 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    fontWeight: 800,
-                                    fontSize: 13,
-                                  }}>
-                                    {(u.name || 'U')[0].toUpperCase()}
+                                          e.currentTarget.style.display = 'none';
+                                          if (e.currentTarget.nextSibling) {
+                                            e.currentTarget.nextSibling.style.display = 'flex';
+                                          }
+                                        }}
+                                      />
+                                    ) : null}
+                                    <div style={{
+                                      width: 36,
+                                      height: 36,
+                                      borderRadius: '50%',
+                                      background: isSuperAdmin ? 'linear-gradient(135deg, #d4af37, #b8860b)' : 'rgba(59, 130, 246, 0.15)',
+                                      color: isSuperAdmin ? '#0b0f19' : '#2563eb',
+                                      display: avatarSrc ? 'none' : 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      fontWeight: 800,
+                                      fontSize: 13,
+                                    }}>
+                                      {(u.name || 'U')[0].toUpperCase()}
+                                    </div>
+                                  </div>
+                                  <div>
+                                    <div style={{ fontWeight: 700 }}>
+                                      {u.email?.includes('hunnengnim') ? 'Nim' : (u.email?.includes('neng1207') ? 'Neng Neng12' : u.name)}
+                                    </div>
+                                    <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>ID #{u.id}</div>
                                   </div>
                                 </div>
-                                <div>
-                                  <div style={{ fontWeight: 700 }}>
-                                    {u.email?.includes('hunnengnim') ? 'Nim' : (u.email?.includes('neng1207') ? 'Neng Neng12' : u.name)}
-                                  </div>
-                                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>ID #{u.id}</div>
-                                </div>
-                              </div>
-                            </td>
+                              </td>
                             <td>
                               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                                 <span>{u.email}</span>
@@ -3108,7 +3115,8 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                               </div>
                             </td>
                           </tr>
-                        ))}
+                        );
+                      })}
                       </tbody>
                     </table>
                   </div>

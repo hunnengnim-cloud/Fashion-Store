@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use Database\Seeders\AdminUserSeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class AuthSecurityTest extends TestCase
@@ -54,8 +56,14 @@ class AuthSecurityTest extends TestCase
      */
     public function test_admin_login_rejects_customer_user(): void
     {
+        $customer = User::factory()->create([
+            'email' => 'testcustomer@example.com',
+            'password' => Hash::make('Test@1234'),
+        ]);
+        $customer->assignRole('customer');
+
         $response = $this->postJson('/api/v1/login', [
-            'email' => 'dara@example.com',
+            'email' => $customer->email,
             'password' => 'Test@1234',
             'role' => 'admin',
         ]);
