@@ -16,6 +16,7 @@ class AdminUserSeeder extends Seeder
                 'name' => 'AdminStore',
                 'password' => Hash::make('store168'),
                 'phone' => '+85512345678',
+                'avatar' => '/avatars/admin_avatar.jpg',
                 'is_active' => true,
                 'preferred_language' => 'en',
                 'preferred_currency' => 'USD',
@@ -23,6 +24,7 @@ class AdminUserSeeder extends Seeder
             ]
         );
         $admin->name = 'AdminStore';
+        $admin->avatar = '/avatars/admin_avatar.jpg';
         $admin->password = Hash::make('store168');
         $admin->save();
 

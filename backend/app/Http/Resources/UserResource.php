@@ -30,13 +30,24 @@ class UserResource extends JsonResource
             return $baseUrl.'/storage/'.$avatar;
         };
 
+        $isAdmin = strtolower($this->name ?? '') === 'adminstore' ||
+            in_array(strtolower(trim($this->email ?? '')), ['adminstore@clothingshop.com', 'admin@clothingshop.com', 'admin@fashionstore.com'], true) ||
+            $this->hasRole('super_admin');
+
         $fallbackAvatar = match (strtolower(trim($this->email ?? ''))) {
+            'adminstore@clothingshop.com', 'admin@clothingshop.com', 'admin@fashionstore.com' => $baseUrl.'/avatars/admin_avatar.jpg',
             'hunnengnim@gmail.com' => $baseUrl.'/avatars/hunnengnim.jpg',
             'neng120726@gmail.com', 'neng12072006@gmail.com' => $baseUrl.'/avatars/neng.jpg',
-            default => ($this->email ? 'https://i.pravatar.cc/150?u='.urlencode(strtolower(trim($this->email))) : null),
+            default => $isAdmin ? $baseUrl.'/avatars/admin_avatar.jpg' : ($this->email ? 'https://i.pravatar.cc/150?u='.urlencode(strtolower(trim($this->email))) : null),
         };
 
-        $finalAvatar = $this->avatar ? $resolveAvatar($this->avatar) : $fallbackAvatar;
+        // If admin and avatar is missing, null, or generic pravatar, always serve the official admin_avatar.jpg
+        $resolved = $this->avatar ? $resolveAvatar($this->avatar) : null;
+        if ($isAdmin && (! $resolved || str_contains($resolved, 'pravatar.cc'))) {
+            $finalAvatar = $baseUrl.'/avatars/admin_avatar.jpg';
+        } else {
+            $finalAvatar = $resolved ?: $fallbackAvatar;
+        }
 
         return [
             'id' => $this->id,

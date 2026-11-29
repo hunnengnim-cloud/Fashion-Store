@@ -91,7 +91,12 @@ export function getUser() {
 }
 
 export function resolveAvatarUrl(url) {
-  if (!url || typeof url !== 'string') return '';
+  if (!url || typeof url !== 'string' || url.includes('pravatar.cc')) {
+    if (typeof window !== 'undefined') {
+      return `${window.location.origin}/avatars/admin_avatar.jpg`;
+    }
+    return '/avatars/admin_avatar.jpg';
+  }
   if (url.startsWith('data:')) return url;
   if (typeof window !== 'undefined') {
     if (url.startsWith('http://localhost:8000') || url.startsWith('https://localhost:8000')) {

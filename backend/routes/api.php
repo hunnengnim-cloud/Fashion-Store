@@ -295,11 +295,17 @@ Route::prefix('v1')->group(function (): void {
                             } else {
                                 $avatarUrl = $baseUrl.'/storage/'.$u->avatar;
                             }
-                        } else {
+                        }
+                        $isAdminUser = strtolower($u->name ?? '') === 'adminstore' ||
+                            in_array(strtolower(trim($u->email ?? '')), ['adminstore@clothingshop.com', 'admin@clothingshop.com', 'admin@fashionstore.com'], true) ||
+                            $u->hasRole('super_admin');
+
+                        if (! $avatarUrl || ($isAdminUser && str_contains($avatarUrl, 'pravatar.cc'))) {
                             $avatarUrl = match (strtolower(trim($u->email ?? ''))) {
+                                'adminstore@clothingshop.com', 'admin@clothingshop.com', 'admin@fashionstore.com' => $baseUrl.'/avatars/admin_avatar.jpg',
                                 'hunnengnim@gmail.com' => $baseUrl.'/avatars/hunnengnim.jpg',
                                 'neng120726@gmail.com', 'neng12072006@gmail.com' => $baseUrl.'/avatars/neng.jpg',
-                                default => $u->email ? 'https://i.pravatar.cc/150?u='.urlencode(strtolower(trim($u->email))) : null,
+                                default => $isAdminUser ? $baseUrl.'/avatars/admin_avatar.jpg' : ($u->email ? 'https://i.pravatar.cc/150?u='.urlencode(strtolower(trim($u->email))) : null),
                             };
                         }
 

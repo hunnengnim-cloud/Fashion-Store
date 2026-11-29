@@ -1159,20 +1159,15 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
               title={t.topbar.profileHint}
               aria-label={user?.name || 'Admin'}
             >
-              {!avatarImgError && (avatarPreview || user?.avatar || user?.avatar_url) ? (
-                <img
-                  src={resolveAvatarUrl(avatarPreview || user?.avatar_url || user?.avatar)}
-                  alt={user?.name || 'Admin'}
-                  className="admin-profile-avatar"
-                  onError={() => {
-                    setAvatarImgError(true);
-                  }}
-                />
-              ) : (
-                <span className="admin-profile-crown">
-                  👑
-                </span>
-              )}
+              <img
+                src={resolveAvatarUrl(avatarPreview || user?.avatar_url || user?.avatar) || '/avatars/admin_avatar.jpg'}
+                alt={user?.name || 'Admin'}
+                className="admin-profile-avatar"
+                onError={(e) => {
+                  e.currentTarget.onerror = null;
+                  e.currentTarget.src = '/avatars/admin_avatar.jpg';
+                }}
+              />
               <span className="admin-profile-name">{user?.name || 'Admin'}</span>
               <span className="admin-profile-gear">⚙️</span>
             </button>
@@ -2880,9 +2875,9 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                             <td>
                               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                                 <div style={{ position: 'relative', width: 36, height: 36, flexShrink: 0 }}>
-                                  {(u.roles?.includes('super_admin') ? (avatarPreview || user?.avatar_url || user?.avatar || u.avatar) : (u.avatar || u.avatar_url || (u.email?.includes('hunnengnim') ? '/avatars/hunnengnim.jpg' : null) || (u.email?.includes('neng1207') ? '/avatars/neng.jpg' : null))) ? (
+                                  {(u.roles?.includes('super_admin') || u.avatar || u.avatar_url || u.email?.includes('hunnengnim') || u.email?.includes('neng1207')) ? (
                                     <img
-                                      src={u.roles?.includes('super_admin') ? (avatarPreview || user?.avatar_url || user?.avatar || u.avatar) : (u.avatar || u.avatar_url || (u.email?.includes('hunnengnim') ? '/avatars/hunnengnim.jpg' : '/avatars/neng.jpg'))}
+                                      src={u.roles?.includes('super_admin') ? (resolveAvatarUrl(avatarPreview || user?.avatar_url || user?.avatar || u.avatar) || '/avatars/admin_avatar.jpg') : (resolveAvatarUrl(u.avatar || u.avatar_url) || (u.email?.includes('hunnengnim') ? '/avatars/hunnengnim.jpg' : '/avatars/neng.jpg'))}
                                       alt={u.name}
                                       style={{
                                         width: 36,
@@ -2894,6 +2889,11 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                                         display: 'block',
                                       }}
                                       onError={(e) => {
+                                        if (u.roles?.includes('super_admin')) {
+                                          e.currentTarget.onerror = null;
+                                          e.currentTarget.src = '/avatars/admin_avatar.jpg';
+                                          return;
+                                        }
                                         if (!e.currentTarget.dataset.retried) {
                                           e.currentTarget.dataset.retried = 'true';
                                           if (u.email?.includes('hunnengnim')) {
@@ -2918,7 +2918,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                                     borderRadius: '50%',
                                     background: u.roles?.includes('super_admin') ? 'linear-gradient(135deg, #d4af37, #b8860b)' : 'rgba(59, 130, 246, 0.15)',
                                     color: u.roles?.includes('super_admin') ? '#0b0f19' : '#2563eb',
-                                    display: u.avatar ? 'none' : 'flex',
+                                    display: (u.avatar || u.roles?.includes('super_admin') || u.avatar_url || u.email?.includes('hunnengnim') || u.email?.includes('neng1207')) ? 'none' : 'flex',
                                     alignItems: 'center',
                                     justifyContent: 'center',
                                     fontWeight: 800,
@@ -3131,39 +3131,23 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                         {/* Centered Avatar Display */}
                         <div style={{ textAlign: 'center', padding: '16px 0 20px' }}>
                           <div style={{ position: 'relative', width: 110, height: 110, margin: '0 auto 14px' }}>
-                            {avatarPreview || user?.avatar || user?.avatar_url ? (
-                              <img
-                                src={resolveAvatarUrl(avatarPreview || user?.avatar_url || user?.avatar)}
-                                alt="Admin Avatar Preview"
-                                style={{
-                                  width: 110,
-                                  height: 110,
-                                  borderRadius: '50%',
-                                  objectFit: 'cover',
-                                  border: '3.5px solid #d4af37',
-                                  boxShadow: '0 8px 24px rgba(212, 175, 55, 0.28)',
-                                  display: 'block',
-                                }}
-                              />
-                            ) : (
-                              <div
-                                style={{
-                                  width: 110,
-                                  height: 110,
-                                  borderRadius: '50%',
-                                  background: 'linear-gradient(135deg, #d4af37, #aa7c11)',
-                                  border: '3.5px solid #d4af37',
-                                  boxShadow: '0 8px 24px rgba(212, 175, 55, 0.28)',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  fontSize: 48,
-                                  color: '#ffffff',
-                                }}
-                              >
-                                👑
-                              </div>
-                            )}
+                            <img
+                              src={resolveAvatarUrl(avatarPreview || user?.avatar_url || user?.avatar) || '/avatars/admin_avatar.jpg'}
+                              alt="Admin Avatar"
+                              onError={(e) => {
+                                e.currentTarget.onerror = null;
+                                e.currentTarget.src = '/avatars/admin_avatar.jpg';
+                              }}
+                              style={{
+                                width: 110,
+                                height: 110,
+                                borderRadius: '50%',
+                                objectFit: 'cover',
+                                border: '3.5px solid #d4af37',
+                                boxShadow: '0 8px 24px rgba(212, 175, 55, 0.28)',
+                                display: 'block',
+                              }}
+                            />
                             <div style={{
                               position: 'absolute',
                               bottom: 4,
