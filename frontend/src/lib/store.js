@@ -466,6 +466,44 @@ export const DEFAULT_INVENTORY_MOVEMENTS = [
     dateStr: 'Nov 24, 2026 · 02:40 PM',
     user: 'AdminStore',
   },
+  {
+    id: 'MOV-1732592000',
+    type: 'damaged',
+    sku: 'CS-MSH-001',
+    productName: 'Essential Linen Shirt',
+    productImage: 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=120&q=80',
+    qty: 1,
+    stockBefore: 37,
+    stockAfter: 36,
+    reference: 'DMG-202611-003',
+    location: 'Warehouse Inspection Zone',
+    damageType: 'Torn Fabric / Seam Defect',
+    disposalAction: 'Written-off & Discarded',
+    reason: 'Damaged during unboxing inspection',
+    timestamp: '2026-11-24T11:20:00.000Z',
+    dateStr: 'Nov 24, 2026 · 11:20 AM',
+    user: 'AdminStore',
+  },
+  {
+    id: 'MOV-1732581000',
+    type: 'count_stock',
+    sku: 'CS-MPN-005',
+    productName: 'Slim Chino Pants',
+    productImage: 'https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?w=120&q=80',
+    qty: 2,
+    stockBefore: 26,
+    stockAfter: 28,
+    variance: 2,
+    physicalCount: 28,
+    systemStock: 26,
+    reference: 'AUD-202611-012',
+    location: 'BKK1 Flagship Boutique',
+    auditor: 'AdminStore',
+    reason: 'Monthly Physical Stock Audit (Reconciled +2 units)',
+    timestamp: '2026-11-23T16:00:00.000Z',
+    dateStr: 'Nov 23, 2026 · 04:00 PM',
+    user: 'AdminStore',
+  },
 ];
 
 export function getInventoryMovements() {
@@ -473,7 +511,16 @@ export function getInventoryMovements() {
     const raw = localStorage.getItem(KEYS.INVENTORY_MOVEMENTS);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed;
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        const hasDamagedOrAudit = parsed.some((m) => m.type === 'damaged' || m.type === 'count_stock');
+        if (!hasDamagedOrAudit) {
+          const missingDefaults = DEFAULT_INVENTORY_MOVEMENTS.filter(
+            (def) => !parsed.some((p) => p.id === def.id)
+          );
+          return [...parsed, ...missingDefaults];
+        }
+        return parsed;
+      }
     }
   } catch {
     // fallback

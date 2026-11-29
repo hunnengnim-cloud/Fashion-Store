@@ -165,7 +165,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
 
   // Inventory Operation Modal
   const [invModalOpen, setInvModalOpen] = useState(false);
-  const [invOperationType, setInvOperationType] = useState('stock_in'); // 'stock_in' | 'stock_out' | 'transfer' | 'return'
+  const [invOperationType, setInvOperationType] = useState('stock_in'); // 'stock_in' | 'stock_out' | 'transfer' | 'return' | 'damaged' | 'count_stock'
   const [invSelectedSku, setInvSelectedSku] = useState('');
   const [invQty, setInvQty] = useState(10);
   const [invSupplier, setInvSupplier] = useState('');
@@ -175,6 +175,10 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
   const [invFromLocation, setInvFromLocation] = useState('ឃ្លាំងកណ្តាល (Central Warehouse)');
   const [invToLocation, setInvToLocation] = useState('ហាងលក់រាយ (Retail Boutique)');
   const [invCondition, setInvCondition] = useState('Perfect (គុណភាពល្អឥតខ្ចោះ)');
+  const [invDamageType, setInvDamageType] = useState('រហែក ឬខូចថ្នេរដេរ');
+  const [invDisposalAction, setInvDisposalAction] = useState('កម្ទេចចោល / បោះបង់');
+  const [invPhysicalCount, setInvPhysicalCount] = useState('');
+  const [invAuditor, setInvAuditor] = useState('');
   const [invNotes, setInvNotes] = useState('');
 
   const adminAuthorized = isAdminUser(user);
@@ -302,6 +306,8 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
     const outCount = invMovements.filter((m) => m.type === 'stock_out').reduce((s, m) => s + Math.abs(Number(m.qty || m.quantity_change) || 0), 0);
     const transferCount = invMovements.filter((m) => m.type === 'transfer').reduce((s, m) => s + Math.abs(Number(m.qty || m.quantity_change) || 0), 0);
     const returnCount = invMovements.filter((m) => m.type === 'return').reduce((s, m) => s + Math.abs(Number(m.qty || m.quantity_change) || 0), 0);
+    const damagedCount = invMovements.filter((m) => m.type === 'damaged').reduce((s, m) => s + Math.abs(Number(m.qty || m.quantity_change) || 0), 0);
+    const countStockAuditCount = invMovements.filter((m) => m.type === 'count_stock').length;
 
     return {
       totalUnits,
@@ -312,6 +318,8 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
       outCount,
       transferCount,
       returnCount,
+      damagedCount,
+      countStockAuditCount,
     };
   }, [products, invMovements]);
 
@@ -546,9 +554,16 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
   };
 
   const handleOpenInventoryModal = (opType = 'stock_in', sku = '') => {
+    const targetSku = sku || (products[0]?.sku || '');
+    const prod = products.find((p) => p.sku === targetSku);
+    const currentStock = prod ? (Number(prod.stock) || 0) : 0;
     setInvOperationType(opType);
-    setInvSelectedSku(sku || (products[0]?.sku || ''));
-    setInvQty(10);
+    setInvSelectedSku(targetSku);
+    setInvQty(opType === 'damaged' ? 1 : 10);
+    setInvPhysicalCount(currentStock);
+    setInvAuditor(user?.name || 'AdminStore');
+    setInvDamageType(lang === 'km' ? 'រហែក ឬខូចថ្នេរដេរ' : 'Torn or Stitching Defect');
+    setInvDisposalAction(lang === 'km' ? 'កម្ទេចចោល / បោះបង់' : 'Scrapped / Discarded');
     setInvSupplier('');
     setInvUnitCost('');
     setInvReason('');
@@ -565,7 +580,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
       return;
     }
 
-    const qtyNum = Math.max(1, parseInt(invQty, 10) || 1);
+    let qtyNum = Math.max(1, parseInt(invQty, 10) || 1);
     const currentStock = Number(targetProd.stock) || 0;
     let nextStock = currentStock;
 
@@ -594,6 +609,21 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
       }
     } else if (invOperationType === 'return') {
       nextStock = currentStock + qtyNum;
+    } else if (invOperationType === 'damaged') {
+      if (currentStock < qtyNum) {
+        notify(
+          lang === 'km'
+            ? `ស្តុកមិនគ្រប់គ្រាន់សម្រាប់កាត់ខូចខាតទេ! ស្តុកបច្ចុប្បន្នមានតែ ${currentStock}`
+            : `Insufficient stock to write off as damaged! Current stock is ${currentStock}`,
+          'error'
+        );
+        return;
+      }
+      nextStock = Math.max(0, currentStock - qtyNum);
+    } else if (invOperationType === 'count_stock') {
+      const physicalCountNum = Math.max(0, parseInt(invPhysicalCount, 10) || 0);
+      nextStock = physicalCountNum;
+      qtyNum = Math.abs(nextStock - currentStock);
     }
 
     const updatedProducts = products.map((p) => (p.sku === invSelectedSku ? { ...p, stock: nextStock } : p));
@@ -608,11 +638,29 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
       qty: qtyNum,
       stockBefore: currentStock,
       stockAfter: nextStock,
-      reference: invRef || `${invOperationType.toUpperCase().slice(0, 3)}-${Date.now().toString().slice(-6)}`,
-      location: invOperationType === 'transfer' ? `${invFromLocation} → ${invToLocation}` : invSupplier || invFromLocation,
-      reason: invReason || invNotes || (invOperationType === 'stock_in' ? 'Restock' : invOperationType === 'stock_out' ? 'Dispatch' : invOperationType === 'transfer' ? 'Warehouse Transfer' : 'Customer Return'),
+      variance: invOperationType === 'count_stock' ? (nextStock - currentStock) : undefined,
+      physicalCount: invOperationType === 'count_stock' ? nextStock : undefined,
+      systemStock: invOperationType === 'count_stock' ? currentStock : undefined,
+      damageType: invOperationType === 'damaged' ? invDamageType : undefined,
+      disposalAction: invOperationType === 'damaged' ? invDisposalAction : undefined,
+      reference: invRef || `${invOperationType === 'count_stock' ? 'AUD' : invOperationType === 'damaged' ? 'DMG' : invOperationType.toUpperCase().slice(0, 3)}-${Date.now().toString().slice(-6)}`,
+      location: invOperationType === 'transfer'
+        ? `${invFromLocation} → ${invToLocation}`
+        : invOperationType === 'damaged'
+        ? (lang === 'km' ? 'តំបន់ត្រួតពិនិត្យទំនិញខូច' : 'Warehouse Inspection Zone')
+        : invOperationType === 'count_stock'
+        ? (lang === 'km' ? 'ធ្នើរហាង & ឃ្លាំងស្តុក' : 'Storefront Shelf & Storage')
+        : invSupplier || invFromLocation,
+      reason: invReason || invNotes || (
+        invOperationType === 'stock_in' ? (lang === 'km' ? 'នាំចូលស្តុកថ្មី' : 'New Stock Inbound') :
+        invOperationType === 'stock_out' ? (lang === 'km' ? 'កាត់ស្តុកចេញ' : 'Stock Outbound Dispatch') :
+        invOperationType === 'transfer' ? (lang === 'km' ? 'ផ្ទេរទីតាំងឃ្លាំង' : 'Warehouse Relocation') :
+        invOperationType === 'return' ? (lang === 'km' ? 'បង្វិលចូលពីអតិថិជន' : 'Customer Return Restock') :
+        invOperationType === 'damaged' ? (invDamageType || (lang === 'km' ? 'កាត់ស្តុកទំនិញខូចខាត' : 'Damaged Stock Disposal')) :
+        (lang === 'km' ? `សវនកម្មរាប់ស្តុកជាក់ស្តែង (គម្លាត ${nextStock - currentStock >= 0 ? '+' : ''}${nextStock - currentStock} ឯកតា)` : `Physical Stock Audit (Reconciled ${nextStock - currentStock >= 0 ? '+' : ''}${nextStock - currentStock} units)`)
+      ),
       notes: invNotes,
-      user: user?.name || 'AdminStore',
+      user: invOperationType === 'count_stock' ? (invAuditor || user?.name || 'AdminStore') : (user?.name || 'AdminStore'),
     };
 
     const nextMovements = recordInventoryMovement(record);
@@ -623,12 +671,18 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
       stock_out: lang === 'km' ? 'នាំចេញស្តុក' : 'Stock Out',
       transfer: lang === 'km' ? 'ផ្ទេរស្តុក' : 'Transfer',
       return: lang === 'km' ? 'បង្វិលចូលស្តុក' : 'Return',
+      damaged: lang === 'km' ? 'កាត់ស្តុកទំនិញខូចខាត' : 'Damaged Goods Write-off',
+      count_stock: lang === 'km' ? 'ការរាប់ស្តុកជាក់ស្តែង' : 'Stock Count Audit',
     };
 
     notify(
       lang === 'km'
-        ? `✓ បានកត់ត្រា${opNames[invOperationType]}ចំនួន ${qtyNum} សម្រាប់ ${targetProd.name} ជោគជ័យ!`
-        : `✓ ${opNames[invOperationType]} of ${qtyNum} units for ${targetProd.name} recorded!`,
+        ? (invOperationType === 'count_stock'
+            ? `✓ បានផ្ទៀងផ្ទាត់ និងកែសម្រួលស្តុក ${targetProd.name} ទៅចំនួន ${nextStock} ជាក់ស្តែងជោគជ័យ!`
+            : `✓ បានកត់ត្រា${opNames[invOperationType]}ចំនួន ${qtyNum} សម្រាប់ ${targetProd.name} ជោគជ័យ!`)
+        : (invOperationType === 'count_stock'
+            ? `✓ Stock for ${targetProd.name} reconciled to ${nextStock} physical units!`
+            : `✓ ${opNames[invOperationType]} of ${qtyNum} units for ${targetProd.name} recorded!`),
       'success',
       3000
     );
@@ -2411,6 +2465,36 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                       {t.inventory.btnReturn}
                     </button>
                   </div>
+
+                  {/* Damaged Goods Card */}
+                  <div className="inv-op-card damaged" onClick={() => handleOpenInventoryModal('damaged')}>
+                    <div className="inv-op-icon">⚠️</div>
+                    <div className="inv-op-title">{lang === 'km' ? 'ទំនិញខូចខាត' : 'Damaged Goods'}</div>
+                    <div className="inv-op-desc">
+                      {lang === 'km' ? 'កាត់ចេញទំនិញខូចគុណភាព រហែក ឬខូចខាត' : 'Write-off defective, soiled, or damaged inventory'}
+                    </div>
+                    <div className="inv-op-stat" style={{ color: '#e11d48', fontWeight: 800 }}>
+                      -{inventorySummary.damagedCount} {lang === 'km' ? 'ឯកតាខូចខាត' : 'units damaged'}
+                    </div>
+                    <button type="button" className="inv-op-btn" onClick={(e) => { e.stopPropagation(); handleOpenInventoryModal('damaged'); }}>
+                      {t.inventory.btnDamaged}
+                    </button>
+                  </div>
+
+                  {/* Count Stock Card */}
+                  <div className="inv-op-card count-stock" onClick={() => handleOpenInventoryModal('count_stock')}>
+                    <div className="inv-op-icon">📝</div>
+                    <div className="inv-op-title">{lang === 'km' ? 'រាប់ស្តុកជាក់ស្តែង' : 'Count Stock'}</div>
+                    <div className="inv-op-desc">
+                      {lang === 'km' ? 'ផ្ទៀងផ្ទាត់ចំនួនជាក់ស្តែង និងកែតម្រូវគម្លាត' : 'Physical stock audit & inventory reconciliation'}
+                    </div>
+                    <div className="inv-op-stat" style={{ color: '#d97706', fontWeight: 800 }}>
+                      {inventorySummary.countStockAuditCount} {lang === 'km' ? 'លើកបានរាប់' : 'audits conducted'}
+                    </div>
+                    <button type="button" className="inv-op-btn" onClick={(e) => { e.stopPropagation(); handleOpenInventoryModal('count_stock'); }}>
+                      {t.inventory.btnCountStock}
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -2630,6 +2714,22 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                                 >
                                   ↩️ {lang === 'km' ? 'បង្វិល' : 'Return'}
                                 </button>
+                                <button
+                                  type="button"
+                                  className="inv-row-op-btn op-damaged"
+                                  onClick={() => handleOpenInventoryModal('damaged', p.sku)}
+                                  title={lang === 'km' ? 'កត់ត្រាទំនិញខូចខាត' : 'Damaged Goods'}
+                                >
+                                  ⚠️ {lang === 'km' ? 'ខូច' : 'Damage'}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="inv-row-op-btn op-count"
+                                  onClick={() => handleOpenInventoryModal('count_stock', p.sku)}
+                                  title={lang === 'km' ? 'រាប់ស្តុកជាក់ស្តែង' : 'Count Stock'}
+                                >
+                                  📝 {lang === 'km' ? 'រាប់' : 'Count'}
+                                </button>
                               </div>
                             </td>
                           </tr>
@@ -2686,6 +2786,22 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                       >
                         ↩️ {lang === 'km' ? 'បង្វិលចូលស្តុក' : 'Return'} ({invMovements.filter(m => m.type === 'return').length})
                       </button>
+                      <button
+                        type="button"
+                        className={`table-action-pill ${invMovementFilter === 'damaged' ? 'is-active' : ''}`}
+                        onClick={() => setInvMovementFilter('damaged')}
+                        style={invMovementFilter === 'damaged' ? { background: 'rgba(225, 29, 72, 0.15)', color: '#e11d48', borderColor: '#e11d48' } : {}}
+                      >
+                        ⚠️ {lang === 'km' ? 'ទំនិញខូចខាត' : 'Damaged'} ({invMovements.filter(m => m.type === 'damaged').length})
+                      </button>
+                      <button
+                        type="button"
+                        className={`table-action-pill ${invMovementFilter === 'count_stock' ? 'is-active' : ''}`}
+                        onClick={() => setInvMovementFilter('count_stock')}
+                        style={invMovementFilter === 'count_stock' ? { background: 'rgba(217, 119, 6, 0.15)', color: '#d97706', borderColor: '#d97706' } : {}}
+                      >
+                        📝 {lang === 'km' ? 'រាប់ស្តុក' : 'Count Stock'} ({invMovements.filter(m => m.type === 'count_stock').length})
+                      </button>
                     </div>
 
                     <div style={{ display: 'flex', gap: 8 }}>
@@ -2722,6 +2838,8 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                         <tbody>
                           {filteredInventoryMovements.map((m) => {
                             const isPositive = m.type === 'stock_in' || m.type === 'return';
+                            const isCount = m.type === 'count_stock';
+                            const isDamaged = m.type === 'damaged';
                             const typeBadgeClass = `inv-type-badge badge-type-${m.type}`;
                             const typeLabel =
                               m.type === 'stock_in'
@@ -2730,7 +2848,11 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                                 ? (lang === 'km' ? '📤 នាំចេញស្តុក' : '📤 Stock Out')
                                 : m.type === 'transfer'
                                 ? (lang === 'km' ? '🔄 ផ្ទេរស្តុក' : '🔄 Transfer')
-                                : (lang === 'km' ? '↩️ បង្វិលចូលស្តុក' : '↩️ Return');
+                                : m.type === 'return'
+                                ? (lang === 'km' ? '↩️ បង្វិលចូលស្តុក' : '↩️ Return')
+                                : m.type === 'damaged'
+                                ? (lang === 'km' ? '⚠️ ទំនិញខូចខាត' : '⚠️ Damaged Goods')
+                                : (lang === 'km' ? '📝 រាប់ស្តុកជាក់ស្តែង' : '📝 Count Stock');
 
                             return (
                               <tr key={m.id}>
@@ -2755,8 +2877,8 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                                 <td>
                                   <span className={typeBadgeClass}>{typeLabel}</span>
                                 </td>
-                                <td style={{ textAlign: 'center', fontWeight: 800, fontSize: 13.5, color: isPositive ? '#059669' : m.type === 'transfer' ? '#2563eb' : '#dc2626' }}>
-                                  {m.type === 'transfer' ? `⇄ ${m.qty}` : isPositive ? `+${m.qty}` : `-${m.qty}`}
+                                <td style={{ textAlign: 'center', fontWeight: 800, fontSize: 13.5, color: isCount ? '#d97706' : isPositive ? '#059669' : m.type === 'transfer' ? '#2563eb' : '#dc2626' }}>
+                                  {m.type === 'transfer' ? `⇄ ${m.qty}` : isCount ? `⚖️ ${m.variance !== undefined ? (m.variance >= 0 ? `+${m.variance}` : m.variance) : m.qty}` : isPositive ? `+${m.qty}` : `-${m.qty}`}
                                 </td>
                                 <td style={{ textAlign: 'center', whiteSpace: 'nowrap', fontSize: 12 }}>
                                   <span style={{ color: 'var(--text-muted)' }}>{m.stockBefore}</span>
@@ -4167,22 +4289,27 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
         </div>
       )}
 
-      {/* ── Luxury Inventory Operations Modal (Stock In, Stock Out, Transfer, Return) ── */}
+      {/* ── Luxury Inventory Operations Modal (Stock In, Stock Out, Transfer, Return, Damaged, Count Stock) ── */}
       {invModalOpen && (() => {
         const activeProd = products.find((p) => p.sku === invSelectedSku) || products[0] || {};
         const curStock = Number(activeProd.stock) || 0;
         const qtyNum = Math.max(1, parseInt(invQty, 10) || 1);
+        const physicalCountNum = Math.max(0, parseInt(invPhysicalCount !== '' ? invPhysicalCount : curStock, 10) || 0);
         let previewStock = curStock;
         if (invOperationType === 'stock_in') previewStock = curStock + qtyNum;
         else if (invOperationType === 'stock_out') previewStock = Math.max(0, curStock - qtyNum);
         else if (invOperationType === 'return') previewStock = curStock + qtyNum;
         else if (invOperationType === 'transfer') previewStock = curStock;
+        else if (invOperationType === 'damaged') previewStock = Math.max(0, curStock - qtyNum);
+        else if (invOperationType === 'count_stock') previewStock = physicalCountNum;
 
         const opTitles = {
           stock_in: t.inventory.stockInTitle,
           stock_out: t.inventory.stockOutTitle,
           transfer: t.inventory.transferTitle,
           return: t.inventory.returnTitle,
+          damaged: t.inventory.damagedTitle,
+          count_stock: t.inventory.countStockTitle,
         };
 
         const opIcons = {
@@ -4190,6 +4317,8 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
           stock_out: '📤',
           transfer: '🔄',
           return: '↩️',
+          damaged: '⚠️',
+          count_stock: '📝',
         };
 
         const confirmButtons = {
@@ -4197,6 +4326,8 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
           stock_out: t.inventory.confirmStockOut,
           transfer: t.inventory.confirmTransfer,
           return: t.inventory.confirmReturn,
+          damaged: t.inventory.confirmDamaged,
+          count_stock: t.inventory.confirmCountStock,
         };
 
         return (
@@ -4225,35 +4356,49 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                 </button>
               </div>
 
-              {/* 4 Operations Sub-tab Switcher within Modal */}
+              {/* 6 Operations Sub-tab Switcher within Modal */}
               <div className="inv-modal-op-tabs">
                 <button
                   type="button"
                   className={`inv-modal-op-tab ${invOperationType === 'stock_in' ? 'active-in' : ''}`}
                   onClick={() => setInvOperationType('stock_in')}
                 >
-                  📥 {lang === 'km' ? 'នាំចូលស្តុក' : 'Stock In'}
+                  📥 {lang === 'km' ? 'នាំចូល' : 'In'}
                 </button>
                 <button
                   type="button"
                   className={`inv-modal-op-tab ${invOperationType === 'stock_out' ? 'active-out' : ''}`}
                   onClick={() => setInvOperationType('stock_out')}
                 >
-                  📤 {lang === 'km' ? 'នាំចេញស្តុក' : 'Stock Out'}
+                  📤 {lang === 'km' ? 'នាំចេញ' : 'Out'}
                 </button>
                 <button
                   type="button"
                   className={`inv-modal-op-tab ${invOperationType === 'transfer' ? 'active-transfer' : ''}`}
                   onClick={() => setInvOperationType('transfer')}
                 >
-                  🔄 {lang === 'km' ? 'ផ្ទេរស្តុក' : 'Transfer'}
+                  🔄 {lang === 'km' ? 'ផ្ទេរ' : 'Transfer'}
                 </button>
                 <button
                   type="button"
                   className={`inv-modal-op-tab ${invOperationType === 'return' ? 'active-return' : ''}`}
                   onClick={() => setInvOperationType('return')}
                 >
-                  ↩️ {lang === 'km' ? 'បង្វិលចូលស្តុក' : 'Return'}
+                  ↩️ {lang === 'km' ? 'បង្វិល' : 'Return'}
+                </button>
+                <button
+                  type="button"
+                  className={`inv-modal-op-tab ${invOperationType === 'damaged' ? 'active-damaged' : ''}`}
+                  onClick={() => { setInvOperationType('damaged'); if (invQty > curStock && curStock > 0) setInvQty(1); }}
+                >
+                  ⚠️ {lang === 'km' ? 'ខូចខាត' : 'Damaged'}
+                </button>
+                <button
+                  type="button"
+                  className={`inv-modal-op-tab ${invOperationType === 'count_stock' ? 'active-count' : ''}`}
+                  onClick={() => { setInvOperationType('count_stock'); setInvPhysicalCount(curStock); }}
+                >
+                  📝 {lang === 'km' ? 'រាប់ស្តុក' : 'Count'}
                 </button>
               </div>
 
@@ -4267,7 +4412,14 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                     <select
                       className="form-control luxury-input-pill"
                       value={invSelectedSku || activeProd.sku}
-                      onChange={(e) => setInvSelectedSku(e.target.value)}
+                      onChange={(e) => {
+                        const newSku = e.target.value;
+                        setInvSelectedSku(newSku);
+                        const p = products.find((x) => x.sku === newSku);
+                        if (p && invOperationType === 'count_stock') {
+                          setInvPhysicalCount(Number(p.stock) || 0);
+                        }
+                      }}
                       required
                     >
                       {products.map((p) => (
@@ -4314,30 +4466,81 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                     )}
                   </div>
 
-                  {/* Quantity & Quick Chips */}
-                  <div className="form-group">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                      <label className="form-label" style={{ fontSize: 12, fontWeight: 700, margin: 0 }}>
-                        {t.inventory.fieldQty} *
-                      </label>
-                      <div className="inv-quick-chips">
-                        <button type="button" className="inv-chip-btn" onClick={() => setInvQty(5)}>+5</button>
-                        <button type="button" className="inv-chip-btn" onClick={() => setInvQty(10)}>+10</button>
-                        <button type="button" className="inv-chip-btn" onClick={() => setInvQty(25)}>+25</button>
-                        <button type="button" className="inv-chip-btn" onClick={() => setInvQty(50)}>+50</button>
-                        <button type="button" className="inv-chip-btn" onClick={() => setInvQty(100)}>+100</button>
+                  {/* Quantity & Quick Chips (for operations other than count_stock) */}
+                  {invOperationType !== 'count_stock' ? (
+                    <div className="form-group">
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                        <label className="form-label" style={{ fontSize: 12, fontWeight: 700, margin: 0 }}>
+                          {invOperationType === 'damaged' ? (lang === 'km' ? 'ចំនួនទំនិញខូចខាត' : 'Damaged Units Count') : t.inventory.fieldQty} *
+                        </label>
+                        <div className="inv-quick-chips">
+                          {invOperationType === 'damaged' ? (
+                            <>
+                              <button type="button" className="inv-chip-btn" onClick={() => setInvQty(1)}>1</button>
+                              <button type="button" className="inv-chip-btn" onClick={() => setInvQty(2)}>2</button>
+                              <button type="button" className="inv-chip-btn" onClick={() => setInvQty(3)}>3</button>
+                              <button type="button" className="inv-chip-btn" onClick={() => setInvQty(5)}>5</button>
+                            </>
+                          ) : (
+                            <>
+                              <button type="button" className="inv-chip-btn" onClick={() => setInvQty(5)}>+5</button>
+                              <button type="button" className="inv-chip-btn" onClick={() => setInvQty(10)}>+10</button>
+                              <button type="button" className="inv-chip-btn" onClick={() => setInvQty(25)}>+25</button>
+                              <button type="button" className="inv-chip-btn" onClick={() => setInvQty(50)}>+50</button>
+                              <button type="button" className="inv-chip-btn" onClick={() => setInvQty(100)}>+100</button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                      <input
+                        type="number"
+                        min="1"
+                        max={(invOperationType === 'damaged' || invOperationType === 'stock_out') ? curStock : undefined}
+                        className="form-control"
+                        value={invQty}
+                        onChange={(e) => setInvQty(Math.max(1, parseInt(e.target.value, 10) || 1))}
+                        required
+                        style={{ fontSize: 15, fontWeight: 700 }}
+                      />
+                    </div>
+                  ) : (
+                    /* Physical Count Input for count_stock */
+                    <div className="form-group">
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                        <label className="form-label" style={{ fontSize: 12, fontWeight: 700, margin: 0 }}>
+                          {t.inventory.fieldPhysicalCount} *
+                        </label>
+                        <div className="inv-quick-chips">
+                          <button type="button" className="inv-chip-btn" onClick={() => setInvPhysicalCount(curStock)}>
+                            {lang === 'km' ? 'ស្មើប្រព័ន្ធ' : 'Match System'} ({curStock})
+                          </button>
+                          <button type="button" className="inv-chip-btn" onClick={() => setInvPhysicalCount(Math.max(0, (parseInt(invPhysicalCount, 10) || curStock) - 1))}>
+                            -1
+                          </button>
+                          <button type="button" className="inv-chip-btn" onClick={() => setInvPhysicalCount((parseInt(invPhysicalCount, 10) || curStock) + 1)}>
+                            +1
+                          </button>
+                        </div>
+                      </div>
+                      <input
+                        type="number"
+                        min="0"
+                        className="form-control"
+                        value={invPhysicalCount}
+                        onChange={(e) => setInvPhysicalCount(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                        required
+                        style={{ fontSize: 16, fontWeight: 800, color: '#d97706' }}
+                      />
+                      <div style={{ fontSize: 12, marginTop: 6, display: 'flex', justifyContent: 'space-between' }}>
+                        <span style={{ color: 'var(--text-muted)' }}>
+                          {t.inventory.fieldSystemStock}: <strong>{curStock}</strong>
+                        </span>
+                        <span style={{ fontWeight: 700, color: (physicalCountNum - curStock) === 0 ? '#059669' : (physicalCountNum - curStock) > 0 ? '#0284c7' : '#dc2626' }}>
+                          {t.inventory.fieldVariance}: {(physicalCountNum - curStock) >= 0 ? `+${physicalCountNum - curStock}` : (physicalCountNum - curStock)} {lang === 'km' ? 'ឯកតា' : 'units'}
+                        </span>
                       </div>
                     </div>
-                    <input
-                      type="number"
-                      min="1"
-                      className="form-control"
-                      value={invQty}
-                      onChange={(e) => setInvQty(Math.max(1, parseInt(e.target.value, 10) || 1))}
-                      required
-                      style={{ fontSize: 15, fontWeight: 700 }}
-                    />
-                  </div>
+                  )}
 
                   {/* Operation-specific Dynamic Fields */}
                   {invOperationType === 'stock_in' && (
@@ -4396,16 +4599,13 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                         >
                           <option value="">{lang === 'km' ? 'ជ្រើសរើសមូលហេតុ…' : 'Select Reason…'}</option>
                           <option value={lang === 'km' ? 'ការលក់ដុំក្រៅប្រព័ន្ធ' : 'Wholesale / Offline Order'}>
-                            {lang === 'km' ? 'ការលក់ដុំក្រៅប្រព័ន្ធ (Wholesale)' : 'Wholesale / Offline Order'}
-                          </option>
-                          <option value={lang === 'km' ? 'ទំនិញខូចខាតកំឡុងពេលរក្សាទុក' : 'Damaged / Defective Goods'}>
-                            {lang === 'km' ? 'ទំនិញខូចខាតកំឡុងពេលរក្សាទុក (Damaged)' : 'Damaged / Defective Goods'}
+                            {lang === 'km' ? 'ការលក់ដុំក្រៅប្រព័ន្ធ' : 'Wholesale / Offline Order'}
                           </option>
                           <option value={lang === 'km' ? 'គំរូតាំងបង្ហាញហាង' : 'Store Display / Sample'}>
-                            {lang === 'km' ? 'គំរូតាំងបង្ហាញហាង (Store Display)' : 'Store Display / Sample'}
+                            {lang === 'km' ? 'គំរូតាំងបង្ហាញហាង' : 'Store Display / Sample'}
                           </option>
                           <option value={lang === 'km' ? 'ការបាត់បង់ស្តុកជាក់ស្តែង' : 'Stock Shrinkage / Loss'}>
-                            {lang === 'km' ? 'ការបាត់បង់ស្តុកជាក់ស្តែង (Loss)' : 'Stock Shrinkage / Loss'}
+                            {lang === 'km' ? 'ការបាត់បង់ស្តុកជាក់ស្តែង' : 'Stock Shrinkage / Loss'}
                           </option>
                         </select>
                       </div>
@@ -4435,17 +4635,17 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                           value={invFromLocation}
                           onChange={(e) => setInvFromLocation(e.target.value)}
                         >
-                          <option value={lang === 'km' ? 'ឃ្លាំងកណ្តាល (Central Warehouse)' : 'Central Warehouse'}>
-                            {lang === 'km' ? 'ឃ្លាំងកណ្តាល (Central Warehouse)' : 'Central Warehouse'}
+                          <option value={lang === 'km' ? 'ឃ្លាំងកណ្តាល' : 'Central Warehouse'}>
+                            {lang === 'km' ? 'ឃ្លាំងកណ្តាល' : 'Central Warehouse'}
                           </option>
-                          <option value={lang === 'km' ? 'ហាងលក់រាយបឹងកេងកង (BKK1 Boutique)' : 'BKK1 Flagship Boutique'}>
-                            {lang === 'km' ? 'ហាងលក់រាយបឹងកេងកង (BKK1 Boutique)' : 'BKK1 Flagship Boutique'}
+                          <option value={lang === 'km' ? 'ហាងលក់រាយបឹងកេងកង' : 'BKK1 Flagship Boutique'}>
+                            {lang === 'km' ? 'ហាងលក់រាយបឹងកេងកង' : 'BKK1 Flagship Boutique'}
                           </option>
-                          <option value={lang === 'km' ? 'សាខាទួលគោក (Toul Kork Branch)' : 'Toul Kork Branch'}>
-                            {lang === 'km' ? 'សាខាទួលគោក (Toul Kork Branch)' : 'Toul Kork Branch'}
+                          <option value={lang === 'km' ? 'សាខាទួលគោក' : 'Toul Kork Branch'}>
+                            {lang === 'km' ? 'សាខាទួលគោក' : 'Toul Kork Branch'}
                           </option>
-                          <option value={lang === 'km' ? 'មជ្ឈមណ្ឌលព្រលានយន្តហោះ (Airport Hub)' : 'Airport Hub'}>
-                            {lang === 'km' ? 'មជ្ឈមណ្ឌលព្រលានយន្តហោះ (Airport Hub)' : 'Airport Hub'}
+                          <option value={lang === 'km' ? 'មជ្ឈមណ្ឌលព្រលានយន្តហោះ' : 'Airport Hub'}>
+                            {lang === 'km' ? 'មជ្ឈមណ្ឌលព្រលានយន្តហោះ' : 'Airport Hub'}
                           </option>
                         </select>
                       </div>
@@ -4458,17 +4658,17 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                           value={invToLocation}
                           onChange={(e) => setInvToLocation(e.target.value)}
                         >
-                          <option value={lang === 'km' ? 'ហាងលក់រាយបឹងកេងកង (BKK1 Boutique)' : 'BKK1 Flagship Boutique'}>
-                            {lang === 'km' ? 'ហាងលក់រាយបឹងកេងកង (BKK1 Boutique)' : 'BKK1 Flagship Boutique'}
+                          <option value={lang === 'km' ? 'ហាងលក់រាយបឹងកេងកង' : 'BKK1 Flagship Boutique'}>
+                            {lang === 'km' ? 'ហាងលក់រាយបឹងកេងកង' : 'BKK1 Flagship Boutique'}
                           </option>
-                          <option value={lang === 'km' ? 'ឃ្លាំងកណ្តាល (Central Warehouse)' : 'Central Warehouse'}>
-                            {lang === 'km' ? 'ឃ្លាំងកណ្តាល (Central Warehouse)' : 'Central Warehouse'}
+                          <option value={lang === 'km' ? 'ឃ្លាំងកណ្តាល' : 'Central Warehouse'}>
+                            {lang === 'km' ? 'ឃ្លាំងកណ្តាល' : 'Central Warehouse'}
                           </option>
-                          <option value={lang === 'km' ? 'សាខាទួលគោក (Toul Kork Branch)' : 'Toul Kork Branch'}>
-                            {lang === 'km' ? 'សាខាទួលគោក (Toul Kork Branch)' : 'Toul Kork Branch'}
+                          <option value={lang === 'km' ? 'សាខាទួលគោក' : 'Toul Kork Branch'}>
+                            {lang === 'km' ? 'សាខាទួលគោក' : 'Toul Kork Branch'}
                           </option>
-                          <option value={lang === 'km' ? 'មជ្ឈមណ្ឌលព្រលានយន្តហោះ (Airport Hub)' : 'Airport Hub'}>
-                            {lang === 'km' ? 'មជ្ឈមណ្ឌលព្រលានយន្តហោះ (Airport Hub)' : 'Airport Hub'}
+                          <option value={lang === 'km' ? 'មជ្ឈមណ្ឌលព្រលានយន្តហោះ' : 'Airport Hub'}>
+                            {lang === 'km' ? 'មជ្ឈមណ្ឌលព្រលានយន្តហោះ' : 'Airport Hub'}
                           </option>
                         </select>
                       </div>
@@ -4498,14 +4698,14 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                           value={invCondition}
                           onChange={(e) => setInvCondition(e.target.value)}
                         >
-                          <option value={lang === 'km' ? 'គុណភាពល្អឥតខ្ចោះ (Like New)' : 'Perfect / Like New'}>
-                            {lang === 'km' ? 'គុណភាពល្អឥតខ្ចោះ (Like New)' : 'Perfect / Like New'}
+                          <option value={lang === 'km' ? 'គុណភាពល្អឥតខ្ចោះ' : 'Perfect / Like New'}>
+                            {lang === 'km' ? 'គុណភាពល្អឥតខ្ចោះ' : 'Perfect / Like New'}
                           </option>
-                          <option value={lang === 'km' ? 'ប្តូរទំហំ ឬពណ៌ (Exchange)' : 'Size / Color Exchange'}>
-                            {lang === 'km' ? 'ប្តូរទំហំ ឬពណ៌ (Exchange)' : 'Size / Color Exchange'}
+                          <option value={lang === 'km' ? 'ប្តូរទំហំ ឬពណ៌' : 'Size / Color Exchange'}>
+                            {lang === 'km' ? 'ប្តូរទំហំ ឬពណ៌' : 'Size / Color Exchange'}
                           </option>
-                          <option value={lang === 'km' ? 'មានកំហុសបន្តិចបន្តួច (Minor Flaw)' : 'Minor Defect / Clearance'}>
-                            {lang === 'km' ? 'មានកំហុសបន្តិចបន្តួច (Minor Flaw)' : 'Minor Defect / Clearance'}
+                          <option value={lang === 'km' ? 'មានកំហុសបន្តិចបន្តួច' : 'Minor Defect / Clearance'}>
+                            {lang === 'km' ? 'មានកំហុសបន្តិចបន្តួច' : 'Minor Defect / Clearance'}
                           </option>
                         </select>
                       </div>
@@ -4517,6 +4717,127 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                           type="text"
                           className="form-control"
                           placeholder={lang === 'km' ? 'RET-ORD-202611-002' : 'RET-ORD-202611-002'}
+                          value={invRef}
+                          onChange={(e) => setInvRef(e.target.value)}
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Damaged Goods Fields */}
+                  {invOperationType === 'damaged' && (
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
+                      <div className="form-group">
+                        <label className="form-label" style={{ fontSize: 12, fontWeight: 700, marginBottom: 6, display: 'block' }}>
+                          {t.inventory.fieldDamageType} *
+                        </label>
+                        <select
+                          className="form-control"
+                          value={invDamageType}
+                          onChange={(e) => setInvDamageType(e.target.value)}
+                        >
+                          <option value={lang === 'km' ? 'រហែក ឬខូចថ្នេរដេរ' : 'Torn Fabric or Stitching Defect'}>
+                            {lang === 'km' ? 'រហែក ឬខូចថ្នេរដេរ' : 'Torn Fabric or Stitching Defect'}
+                          </option>
+                          <option value={lang === 'km' ? 'ប្រឡាក់ពណ៌ ឬស្នាមប្រឡាក់' : 'Stain or Discoloration'}>
+                            {lang === 'km' ? 'ប្រឡាក់ពណ៌ ឬស្នាមប្រឡាក់' : 'Stain or Discoloration'}
+                          </option>
+                          <option value={lang === 'km' ? 'បាក់រ៉ូត ឬបាត់ប៊ូតុង' : 'Broken Zipper or Missing Buttons'}>
+                            {lang === 'km' ? 'បាក់រ៉ូត ឬបាត់ប៊ូតុង' : 'Broken Zipper or Missing Buttons'}
+                          </option>
+                          <option value={lang === 'km' ? 'ខូចខាតកំឡុងពេលដឹកជញ្ជូន' : 'Transit or Shipping Damage'}>
+                            {lang === 'km' ? 'ខូចខាតកំឡុងពេលដឹកជញ្ជូន' : 'Transit or Shipping Damage'}
+                          </option>
+                          <option value={lang === 'km' ? 'ការខូចខាតផ្សេងៗ' : 'Other Defect'}>
+                            {lang === 'km' ? 'ការខូចខាតផ្សេងៗ' : 'Other Defect'}
+                          </option>
+                        </select>
+                      </div>
+                      <div className="form-group">
+                        <label className="form-label" style={{ fontSize: 12, fontWeight: 700, marginBottom: 6, display: 'block' }}>
+                          {t.inventory.fieldDisposalAction} *
+                        </label>
+                        <select
+                          className="form-control"
+                          value={invDisposalAction}
+                          onChange={(e) => setInvDisposalAction(e.target.value)}
+                        >
+                          <option value={lang === 'km' ? 'កម្ទេចចោល ឬបោះបង់' : 'Scrapped or Discarded'}>
+                            {lang === 'km' ? 'កម្ទេចចោល ឬបោះបង់' : 'Scrapped or Discarded'}
+                          </option>
+                          <option value={lang === 'km' ? 'លក់បញ្ចុះតម្លៃពិសេស' : 'Refurbished Clearance Sale'}>
+                            {lang === 'km' ? 'លក់បញ្ចុះតម្លៃពិសេស' : 'Refurbished Clearance Sale'}
+                          </option>
+                          <option value={lang === 'km' ? 'ផ្ញើត្រឡប់ទៅរោងចក្រដើម' : 'Return to Manufacturer'}>
+                            {lang === 'km' ? 'ផ្ញើត្រឡប់ទៅរោងចក្រដើម' : 'Return to Manufacturer'}
+                          </option>
+                          <option value={lang === 'km' ? 'រក្សាទុកជាគ្រឿងបន្លាស់' : 'Held for Parts'}>
+                            {lang === 'km' ? 'រក្សាទុកជាគ្រឿងបន្លាស់' : 'Held for Parts'}
+                          </option>
+                        </select>
+                      </div>
+                      <div className="form-group" style={{ gridColumn: '1 / -1' }}>
+                        <label className="form-label" style={{ fontSize: 12, fontWeight: 700, marginBottom: 6, display: 'block' }}>
+                          {t.inventory.fieldRef}
+                        </label>
+                        <input
+                          type="text"
+                          className="form-control"
+                          placeholder={lang === 'km' ? 'DMG-202611-008' : 'DMG-202611-008'}
+                          value={invRef}
+                          onChange={(e) => setInvRef(e.target.value)}
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Count Stock Fields */}
+                  {invOperationType === 'count_stock' && (
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
+                      <div className="form-group">
+                        <label className="form-label" style={{ fontSize: 12, fontWeight: 700, marginBottom: 6, display: 'block' }}>
+                          {t.inventory.fieldAuditor} *
+                        </label>
+                        <input
+                          type="text"
+                          className="form-control"
+                          value={invAuditor || user?.name || 'AdminStore'}
+                          onChange={(e) => setInvAuditor(e.target.value)}
+                          placeholder="AdminStore"
+                          required
+                        />
+                      </div>
+                      <div className="form-group">
+                        <label className="form-label" style={{ fontSize: 12, fontWeight: 700, marginBottom: 6, display: 'block' }}>
+                          {t.inventory.fieldReason}
+                        </label>
+                        <select
+                          className="form-control"
+                          value={invReason}
+                          onChange={(e) => setInvReason(e.target.value)}
+                        >
+                          <option value={lang === 'km' ? 'សវនកម្មរាប់ស្តុកប្រចាំខែ' : 'Monthly Physical Inventory Audit'}>
+                            {lang === 'km' ? 'សវនកម្មរាប់ស្តុកប្រចាំខែ' : 'Monthly Physical Inventory Audit'}
+                          </option>
+                          <option value={lang === 'km' ? 'ការរាប់ផ្ទៀងផ្ទាត់ចៃដន្យ' : 'Spot Check or Cycle Count'}>
+                            {lang === 'km' ? 'ការរាប់ផ្ទៀងផ្ទាត់ចៃដន្យ' : 'Spot Check or Cycle Count'}
+                          </option>
+                          <option value={lang === 'km' ? 'ផ្ទៀងផ្ទាត់ក្រោយលក់ដាច់ខ្លាំង' : 'Post-Promotion Stock Reconciliation'}>
+                            {lang === 'km' ? 'ផ្ទៀងផ្ទាត់ក្រោយលក់ដាច់ខ្លាំង' : 'Post-Promotion Stock Reconciliation'}
+                          </option>
+                          <option value={lang === 'km' ? 'សវនកម្មរាប់ស្តុកប្រចាំឆ្នាំ' : 'Annual Comprehensive Stocktake'}>
+                            {lang === 'km' ? 'សវនកម្មរាប់ស្តុកប្រចាំឆ្នាំ' : 'Annual Comprehensive Stocktake'}
+                          </option>
+                        </select>
+                      </div>
+                      <div className="form-group" style={{ gridColumn: '1 / -1' }}>
+                        <label className="form-label" style={{ fontSize: 12, fontWeight: 700, marginBottom: 6, display: 'block' }}>
+                          {t.inventory.fieldRef}
+                        </label>
+                        <input
+                          type="text"
+                          className="form-control"
+                          placeholder={lang === 'km' ? 'AUD-202611-018' : 'AUD-202611-018'}
                           value={invRef}
                           onChange={(e) => setInvRef(e.target.value)}
                         />
@@ -4547,14 +4868,14 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                       <div style={{ fontWeight: 800, fontSize: 16 }}>{curStock}</div>
                     </div>
                     <div style={{ fontSize: 18, color: 'var(--accent-dark)', fontWeight: 800 }}>
-                      {invOperationType === 'stock_in' ? '+' : invOperationType === 'stock_out' ? '-' : invOperationType === 'transfer' ? '⇄' : '+'}
+                      {invOperationType === 'stock_in' ? '+' : (invOperationType === 'stock_out' || invOperationType === 'damaged') ? '-' : invOperationType === 'transfer' ? '⇄' : invOperationType === 'count_stock' ? '➔' : '+'}
                     </div>
                     <div style={{ textAlign: 'center' }}>
                       <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                        {lang === 'km' ? 'ចំនួនបំលាស់ប្តូរ' : 'Change'}
+                        {invOperationType === 'count_stock' ? (lang === 'km' ? 'គម្លាតស្តុក' : 'Variance') : (lang === 'km' ? 'ចំនួនបំលាស់ប្តូរ' : 'Change')}
                       </div>
-                      <div style={{ fontWeight: 800, fontSize: 16, color: invOperationType === 'stock_out' ? '#dc2626' : '#059669' }}>
-                        {qtyNum}
+                      <div style={{ fontWeight: 800, fontSize: 16, color: (invOperationType === 'stock_out' || invOperationType === 'damaged') ? '#dc2626' : invOperationType === 'count_stock' ? '#d97706' : '#059669' }}>
+                        {invOperationType === 'count_stock' ? ((physicalCountNum - curStock) >= 0 ? `+${physicalCountNum - curStock}` : (physicalCountNum - curStock)) : qtyNum}
                       </div>
                     </div>
                     <div style={{ fontSize: 18, color: 'var(--text-muted)' }}>=</div>

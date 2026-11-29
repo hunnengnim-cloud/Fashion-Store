@@ -10279,7 +10279,7 @@ body {
 
 .inv-operations-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   gap: 14px;
   margin-bottom: 20px;
 }
@@ -10340,6 +10340,24 @@ body {
   box-shadow: 0 10px 28px rgba(139, 92, 246, 0.15);
 }
 
+.inv-op-card.damaged {
+  border-color: rgba(225, 29, 72, 0.3);
+  background: linear-gradient(135deg, rgba(225, 29, 72, 0.06) 0%, var(--bg-card, #ffffff) 100%);
+}
+.inv-op-card.damaged:hover {
+  border-color: #e11d48;
+  box-shadow: 0 10px 28px rgba(225, 29, 72, 0.15);
+}
+
+.inv-op-card.count-stock {
+  border-color: rgba(217, 119, 6, 0.3);
+  background: linear-gradient(135deg, rgba(217, 119, 6, 0.06) 0%, var(--bg-card, #ffffff) 100%);
+}
+.inv-op-card.count-stock:hover {
+  border-color: #d97706;
+  box-shadow: 0 10px 28px rgba(217, 119, 6, 0.15);
+}
+
 [data-theme="dark"] .inv-op-card {
   background: #111827;
 }
@@ -10354,6 +10372,12 @@ body {
 }
 [data-theme="dark"] .inv-op-card.return {
   background: linear-gradient(135deg, rgba(139, 92, 246, 0.12) 0%, #111827 100%);
+}
+[data-theme="dark"] .inv-op-card.damaged {
+  background: linear-gradient(135deg, rgba(225, 29, 72, 0.12) 0%, #111827 100%);
+}
+[data-theme="dark"] .inv-op-card.count-stock {
+  background: linear-gradient(135deg, rgba(217, 119, 6, 0.12) 0%, #111827 100%);
 }
 
 .inv-op-head {
@@ -10388,6 +10412,14 @@ body {
   background: rgba(139, 92, 246, 0.15);
   color: #7c3aed;
 }
+.inv-op-card.damaged .inv-op-icon-bubble {
+  background: rgba(225, 29, 72, 0.15);
+  color: #e11d48;
+}
+.inv-op-card.count-stock .inv-op-icon-bubble {
+  background: rgba(217, 119, 6, 0.15);
+  color: #d97706;
+}
 
 .inv-op-badge-btn {
   font-size: 11px;
@@ -10414,6 +10446,14 @@ body {
 }
 .inv-op-card.return .inv-op-badge-btn {
   background: #8b5cf6;
+  color: #ffffff;
+}
+.inv-op-card.damaged .inv-op-badge-btn {
+  background: #e11d48;
+  color: #ffffff;
+}
+.inv-op-card.count-stock .inv-op-badge-btn {
+  background: #d97706;
   color: #ffffff;
 }
 
@@ -10542,19 +10582,45 @@ body {
   color: #ffffff;
 }
 
-.inv-row-op-btn.is-return {
+.inv-row-op-btn.is-return,
+.inv-row-op-btn.op-return {
   color: #7c3aed;
   border-color: rgba(139, 92, 246, 0.35);
   background: rgba(139, 92, 246, 0.08);
 }
-.inv-row-op-btn.is-return:hover {
+.inv-row-op-btn.is-return:hover,
+.inv-row-op-btn.op-return:hover {
   background: #8b5cf6;
+  color: #ffffff;
+}
+
+.inv-row-op-btn.is-damaged,
+.inv-row-op-btn.op-damaged {
+  color: #e11d48;
+  border-color: rgba(225, 29, 72, 0.35);
+  background: rgba(225, 29, 72, 0.08);
+}
+.inv-row-op-btn.is-damaged:hover,
+.inv-row-op-btn.op-damaged:hover {
+  background: #e11d48;
+  color: #ffffff;
+}
+
+.inv-row-op-btn.is-countstock,
+.inv-row-op-btn.op-count {
+  color: #d97706;
+  border-color: rgba(217, 119, 6, 0.35);
+  background: rgba(217, 119, 6, 0.08);
+}
+.inv-row-op-btn.is-countstock:hover,
+.inv-row-op-btn.op-count:hover {
+  background: #d97706;
   color: #ffffff;
 }
 
 /* Luxury Inventory Operation Modal */
 .inv-modal-dialog {
-  max-width: 580px !important;
+  max-width: 640px !important;
   width: 95vw !important;
   border-radius: 24px !important;
   overflow: hidden !important;
@@ -10562,7 +10628,7 @@ body {
 
 .inv-modal-op-tabs {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 6px;
   background: var(--bg-main, #f1f5f9);
   padding: 5px;
@@ -10574,7 +10640,8 @@ body {
   background: #1e293b;
 }
 
-.inv-modal-tab {
+.inv-modal-tab,
+.inv-modal-op-tab {
   border: none;
   background: transparent;
   padding: 8px 6px;
@@ -10584,31 +10651,89 @@ body {
   color: var(--text-secondary);
   cursor: pointer;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 3px;
+  justify-content: center;
+  gap: 4px;
   transition: all 0.2s ease;
+  white-space: nowrap;
 }
 
-.inv-modal-tab.is-active.stock-in {
+.inv-modal-tab.is-active.stock-in,
+.inv-modal-op-tab.active-in {
   background: #10b981;
   color: #ffffff;
   box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
 }
-.inv-modal-tab.is-active.stock-out {
+.inv-modal-tab.is-active.stock-out,
+.inv-modal-op-tab.active-out {
   background: #ef4444;
   color: #ffffff;
   box-shadow: 0 4px 12px rgba(239, 68, 68, 0.35);
 }
-.inv-modal-tab.is-active.transfer {
+.inv-modal-tab.is-active.transfer,
+.inv-modal-op-tab.active-transfer {
   background: #0284c7;
   color: #ffffff;
   box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35);
 }
-.inv-modal-tab.is-active.return {
+.inv-modal-tab.is-active.return,
+.inv-modal-op-tab.active-return {
   background: #8b5cf6;
   color: #ffffff;
   box-shadow: 0 4px 12px rgba(139, 92, 246, 0.35);
+}
+.inv-modal-tab.is-active.damaged,
+.inv-modal-op-tab.active-damaged {
+  background: #e11d48;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(225, 29, 72, 0.35);
+}
+.inv-modal-tab.is-active.count-stock,
+.inv-modal-op-tab.active-count {
+  background: #d97706;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(217, 119, 6, 0.35);
+}
+
+.inv-type-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.inv-type-badge.badge-type-stock_in {
+  background: rgba(16, 185, 129, 0.12);
+  color: #059669;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+.inv-type-badge.badge-type-stock_out {
+  background: rgba(239, 68, 68, 0.12);
+  color: #dc2626;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+.inv-type-badge.badge-type-transfer {
+  background: rgba(2, 132, 199, 0.12);
+  color: #0284c7;
+  border: 1px solid rgba(2, 132, 199, 0.3);
+}
+.inv-type-badge.badge-type-return {
+  background: rgba(139, 92, 246, 0.12);
+  color: #7c3aed;
+  border: 1px solid rgba(139, 92, 246, 0.3);
+}
+.inv-type-badge.badge-type-damaged {
+  background: rgba(225, 29, 72, 0.12);
+  color: #e11d48;
+  border: 1px solid rgba(225, 29, 72, 0.3);
+}
+.inv-type-badge.badge-type-count_stock {
+  background: rgba(217, 119, 6, 0.12);
+  color: #d97706;
+  border: 1px solid rgba(217, 119, 6, 0.3);
 }
 
 /* Quick Quantity Chips */
@@ -10672,6 +10797,9 @@ body {
 @media (max-width: 900px) {
   .inv-operations-grid {
     grid-template-columns: repeat(2, 1fr);
+  }
+  .inv-modal-op-tabs {
+    grid-template-columns: repeat(3, 1fr);
   }
 }
 
