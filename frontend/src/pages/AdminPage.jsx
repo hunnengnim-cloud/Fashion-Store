@@ -4410,8 +4410,8 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                 </button>
               </div>
 
-              <form onSubmit={handleSubmitInventoryOperation}>
-                <div className="admin-modal-body" style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <form onSubmit={handleSubmitInventoryOperation} className="inv-modal-form">
+                <div className="admin-modal-body inv-modal-body">
                   {/* Product Selection */}
                   <div className="form-group">
                     <label className="form-label" style={{ fontSize: 12, fontWeight: 700, marginBottom: 6, display: 'block' }}>
@@ -4439,16 +4439,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
 
                     {/* Active Product Mini Card */}
                     {activeProd.sku && (
-                      <div style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        padding: '10px 14px',
-                        borderRadius: 12,
-                        background: 'var(--warm-gray)',
-                        border: '1px solid var(--border)',
-                        marginTop: 8,
-                      }}>
+                      <div className="inv-mini-prod-card">
                         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                           <img
                             src={activeProd.image}
@@ -4552,7 +4543,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
 
                   {/* Operation-specific Dynamic Fields */}
                   {invOperationType === 'stock_in' && (
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
+                    <div className="inv-form-grid-2">
                       <div className="form-group">
                         <label className="form-label" style={{ fontSize: 12, fontWeight: 700, marginBottom: 6, display: 'block' }}>
                           {t.inventory.fieldSupplier}
@@ -4595,7 +4586,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                   )}
 
                   {invOperationType === 'stock_out' && (
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
+                    <div className="inv-form-grid-2">
                       <div className="form-group">
                         <label className="form-label" style={{ fontSize: 12, fontWeight: 700, marginBottom: 6, display: 'block' }}>
                           {t.inventory.fieldReason} *
@@ -4633,7 +4624,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                   )}
 
                   {invOperationType === 'transfer' && (
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
+                    <div className="inv-form-grid-2">
                       <div className="form-group">
                         <label className="form-label" style={{ fontSize: 12, fontWeight: 700, marginBottom: 6, display: 'block' }}>
                           {t.inventory.fieldFrom} *
@@ -4696,7 +4687,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                   )}
 
                   {invOperationType === 'return' && (
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
+                    <div className="inv-form-grid-2">
                       <div className="form-group">
                         <label className="form-label" style={{ fontSize: 12, fontWeight: 700, marginBottom: 6, display: 'block' }}>
                           {t.inventory.fieldCondition} *
@@ -4734,7 +4725,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
 
                   {/* Damaged Goods Fields */}
                   {invOperationType === 'damaged' && (
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
+                    <div className="inv-form-grid-2">
                       <div className="form-group">
                         <label className="form-label" style={{ fontSize: 12, fontWeight: 700, marginBottom: 6, display: 'block' }}>
                           {t.inventory.fieldDamageType} *
@@ -4801,7 +4792,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
 
                   {/* Count Stock Fields */}
                   {invOperationType === 'count_stock' && (
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
+                    <div className="inv-form-grid-2">
                       <div className="form-group">
                         <label className="form-label" style={{ fontSize: 12, fontWeight: 700, marginBottom: 6, display: 'block' }}>
                           {t.inventory.fieldAuditor} *
@@ -4875,7 +4866,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                       </div>
                       <div style={{ fontWeight: 800, fontSize: 16 }}>{curStock}</div>
                     </div>
-                    <div style={{ fontSize: 18, color: 'var(--accent-dark)', fontWeight: 800 }}>
+                    <div className="inv-calc-op-badge">
                       {invOperationType === 'stock_in' ? '+' : (invOperationType === 'stock_out' || invOperationType === 'damaged') ? '-' : invOperationType === 'transfer' ? '⇄' : invOperationType === 'count_stock' ? '➔' : '+'}
                     </div>
                     <div style={{ textAlign: 'center' }}>
@@ -4886,7 +4877,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                         {invOperationType === 'count_stock' ? ((physicalCountNum - curStock) >= 0 ? `+${physicalCountNum - curStock}` : (physicalCountNum - curStock)) : qtyNum}
                       </div>
                     </div>
-                    <div style={{ fontSize: 18, color: 'var(--text-muted)' }}>=</div>
+                    <div className="inv-calc-op-badge">=</div>
                     <div style={{ textAlign: 'center' }}>
                       <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
                         {lang === 'km' ? 'ស្តុកបន្ទាប់ពីប្រតិបត្តិការ' : 'Expected Balance'}
@@ -4898,7 +4889,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                   </div>
                 </div>
 
-                <div className="admin-modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+                <div className="admin-modal-footer inv-modal-footer">
                   <button type="button" className="btn-luxury-action-pill is-secondary" onClick={() => setInvModalOpen(false)}>
                     {t.orders.cancelBtn}
                   </button>
