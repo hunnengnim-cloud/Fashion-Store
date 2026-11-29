@@ -792,6 +792,583 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
     }
   };
 
+  const escapeXml = (str) => {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&apos;');
+  };
+
+  const exportExcel = () => {
+    const now = new Date();
+    const dateStr = now.toLocaleDateString();
+    const timeStr = now.toLocaleTimeString();
+    const fileName = `Fashion_Store_Report_${now.toISOString().split('T')[0]}.xls`;
+
+    // Category rows for Excel
+    const categoryXmlRows = categoryStats.map((item, idx) => {
+      const catLabel = item.cat === "Men's" ? (lang === 'km' ? 'បុរស' : "Men's") 
+        : item.cat === "Women's" ? (lang === 'km' ? 'នារី' : "Women's") 
+        : item.cat === 'Kids' ? (lang === 'km' ? 'កុមារ' : 'Kids') 
+        : item.cat === 'Shoes' ? (lang === 'km' ? 'ស្បែកជើង' : 'Shoes') 
+        : (lang === 'km' ? 'គ្រឿងតុបតែង' : item.cat);
+      const styleId = idx % 2 === 0 ? 'sTd' : 'sTdZebra';
+      const centerStyle = idx % 2 === 0 ? 'sTdCenter' : 'sTdCenterZebra';
+      return `
+      <Row ss:Height="22">
+        <Cell ss:StyleID="${styleId}"><Data ss:Type="String">${escapeXml(catLabel)}</Data></Cell>
+        <Cell ss:StyleID="${centerStyle}"><Data ss:Type="Number">${item.count}</Data></Cell>
+        <Cell ss:StyleID="${centerStyle}"><Data ss:Type="String">${item.pct}%</Data></Cell>
+        <Cell ss:StyleID="${centerStyle}"><Data ss:Type="Number">${item.units}</Data></Cell>
+      </Row>`;
+    }).join('');
+
+    // Order rows for Excel
+    const orderXmlRows = orders.length > 0 ? orders.map((o, idx) => {
+      const styleId = idx % 2 === 0 ? 'sTd' : 'sTdZebra';
+      const centerStyle = idx % 2 === 0 ? 'sTdCenter' : 'sTdCenterZebra';
+      const curStyle = idx % 2 === 0 ? 'sTdCurrency' : 'sTdCurrencyZebra';
+      const khrStyle = idx % 2 === 0 ? 'sTdKhr' : 'sTdKhrZebra';
+      const usdVal = Number(o.total || 0);
+      const khrVal = Math.round(usdVal * 4100);
+      const statusText = o.status ? o.status.toUpperCase() : 'PENDING';
+      
+      return `
+      <Row ss:Height="24">
+        <Cell ss:StyleID="${styleId}"><Data ss:Type="String">${escapeXml(o.num || '')}</Data></Cell>
+        <Cell ss:StyleID="${styleId}"><Data ss:Type="String">${escapeXml(o.customer?.name || (lang === 'km' ? 'អតិថិជនទូទៅ' : 'Customer'))}</Data></Cell>
+        <Cell ss:StyleID="${centerStyle}"><Data ss:Type="String">${escapeXml(o.customer?.phone || '—')}</Data></Cell>
+        <Cell ss:StyleID="${centerStyle}"><Data ss:Type="String">${escapeXml(o.payment || 'COD')}</Data></Cell>
+        <Cell ss:StyleID="${centerStyle}"><Data ss:Type="String">${escapeXml(statusText)}</Data></Cell>
+        <Cell ss:StyleID="${curStyle}"><Data ss:Type="Number">${usdVal.toFixed(2)}</Data></Cell>
+        <Cell ss:StyleID="${khrStyle}"><Data ss:Type="Number">${khrVal}</Data></Cell>
+        <Cell ss:StyleID="${centerStyle}"><Data ss:Type="String">${escapeXml(o.date || '')}</Data></Cell>
+      </Row>`;
+    }).join('') : `
+      <Row ss:Height="28">
+        <Cell ss:MergeAcross="7" ss:StyleID="sTdCenter"><Data ss:Type="String">${lang === 'km' ? 'មិនទាន់មានការបញ្ជាទិញដែលបានកត់ត្រានៅឡើយទេ' : 'No orders recorded yet'}</Data></Cell>
+      </Row>`;
+
+    const totalOrdersCount = orders.length;
+    const avgOrderVal = totalOrdersCount > 0 ? (totalRevenue / totalOrdersCount).toFixed(2) : '0.00';
+    const totalKhrVal = Math.round(totalRevenue * 4100);
+
+    const excelXml = `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:o="urn:schemas-microsoft-com:office:office"
+ xmlns:x="urn:schemas-microsoft-com:office:excel"
+ xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:html="http://www.w3.org/TR/REC-html40">
+ <DocumentProperties xmlns="urn:schemas-microsoft-com:office:office">
+  <Title>Fashion Store Sales Report</Title>
+  <Author>Fashion Store Luxury Console</Author>
+  <Created>${now.toISOString()}</Created>
+ </DocumentProperties>
+ <Styles>
+  <Style ss:ID="Default" ss:Name="Normal">
+   <Alignment ss:Vertical="Center"/>
+   <Borders/>
+   <Font ss:FontName="Segoe UI" ss:Size="10" ss:Color="#1E293B"/>
+   <Interior/>
+   <NumberFormat/>
+  </Style>
+  <!-- Main Banner Header -->
+  <Style ss:ID="sHeaderBanner">
+   <Alignment ss:Horizontal="Left" ss:Vertical="Center" ss:Indent="1"/>
+   <Font ss:FontName="Segoe UI" ss:Size="15" ss:Bold="1" ss:Color="#FFFFFF"/>
+   <Interior ss:Color="#1E293B" ss:Pattern="Solid"/>
+  </Style>
+  <Style ss:ID="sHeaderSub">
+   <Alignment ss:Horizontal="Left" ss:Vertical="Center" ss:Indent="1"/>
+   <Font ss:FontName="Segoe UI" ss:Size="10" ss:Color="#C5A059" ss:Bold="1"/>
+   <Interior ss:Color="#1E293B" ss:Pattern="Solid"/>
+  </Style>
+  <!-- Section Titles -->
+  <Style ss:ID="sSectionTitle">
+   <Alignment ss:Vertical="Center"/>
+   <Font ss:FontName="Segoe UI" ss:Size="11.5" ss:Bold="1" ss:Color="#0F172A"/>
+   <Borders>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#C5A059"/>
+   </Borders>
+  </Style>
+  <!-- KPI Styles -->
+  <Style ss:ID="sKpiLabel">
+   <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
+   <Font ss:FontName="Segoe UI" ss:Size="9" ss:Bold="1" ss:Color="#64748B"/>
+   <Interior ss:Color="#F1F5F9" ss:Pattern="Solid"/>
+   <Borders>
+    <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+   </Borders>
+  </Style>
+  <Style ss:ID="sKpiValUsd">
+   <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
+   <Font ss:FontName="Segoe UI" ss:Size="13" ss:Bold="1" ss:Color="#059669"/>
+   <Interior ss:Color="#ECFDF5" ss:Pattern="Solid"/>
+   <NumberFormat ss:Format="$#,##0.00"/>
+   <Borders>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+   </Borders>
+  </Style>
+  <Style ss:ID="sKpiValKhr">
+   <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
+   <Font ss:FontName="Segoe UI" ss:Size="13" ss:Bold="1" ss:Color="#DC2626"/>
+   <Interior ss:Color="#FEF2F2" ss:Pattern="Solid"/>
+   <NumberFormat ss:Format="#,##0\ &quot;KHR&quot;"/>
+   <Borders>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+   </Borders>
+  </Style>
+  <Style ss:ID="sKpiValCount">
+   <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
+   <Font ss:FontName="Segoe UI" ss:Size="13" ss:Bold="1" ss:Color="#2563EB"/>
+   <Interior ss:Color="#EFF6FF" ss:Pattern="Solid"/>
+   <NumberFormat ss:Format="#,##0"/>
+   <Borders>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+   </Borders>
+  </Style>
+  <Style ss:ID="sKpiValAvg">
+   <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
+   <Font ss:FontName="Segoe UI" ss:Size="13" ss:Bold="1" ss:Color="#D97706"/>
+   <Interior ss:Color="#FFFBEB" ss:Pattern="Solid"/>
+   <NumberFormat ss:Format="$#,##0.00"/>
+   <Borders>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+   </Borders>
+  </Style>
+  <!-- Table Header -->
+  <Style ss:ID="sTh">
+   <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
+   <Font ss:FontName="Segoe UI" ss:Size="10" ss:Bold="1" ss:Color="#FFFFFF"/>
+   <Interior ss:Color="#C5A059" ss:Pattern="Solid"/>
+   <Borders>
+    <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#A37E2C"/>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#87651C"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#A37E2C"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#A37E2C"/>
+   </Borders>
+  </Style>
+  <!-- Table Cells -->
+  <Style ss:ID="sTd">
+   <Alignment ss:Vertical="Center"/>
+   <Font ss:FontName="Segoe UI" ss:Size="9.5" ss:Color="#1E293B"/>
+   <Borders>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+   </Borders>
+  </Style>
+  <Style ss:ID="sTdZebra">
+   <Alignment ss:Vertical="Center"/>
+   <Font ss:FontName="Segoe UI" ss:Size="9.5" ss:Color="#1E293B"/>
+   <Interior ss:Color="#F8FAFC" ss:Pattern="Solid"/>
+   <Borders>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+   </Borders>
+  </Style>
+  <Style ss:ID="sTdCenter">
+   <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
+   <Font ss:FontName="Segoe UI" ss:Size="9.5" ss:Color="#1E293B"/>
+   <Borders>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+   </Borders>
+  </Style>
+  <Style ss:ID="sTdCenterZebra">
+   <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
+   <Font ss:FontName="Segoe UI" ss:Size="9.5" ss:Color="#1E293B"/>
+   <Interior ss:Color="#F8FAFC" ss:Pattern="Solid"/>
+   <Borders>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+   </Borders>
+  </Style>
+  <Style ss:ID="sTdCurrency">
+   <Alignment ss:Horizontal="Right" ss:Vertical="Center"/>
+   <Font ss:FontName="Segoe UI" ss:Size="9.5" ss:Bold="1" ss:Color="#0F172A"/>
+   <NumberFormat ss:Format="$#,##0.00"/>
+   <Borders>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+   </Borders>
+  </Style>
+  <Style ss:ID="sTdCurrencyZebra">
+   <Alignment ss:Horizontal="Right" ss:Vertical="Center"/>
+   <Font ss:FontName="Segoe UI" ss:Size="9.5" ss:Bold="1" ss:Color="#0F172A"/>
+   <Interior ss:Color="#F8FAFC" ss:Pattern="Solid"/>
+   <NumberFormat ss:Format="$#,##0.00"/>
+   <Borders>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+   </Borders>
+  </Style>
+  <Style ss:ID="sTdKhr">
+   <Alignment ss:Horizontal="Right" ss:Vertical="Center"/>
+   <Font ss:FontName="Segoe UI" ss:Size="9.5" ss:Color="#475569"/>
+   <NumberFormat ss:Format="#,##0\ &quot;KHR&quot;"/>
+   <Borders>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+   </Borders>
+  </Style>
+  <Style ss:ID="sTdKhrZebra">
+   <Alignment ss:Horizontal="Right" ss:Vertical="Center"/>
+   <Font ss:FontName="Segoe UI" ss:Size="9.5" ss:Color="#475569"/>
+   <Interior ss:Color="#F8FAFC" ss:Pattern="Solid"/>
+   <NumberFormat ss:Format="#,##0\ &quot;KHR&quot;"/>
+   <Borders>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+   </Borders>
+  </Style>
+  <!-- Total Summary Row -->
+  <Style ss:ID="sTotalLabel">
+   <Alignment ss:Horizontal="Right" ss:Vertical="Center"/>
+   <Font ss:FontName="Segoe UI" ss:Size="10" ss:Bold="1" ss:Color="#78350F"/>
+   <Interior ss:Color="#FEF3C7" ss:Pattern="Solid"/>
+   <Borders>
+    <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#D97706"/>
+    <Border ss:Position="Bottom" ss:LineStyle="Double" ss:Weight="3" ss:Color="#D97706"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D97706"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D97706"/>
+   </Borders>
+  </Style>
+  <Style ss:ID="sTotalUsd">
+   <Alignment ss:Horizontal="Right" ss:Vertical="Center"/>
+   <Font ss:FontName="Segoe UI" ss:Size="10.5" ss:Bold="1" ss:Color="#059669"/>
+   <Interior ss:Color="#FEF3C7" ss:Pattern="Solid"/>
+   <NumberFormat ss:Format="$#,##0.00"/>
+   <Borders>
+    <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#D97706"/>
+    <Border ss:Position="Bottom" ss:LineStyle="Double" ss:Weight="3" ss:Color="#D97706"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D97706"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D97706"/>
+   </Borders>
+  </Style>
+  <Style ss:ID="sTotalKhr">
+   <Alignment ss:Horizontal="Right" ss:Vertical="Center"/>
+   <Font ss:FontName="Segoe UI" ss:Size="10.5" ss:Bold="1" ss:Color="#DC2626"/>
+   <Interior ss:Color="#FEF3C7" ss:Pattern="Solid"/>
+   <NumberFormat ss:Format="#,##0\ &quot;KHR&quot;"/>
+   <Borders>
+    <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#D97706"/>
+    <Border ss:Position="Bottom" ss:LineStyle="Double" ss:Weight="3" ss:Color="#D97706"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D97706"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D97706"/>
+   </Borders>
+  </Style>
+ </Styles>
+
+ <Worksheet ss:Name="${lang === 'km' ? 'របាយការណ៍លក់' : 'Sales Report'}">
+  <Table ss:ExpandedColumnCount="8" x:FullColumns="1" x:FullRows="1" ss:DefaultRowHeight="20">
+   <Column ss:Width="130"/>
+   <Column ss:Width="160"/>
+   <Column ss:Width="110"/>
+   <Column ss:Width="120"/>
+   <Column ss:Width="110"/>
+   <Column ss:Width="110"/>
+   <Column ss:Width="130"/>
+   <Column ss:Width="140"/>
+
+   <!-- Banner -->
+   <Row ss:Height="36">
+    <Cell ss:MergeAcross="7" ss:StyleID="sHeaderBanner">
+     <Data ss:Type="String">✦ FASHION STORE — ${lang === 'km' ? 'របាយការណ៍ការលក់ និងការបញ្ជាទិញទំនិញ' : 'SALES &amp; ORDERS EXECUTIVE REPORT'}</Data>
+    </Cell>
+   </Row>
+   <Row ss:Height="22">
+    <Cell ss:MergeAcross="7" ss:StyleID="sHeaderSub">
+     <Data ss:Type="String">${lang === 'km' ? 'កាលបរិច្ឆេទបង្កើត' : 'Generated on'}: ${dateStr} ${timeStr}  |  ${lang === 'km' ? 'អត្រាប្ដូរប្រាក់' : 'Exchange Rate'}: 1 USD = 4,100 KHR</Data>
+    </Cell>
+   </Row>
+   <Row ss:Height="12"/>
+
+   <!-- Section 1: KPI Summary -->
+   <Row ss:Height="24">
+    <Cell ss:MergeAcross="7" ss:StyleID="sSectionTitle">
+     <Data ss:Type="String">1. ${lang === 'km' ? 'សង្ខេបចំណូល និងការបញ្ជាទិញ' : 'EXECUTIVE REVENUE SUMMARY'}</Data>
+    </Cell>
+   </Row>
+   <Row ss:Height="18">
+    <Cell ss:MergeAcross="1" ss:StyleID="sKpiLabel"><Data ss:Type="String">${lang === 'km' ? 'ចំណូលសរុប (USD)' : 'GROSS SALES (USD)'}</Data></Cell>
+    <Cell ss:MergeAcross="1" ss:StyleID="sKpiLabel"><Data ss:Type="String">${lang === 'km' ? 'ចំណូលសរុប (KHR)' : 'GROSS SALES (KHR)'}</Data></Cell>
+    <Cell ss:MergeAcross="1" ss:StyleID="sKpiLabel"><Data ss:Type="String">${lang === 'km' ? 'ការបញ្ជាទិញសរុប' : 'ORDERS RECORDED'}</Data></Cell>
+    <Cell ss:MergeAcross="1" ss:StyleID="sKpiLabel"><Data ss:Type="String">${lang === 'km' ? 'មធ្យមភាគក្នុងមួយ ORDER' : 'AVERAGE ORDER VALUE'}</Data></Cell>
+   </Row>
+   <Row ss:Height="28">
+    <Cell ss:MergeAcross="1" ss:StyleID="sKpiValUsd"><Data ss:Type="Number">${Number(totalRevenue || 0).toFixed(2)}</Data></Cell>
+    <Cell ss:MergeAcross="1" ss:StyleID="sKpiValKhr"><Data ss:Type="Number">${totalKhrVal}</Data></Cell>
+    <Cell ss:MergeAcross="1" ss:StyleID="sKpiValCount"><Data ss:Type="Number">${totalOrdersCount}</Data></Cell>
+    <Cell ss:MergeAcross="1" ss:StyleID="sKpiValAvg"><Data ss:Type="Number">${avgOrderVal}</Data></Cell>
+   </Row>
+   <Row ss:Height="16"/>
+
+   <!-- Section 2: Category Breakdown -->
+   <Row ss:Height="24">
+    <Cell ss:MergeAcross="7" ss:StyleID="sSectionTitle">
+     <Data ss:Type="String">2. ${lang === 'km' ? 'ចំណែកកាតាឡុកតាមប្រភេទ' : 'CATEGORY CATALOG SHARE'}</Data>
+    </Cell>
+   </Row>
+   <Row ss:Height="22">
+    <Cell ss:StyleID="sTh"><Data ss:Type="String">${lang === 'km' ? 'ប្រភេទផលិតផល' : 'Category'}</Data></Cell>
+    <Cell ss:StyleID="sTh"><Data ss:Type="String">${lang === 'km' ? 'មុខទំនិញ' : 'Items'}</Data></Cell>
+    <Cell ss:StyleID="sTh"><Data ss:Type="String">${lang === 'km' ? 'ភាគរយ' : 'Share %'}</Data></Cell>
+    <Cell ss:StyleID="sTh"><Data ss:Type="String">${lang === 'km' ? 'ចំនួនក្នុងស្តុក' : 'Stock Units'}</Data></Cell>
+   </Row>
+   ${categoryXmlRows}
+   <Row ss:Height="16"/>
+
+   <!-- Section 3: Orders Breakdown -->
+   <Row ss:Height="24">
+    <Cell ss:MergeAcross="7" ss:StyleID="sSectionTitle">
+     <Data ss:Type="String">3. ${lang === 'km' ? 'បញ្ជីការបញ្ជាទិញលម្អិត' : 'ORDER DETAILS'}</Data>
+    </Cell>
+   </Row>
+   <Row ss:Height="24">
+    <Cell ss:StyleID="sTh"><Data ss:Type="String">${lang === 'km' ? 'លេខកូដ' : 'Order Number'}</Data></Cell>
+    <Cell ss:StyleID="sTh"><Data ss:Type="String">${lang === 'km' ? 'អតិថិជន' : 'Customer Name'}</Data></Cell>
+    <Cell ss:StyleID="sTh"><Data ss:Type="String">${lang === 'km' ? 'លេខទូរស័ព្ទ' : 'Phone'}</Data></Cell>
+    <Cell ss:StyleID="sTh"><Data ss:Type="String">${lang === 'km' ? 'វិធីទូទាត់' : 'Payment'}</Data></Cell>
+    <Cell ss:StyleID="sTh"><Data ss:Type="String">${lang === 'km' ? 'ស្ថានភាព' : 'Status'}</Data></Cell>
+    <Cell ss:StyleID="sTh"><Data ss:Type="String">${lang === 'km' ? 'តម្លៃ USD' : 'USD Total'}</Data></Cell>
+    <Cell ss:StyleID="sTh"><Data ss:Type="String">${lang === 'km' ? 'តម្លៃ KHR' : 'KHR Total'}</Data></Cell>
+    <Cell ss:StyleID="sTh"><Data ss:Type="String">${lang === 'km' ? 'កាលបរិច្ឆេទ' : 'Date'}</Data></Cell>
+   </Row>
+   ${orderXmlRows}
+   ${orders.length > 0 ? `
+   <Row ss:Height="26">
+    <Cell ss:MergeAcross="4" ss:StyleID="sTotalLabel"><Data ss:Type="String">${lang === 'km' ? 'សរុបចំណូលរួម (GRAND TOTAL):' : 'GRAND TOTAL:'}</Data></Cell>
+    <Cell ss:StyleID="sTotalUsd"><Data ss:Type="Number">${Number(totalRevenue || 0).toFixed(2)}</Data></Cell>
+    <Cell ss:StyleID="sTotalKhr"><Data ss:Type="Number">${totalKhrVal}</Data></Cell>
+    <Cell ss:StyleID="sTotalLabel"><Data ss:Type="String">—</Data></Cell>
+   </Row>` : ''}
+  </Table>
+  <WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel">
+   <PageSetup>
+    <Layout x:Orientation="Landscape"/>
+    <PageMargins x:Bottom="0.5" x:Left="0.5" x:Right="0.5" x:Top="0.5"/>
+   </PageSetup>
+   <FitToPage/>
+   <Print>
+    <ValidPrinterInfo/>
+    <FitWidth>1</FitWidth>
+    <FitHeight>0</FitHeight>
+   </Print>
+   <Selected/>
+   <Panes>
+    <Pane>
+     <Number>3</Number>
+     <ActiveRow>1</ActiveRow>
+    </Pane>
+   </Panes>
+   <ProtectObjects>False</ProtectObjects>
+   <ProtectScenarios>False</ProtectScenarios>
+  </WorksheetOptions>
+ </Worksheet>
+</Workbook>`;
+
+    const blob = new Blob([excelXml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    notify(t.reports.excelSuccessMsg, 'success');
+  };
+
+  const printReport = () => {
+    notify(t.reports.printPreparingMsg, 'info');
+    const now = new Date();
+    const dateStr = now.toLocaleDateString();
+    const timeStr = now.toLocaleTimeString();
+
+    const printWin = window.open('', '_blank', 'width=950,height=720');
+    if (!printWin) {
+      window.print();
+      return;
+    }
+
+    const orderRowsHtml = orders.length > 0 ? orders.map((o) => `
+      <tr>
+        <td style="padding: 8px 10px; border-bottom: 1px solid #e2e8f0; font-weight: 700;">${escapeXml(o.num || '')}</td>
+        <td style="padding: 8px 10px; border-bottom: 1px solid #e2e8f0;">${escapeXml(o.customer?.name || (lang === 'km' ? 'អតិថិជនទូទៅ' : 'Customer'))}</td>
+        <td style="padding: 8px 10px; border-bottom: 1px solid #e2e8f0; text-align: center;">${escapeXml(o.customer?.phone || '—')}</td>
+        <td style="padding: 8px 10px; border-bottom: 1px solid #e2e8f0; text-align: center;">${escapeXml(o.payment || 'COD')}</td>
+        <td style="padding: 8px 10px; border-bottom: 1px solid #e2e8f0; text-align: center;">
+          <span style="display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #ecfdf5; color: #059669;">
+            ${escapeXml((o.status || 'PENDING').toUpperCase())}
+          </span>
+        </td>
+        <td style="padding: 8px 10px; border-bottom: 1px solid #e2e8f0; text-align: right; font-weight: 700;">${formatUSD(o.total || 0)}</td>
+        <td style="padding: 8px 10px; border-bottom: 1px solid #e2e8f0; text-align: right; color: #64748b;">${formatKHR(o.total || 0)}</td>
+        <td style="padding: 8px 10px; border-bottom: 1px solid #e2e8f0; text-align: center; font-size: 11px;">${escapeXml(o.date || '')}</td>
+      </tr>
+    `).join('') : `
+      <tr>
+        <td colspan="8" style="padding: 24px; text-align: center; color: #94a3b8; font-style: italic;">
+          ${lang === 'km' ? 'មិនទាន់មានការបញ្ជាទិញដែលបានកត់ត្រានៅឡើយទេ' : 'No orders recorded yet'}
+        </td>
+      </tr>
+    `;
+
+    const catRowsHtml = categoryStats.map((item) => {
+      const catLabel = item.cat === "Men's" ? (lang === 'km' ? 'បុរស' : "Men's") 
+        : item.cat === "Women's" ? (lang === 'km' ? 'នារី' : "Women's") 
+        : item.cat === 'Kids' ? (lang === 'km' ? 'កុមារ' : 'Kids') 
+        : item.cat === 'Shoes' ? (lang === 'km' ? 'ស្បែកជើង' : 'Shoes') 
+        : (lang === 'km' ? 'គ្រឿងតុបតែង' : item.cat);
+      return `
+        <tr>
+          <td style="padding: 7px 10px; border-bottom: 1px solid #e2e8f0; font-weight: 700;">${escapeXml(catLabel)}</td>
+          <td style="padding: 7px 10px; border-bottom: 1px solid #e2e8f0; text-align: center;">${item.count}</td>
+          <td style="padding: 7px 10px; border-bottom: 1px solid #e2e8f0; text-align: center;">${item.pct}%</td>
+          <td style="padding: 7px 10px; border-bottom: 1px solid #e2e8f0; text-align: center;">${item.units}</td>
+        </tr>
+      `;
+    }).join('');
+
+    printWin.document.write(`
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8"/>
+        <title>Fashion Store Sales Report - ${dateStr}</title>
+        <style>
+          @page { size: landscape; margin: 12mm; }
+          body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; padding: 20px; color: #1e293b; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          .header { display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 16px; border-bottom: 3px solid #c5a059; margin-bottom: 20px; }
+          .brand { font-size: 24px; font-weight: 800; color: #0f172a; letter-spacing: 1px; }
+          .brand span { color: #c5a059; }
+          .meta { font-size: 12px; color: #64748b; text-align: right; }
+          .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 24px; }
+          .kpi-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 16px; }
+          .kpi-label { font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; margin-bottom: 4px; }
+          .kpi-val { font-size: 18px; font-weight: 800; color: #0f172a; }
+          table { width: 100%; border-collapse: collapse; margin-bottom: 24px; font-size: 12px; }
+          th { background: #1e293b; color: #ffffff; padding: 10px; text-align: left; font-size: 11.5px; font-weight: 700; }
+          th.center { text-align: center; }
+          th.right { text-align: right; }
+          .section-title { font-size: 14px; font-weight: 800; color: #0f172a; margin: 0 0 10px; padding-bottom: 4px; border-bottom: 1.5px solid #c5a059; }
+          .footer-sign { display: flex; justify-content: space-between; margin-top: 40px; padding-top: 20px; }
+          .sign-box { width: 220px; text-align: center; border-top: 1px solid #94a3b8; padding-top: 8px; font-size: 12px; font-weight: 700; }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <div>
+            <div class="brand">✦ FASHION <span>STORE</span></div>
+            <div style="font-size: 13px; color: #64748b; margin-top: 4px;">
+              ${lang === 'km' ? 'របាយការណ៍ការលក់ និងចំណូលសរុបប្រចាំហាង' : 'Storefront Sales, Revenue & Order Lifecycle Report'}
+            </div>
+          </div>
+          <div class="meta">
+            <div><strong>${lang === 'km' ? 'កាលបរិច្ឆេទ' : 'Date'}:</strong> ${dateStr} ${timeStr}</div>
+            <div><strong>${lang === 'km' ? 'អត្រាប្ដូរប្រាក់' : 'Rate'}:</strong> 1 USD = 4,100 KHR</div>
+            <div><strong>Admin:</strong> ${escapeXml(user?.name || 'AdminStore')}</div>
+          </div>
+        </div>
+
+        <div class="kpi-row">
+          <div class="kpi-card">
+            <div class="kpi-label">${lang === 'km' ? 'ចំណូលសរុប (USD)' : 'Gross Sales (USD)'}</div>
+            <div class="kpi-val" style="color: #059669;">${formatUSD(totalRevenue)}</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">${lang === 'km' ? 'ចំណូលសរុប (KHR)' : 'Gross Sales (KHR)'}</div>
+            <div class="kpi-val" style="color: #dc2626;">${formatKHR(totalRevenue)}</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">${lang === 'km' ? 'ការបញ្ជាទិញសរុប' : 'Orders Recorded'}</div>
+            <div class="kpi-val" style="color: #2563eb;">${orders.length}</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">${lang === 'km' ? 'មធ្យមភាគក្នុងមួយ Order' : 'Avg Order Value'}</div>
+            <div class="kpi-val" style="color: #d97706;">${orders.length ? formatUSD(totalRevenue / orders.length) : '$0.00'}</div>
+          </div>
+        </div>
+
+        <div class="section-title">1. ${lang === 'km' ? 'ចំណែកកាតាឡុកតាមប្រភេទ' : 'Catalog Share by Category'}</div>
+        <table>
+          <thead>
+            <tr>
+              <th>${lang === 'km' ? 'ប្រភេទ' : 'Category'}</th>
+              <th class="center">${lang === 'km' ? 'មុខទំនិញ' : 'Items'}</th>
+              <th class="center">${lang === 'km' ? 'ភាគរយ' : 'Share %'}</th>
+              <th class="center">${lang === 'km' ? 'ចំនួនក្នុងស្តុក' : 'Stock Units'}</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${catRowsHtml}
+          </tbody>
+        </table>
+
+        <div class="section-title">2. ${lang === 'km' ? 'បញ្ជីការបញ្ជាទិញលម្អិត' : 'Order Transactions'}</div>
+        <table>
+          <thead>
+            <tr>
+              <th>${lang === 'km' ? 'លេខកូដ' : 'Order #'}</th>
+              <th>${lang === 'km' ? 'អតិថិជន' : 'Customer'}</th>
+              <th class="center">${lang === 'km' ? 'ទូរស័ព្ទ' : 'Phone'}</th>
+              <th class="center">${lang === 'km' ? 'ទូទាត់' : 'Payment'}</th>
+              <th class="center">${lang === 'km' ? 'ស្ថានភាព' : 'Status'}</th>
+              <th class="right">${lang === 'km' ? 'តម្លៃ USD' : 'USD'}</th>
+              <th class="right">${lang === 'km' ? 'តម្លៃ KHR' : 'KHR'}</th>
+              <th class="center">${lang === 'km' ? 'កាលបរិច្ឆេទ' : 'Date'}</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${orderRowsHtml}
+          </tbody>
+          ${orders.length > 0 ? `
+          <tfoot>
+            <tr style="background: #fef3c7; font-weight: 800;">
+              <td colspan="5" style="padding: 10px; text-align: right;">${lang === 'km' ? 'សរុបចំណូលរួម (GRAND TOTAL):' : 'GRAND TOTAL:'}</td>
+              <td style="padding: 10px; text-align: right; color: #059669;">${formatUSD(totalRevenue)}</td>
+              <td style="padding: 10px; text-align: right; color: #dc2626;">${formatKHR(totalRevenue)}</td>
+              <td></td>
+            </tr>
+          </tfoot>` : ''}
+        </table>
+
+        <div class="footer-sign">
+          <div class="sign-box">${lang === 'km' ? 'អ្នករៀបចំរបាយការណ៍' : 'Prepared By'}</div>
+          <div class="sign-box">${lang === 'km' ? 'ប្រធានគណនេយ្យ / ហិរញ្ញវត្ថុ' : 'Approved By'}</div>
+        </div>
+      </body>
+      </html>
+    `);
+    printWin.document.close();
+    printWin.focus();
+    setTimeout(() => {
+      printWin.print();
+    }, 450);
+  };
+
   const exportCsv = () => {
     const headers = ['Order Number', 'Customer', 'Phone', 'Payment', 'Status', 'USD', 'KHR', 'Date'];
     const rows = orders.map((o) => [
@@ -3130,14 +3707,22 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
           {/* ── 6. REPORTS ── */}
           {activeTab === 'reports' && (
             <div className="react-card">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+              <div className="reports-header-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 18 }}>
                 <div>
-                  <h3 style={{ margin: '0 0 4px' }}>{t.reports.cardTitle}</h3>
+                  <h3 style={{ margin: '0 0 4px', fontSize: 18, fontWeight: 800 }}>{t.reports.cardTitle}</h3>
                   <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>{t.reports.cardSubtitle}</div>
                 </div>
-                <button type="button" className="btn-luxury-action-pill is-primary" onClick={exportCsv}>
-                  {t.reports.btnExportCsv}
-                </button>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <button type="button" className="btn-luxury-action-pill is-primary" onClick={exportExcel} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 800 }}>
+                    {t.reports.btnExportExcel}
+                  </button>
+                  <button type="button" className="btn-luxury-action-pill is-secondary" onClick={printReport} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    {t.reports.btnPrintReport}
+                  </button>
+                  <button type="button" className="btn-luxury-action-pill is-secondary" onClick={exportCsv} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, opacity: 0.85 }}>
+                    {t.reports.btnExportCsv}
+                  </button>
+                </div>
               </div>
 
               <div className="react-kpi-grid">
