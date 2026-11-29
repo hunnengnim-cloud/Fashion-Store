@@ -313,44 +313,132 @@ export default function AuthPage({ onNavigate }) {
     }
   };
 
-  // 1. Check on mount if returning from Google OAuth redirect (URL hash contains #access_token=...)
+  const handleGoogleCredential = async (credential) => {
+    setGoogleLoading(true);
+    try {
+      const res = await api.post(
+        '/auth/google',
+        {
+          credential,
+          device_name: 'react_web',
+        },
+        false
+      );
+      setGoogleLoading(false);
+      if (res.ok && res.data?.data?.token) {
+        const { token, user } = res.data.data;
+        setAuth(token, user);
+        notify(
+          lang === 'km'
+            ? `🎉 ចូលគណនី Google ជោគជ័យ៖ ${user.name} (${user.email})!`
+            : `🎉 Signed in with Google: ${user.name}!`,
+          'success',
+          4000
+        );
+        onNavigate('/');
+        return;
+      }
+      notify(res.data?.message || (lang === 'km' ? 'ការផ្ទៀងផ្ទាត់ Google មិនជោគជ័យ' : 'Google Authentication failed'), 'error');
+    } catch (err) {
+      setGoogleLoading(false);
+      notify(lang === 'km' ? 'មានបញ្ហាក្នុងការតភ្ជាប់ Google' : 'Google connection error', 'error');
+    }
+  };
+
+  // 1. Immediately clean up legacy URL hash if returning or navigated with fragment to prevent any token exposure in URL
   useEffect(() => {
     try {
       const hash = window.location.hash;
-      if (hash && hash.includes('access_token=')) {
+      if (hash && (hash.includes('access_token=') || hash.includes('accounts.google.com'))) {
         const hashParams = new URLSearchParams(hash.replace(/^#/, ''));
         const token = hashParams.get('access_token');
+        // Instantly scrub URL so Chrome Safe Browsing never flags token exposure in address bar
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
         if (token) {
-          window.history.replaceState(null, '', window.location.pathname);
           handleGoogleAccessToken(token);
         }
       }
     } catch (_) { }
   }, []);
 
-  // 2. Direct Browse to Google's official Sign-In / Account Chooser page
-  const redirectToGoogle = (clientId) => {
-    setGoogleLoading(true);
-    const origin = window.location.origin;
-    // On localhost: http://localhost:5173/auth
-    // On Render production: https://fashion-store-4fyh.onrender.com/login
-    const redirectUri = origin.includes('localhost')
-      ? `${origin}/auth`
-      : `${origin}/login`;
-
-    const params = new URLSearchParams({
-      client_id: clientId,
-      redirect_uri: redirectUri,
-      response_type: 'token',
-      scope: 'email profile openid',
-      prompt: 'select_account',
-    });
-    window.location.href = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
-  };
-
+  // 2. Official Google Identity Services Popup (Token Client)
+  // Keeps the URL bar completely clean without redirecting, completely preventing Chrome Safe Browsing phishing false-positives
   const handleGoogleSignInClick = () => {
     const clientId = getValidGoogleClientId();
-    redirectToGoogle(clientId);
+    if (!clientId) {
+      notify(t.googleNotReady, 'error');
+      return;
+    }
+
+    // A. Preferred: GIS OAuth2 Token Client Popup (returns access token directly in memory)
+    if (window.google?.accounts?.oauth2) {
+      setGoogleLoading(true);
+      try {
+        const tokenClient = window.google.accounts.oauth2.initTokenClient({
+          client_id: clientId,
+          scope: 'email profile openid',
+          callback: async (tokenResponse) => {
+            if (tokenResponse?.access_token) {
+              await handleGoogleAccessToken(tokenResponse.access_token);
+            } else if (tokenResponse?.error) {
+              setGoogleLoading(false);
+              if (tokenResponse.error !== 'access_denied') {
+                notify(t.googleAuthFailed, 'error');
+              }
+            } else {
+              setGoogleLoading(false);
+            }
+          },
+          error_callback: (nonOAuthError) => {
+            setGoogleLoading(false);
+            if (nonOAuthError?.type === 'popup_closed') {
+              // User closed the popup, silently stop loading
+              return;
+            }
+            if (nonOAuthError?.type === 'popup_failed_to_open') {
+              notify(t.googlePopupBlocked, 'error');
+            } else {
+              notify(t.googleAuthFailed, 'error');
+            }
+          },
+        });
+        tokenClient.requestAccessToken({ prompt: 'select_account' });
+        return;
+      } catch (err) {
+        console.error('GIS tokenClient error:', err);
+        setGoogleLoading(false);
+      }
+    }
+
+    // B. Fallback: Google One Tap / Credential prompt
+    if (window.google?.accounts?.id) {
+      setGoogleLoading(true);
+      try {
+        window.google.accounts.id.initialize({
+          client_id: clientId,
+          callback: async (res) => {
+            if (res?.credential) {
+              await handleGoogleCredential(res.credential);
+            } else {
+              setGoogleLoading(false);
+            }
+          },
+        });
+        window.google.accounts.id.prompt((notification) => {
+          if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
+            setGoogleLoading(false);
+            notify(t.googlePopupBlocked, 'info');
+          }
+        });
+        return;
+      } catch (err) {
+        console.error('GIS ID prompt error:', err);
+        setGoogleLoading(false);
+      }
+    }
+
+    // C. Script not loaded yet
+    notify(t.googleInitializing, 'info');
   };
 
   // Clear inputs on mount and when switching modes or roles
