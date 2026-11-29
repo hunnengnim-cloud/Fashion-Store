@@ -2392,7 +2392,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                 </div>
               </div>
 
-              {/* 4 Core Inventory Operations Hero Grid */}
+              {/* 6 Core Inventory Operations Hero Grid */}
               <div style={{ marginBottom: 24 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
                   <div>
@@ -2473,7 +2473,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                     <div className="inv-op-desc">
                       {lang === 'km' ? 'កាត់ចេញទំនិញខូចគុណភាព រហែក ឬខូចខាត' : 'Write-off defective, soiled, or damaged inventory'}
                     </div>
-                    <div className="inv-op-stat" style={{ color: '#e11d48', fontWeight: 800 }}>
+                    <div className="inv-op-stat">
                       -{inventorySummary.damagedCount} {lang === 'km' ? 'ឯកតាខូចខាត' : 'units damaged'}
                     </div>
                     <button type="button" className="inv-op-btn" onClick={(e) => { e.stopPropagation(); handleOpenInventoryModal('damaged'); }}>
@@ -2488,7 +2488,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                     <div className="inv-op-desc">
                       {lang === 'km' ? 'ផ្ទៀងផ្ទាត់ចំនួនជាក់ស្តែង និងកែតម្រូវគម្លាត' : 'Physical stock audit & inventory reconciliation'}
                     </div>
-                    <div className="inv-op-stat" style={{ color: '#d97706', fontWeight: 800 }}>
+                    <div className="inv-op-stat">
                       {inventorySummary.countStockAuditCount} {lang === 'km' ? 'លើកបានរាប់' : 'audits conducted'}
                     </div>
                     <button type="button" className="inv-op-btn" onClick={(e) => { e.stopPropagation(); handleOpenInventoryModal('count_stock'); }}>
