@@ -285,6 +285,9 @@ Route::prefix('v1')->group(function (): void {
                 // Users API
                 Route::get('users', function (Request $request): JsonResponse {
                     $baseUrl = $request->getSchemeAndHttpHost();
+                    if ($request->header('x-forwarded-proto') === 'https' || str_starts_with((string) config('app.url'), 'https://')) {
+                        $baseUrl = preg_replace('#^http://#', 'https://', $baseUrl);
+                    }
                     $users = User::with('roles')->latest()->get()->map(function ($u) use ($baseUrl) {
                         $avatarUrl = null;
                         if ($u->avatar) {

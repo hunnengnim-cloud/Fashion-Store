@@ -118,6 +118,16 @@ export function resolveAvatarUrl(url, isAdmin = false) {
     if (url.startsWith('/')) {
       return `${window.location.origin}${url}`;
     }
+    // Prevent Mixed Content blocking: on HTTPS pages, upgrade http:// URLs to https:// or same origin
+    if (window.location.protocol === 'https:' && url.startsWith('http://')) {
+      try {
+        const parsed = new URL(url);
+        if (parsed.host === window.location.host) {
+          return `${window.location.origin}${parsed.pathname}${parsed.search}`;
+        }
+      } catch (_) {}
+      return url.replace(/^http:\/\//, 'https://');
+    }
   }
   return url;
 }

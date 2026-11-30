@@ -10,6 +10,9 @@ class UserResource extends JsonResource
     public function toArray(Request $request): array
     {
         $baseUrl = $request->getSchemeAndHttpHost();
+        if ($request->header('x-forwarded-proto') === 'https' || str_starts_with((string) config('app.url'), 'https://')) {
+            $baseUrl = preg_replace('#^http://#', 'https://', $baseUrl);
+        }
 
         $resolveAvatar = function (?string $avatar) use ($baseUrl): ?string {
             if (! $avatar) {
