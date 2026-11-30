@@ -12652,6 +12652,24 @@ body {
 
 /* ── Universal Admin Phone & Tablet Polish (< 768px) ── */
 @media (max-width: 768px) {
+  .admin-hero-banner {
+    padding: 18px 16px !important;
+    gap: 14px !important;
+  }
+
+  .admin-hero-title {
+    font-size: 20px !important;
+  }
+
+  .admin-hero-actions {
+    width: 100% !important;
+  }
+
+  .admin-hero-actions .admin-hero-btn {
+    flex: 1 1 140px !important;
+    justify-content: center !important;
+  }
+
   .admin-page-hero-row {
     flex-direction: column !important;
     align-items: flex-start !important;
@@ -12704,22 +12722,23 @@ body {
     height: 38px !important;
   }
 
-  /* Metric cards on phone */
-  .admin-metric-grid {
-    grid-template-columns: repeat(2, 1fr) !important;
+  /* KPI metric cards on phone & tablet */
+  .react-kpi-grid {
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)) !important;
     gap: 10px !important;
   }
 
-  .metric-card {
-    padding: 14px 12px !important;
+  .admin-kpi-modern {
+    padding: 14px 14px !important;
+    border-radius: 14px !important;
   }
 
-  .metric-value {
+  .admin-kpi-val {
     font-size: 20px !important;
   }
 
-  .metric-label {
-    font-size: 11px !important;
+  .admin-kpi-sub {
+    font-size: 11.5px !important;
   }
 
   /* Tables container on mobile */

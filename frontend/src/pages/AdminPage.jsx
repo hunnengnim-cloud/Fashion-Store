@@ -600,6 +600,19 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
     return counts;
   }, [categories, products]);
 
+  const topCategoryInfo = useMemo(() => {
+    let topCat = null;
+    let maxCount = -1;
+    categories.forEach((c) => {
+      const count = categoryProductCounts[c.id] || 0;
+      if (count > maxCount) {
+        maxCount = count;
+        topCat = c;
+      }
+    });
+    return { cat: topCat, count: maxCount >= 0 ? maxCount : 0 };
+  }, [categories, categoryProductCounts]);
+
   const enterQuickEdit = () => {
     const initial = {};
     products.forEach((p) => {
@@ -2682,62 +2695,115 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
           {/* ── 2.5. CATEGORIES MANAGEMENT ── */}
           {activeTab === 'categories' && (
             <div>
-              {/* Header Row: Title, Subtitle & Action Button */}
-              <div className="admin-page-hero-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 20 }}>
+              {/* Luxury Category Hero Banner */}
+              <div className="admin-hero-banner">
                 <div>
-                  <h2 style={{ fontSize: 20, fontWeight: 800, margin: '0 0 4px 0', display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span>🏷️</span>
-                    <span>{t.categories?.title || (lang === 'km' ? 'ការគ្រប់គ្រងប្រភេទកាតាឡុក' : 'Category Management')}</span>
+                  <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.18em', textTransform: 'uppercase', color: 'var(--accent)', marginBottom: 6 }}>
+                    {lang === 'km' ? 'ផ្ទាំងគ្រប់គ្រងកាតាឡុក' : 'CATALOG MANAGEMENT'}
+                  </div>
+                  <h2 className="admin-hero-title">
+                    🏷️ {t.categories?.title || (lang === 'km' ? 'ការគ្រប់គ្រងប្រភេទកាតាឡុក' : 'Category Management')}
                   </h2>
-                  <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>
+                  <p className="admin-hero-sub">
                     {t.categories?.subtitle || (lang === 'km' ? 'រៀបចំឈ្មោះប្រភេទ (NameCategory) និងការពណ៌នាលម្អិត (Description) នៃទំនិញក្នុងហាង' : 'Organize catalog categories with NameCategory, Description, and icons')}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={handleOpenAddCategory}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '10px 18px', fontWeight: 700, borderRadius: 12 }}
-                >
-                  <span>✨</span>
-                  <span>{t.categories?.addCategoryBtn || '+ Add Category'}</span>
-                </button>
+                <div className="admin-hero-actions">
+                  <button
+                    type="button"
+                    className="admin-hero-btn is-gold"
+                    onClick={handleOpenAddCategory}
+                  >
+                    <span>✨ {t.categories?.addCategoryBtn || '+ Add Category'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="admin-hero-btn"
+                    onClick={() => setActiveTab('products')}
+                  >
+                    <span>👗 {lang === 'km' ? 'ទំនិញទាំងអស់' : 'Products'} ({products.length})</span>
+                  </button>
+                </div>
               </div>
 
-              {/* KPI Metrics Row */}
-              <div className="admin-metric-grid" style={{ marginBottom: 20 }}>
-                <div className="metric-card">
-                  <div className="metric-icon-box">🏷️</div>
-                  <div className="metric-value">{categories.length}</div>
-                  <div className="metric-label">{t.categories?.totalCategories || 'Total Categories'}</div>
-                </div>
-                <div className="metric-card">
-                  <div className="metric-icon-box" style={{ background: 'rgba(16, 185, 129, 0.12)', color: '#10b981' }}>✨</div>
-                  <div className="metric-value">{categories.length}</div>
-                  <div className="metric-label">{t.categories?.activeCategories || 'Active Categories'}</div>
-                </div>
-                <div className="metric-card">
-                  <div className="metric-icon-box" style={{ background: 'rgba(212, 175, 55, 0.12)', color: '#d4af37' }}>🛍️</div>
-                  <div className="metric-value">{Object.values(categoryProductCounts).reduce((a, b) => a + b, 0)}</div>
-                  <div className="metric-label">{t.categories?.categorizedProducts || 'Categorized Items'}</div>
-                </div>
-                <div className="metric-card">
-                  <div className="metric-icon-box" style={{ background: 'rgba(147, 51, 234, 0.12)', color: '#9333ea' }}>👑</div>
-                  <div className="metric-value" style={{ fontSize: 16, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {(() => {
-                      let topCat = null;
-                      let maxCount = -1;
-                      categories.forEach((c) => {
-                        const count = categoryProductCounts[c.id] || 0;
-                        if (count > maxCount) {
-                          maxCount = count;
-                          topCat = c;
-                        }
-                      });
-                      return topCat ? `${topCat.icon || '🏷️'} ${topCat.NameCategory}` : '—';
-                    })()}
+              {/* 4 Modern Luxury KPI Metric Cards */}
+              <div className="react-kpi-grid" style={{ marginBottom: 20 }}>
+                {/* 1. Total Categories */}
+                <div className="admin-kpi-modern">
+                  <div className="admin-kpi-head">
+                    <span className="admin-kpi-label">{t.categories?.totalCategories || 'Total Categories'}</span>
+                    <div className="admin-kpi-icon-wrap" style={{ background: 'rgba(212, 175, 55, 0.14)', color: 'var(--accent, #d4af37)', borderColor: 'rgba(212, 175, 55, 0.3)' }}>
+                      🏷️
+                    </div>
                   </div>
-                  <div className="metric-label">{t.categories?.topCategory || 'Largest Category'}</div>
+                  <div className="admin-kpi-val">{categories.length}</div>
+                  <div className="admin-kpi-sub">
+                    {lang === 'km' ? 'ប្រភេទទាំងអស់ក្នុងប្រព័ន្ធ' : 'Registered catalog categories'}
+                  </div>
+                  <div style={{ marginTop: 10 }}>
+                    <span className="admin-kpi-trend" style={{ background: 'rgba(212, 175, 55, 0.12)', color: '#b89428' }}>
+                      ✓ {lang === 'km' ? 'រួចរាល់' : 'Synchronized'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* 2. Active Categories */}
+                <div className="admin-kpi-modern">
+                  <div className="admin-kpi-head">
+                    <span className="admin-kpi-label">{t.categories?.activeCategories || 'Active Categories'}</span>
+                    <div className="admin-kpi-icon-wrap" style={{ background: 'rgba(16, 185, 129, 0.12)', color: '#10b981', borderColor: 'rgba(16, 185, 129, 0.25)' }}>
+                      ✨
+                    </div>
+                  </div>
+                  <div className="admin-kpi-val">{categories.length}</div>
+                  <div className="admin-kpi-sub" style={{ color: '#10b981' }}>
+                    100% {lang === 'km' ? 'ដំណើរការក្នុងហាង' : 'Active in storefront'}
+                  </div>
+                  <div style={{ marginTop: 10 }}>
+                    <span className="admin-kpi-trend" style={{ background: '#ecfdf5', color: '#047857' }}>
+                      ✓ {lang === 'km' ? 'សកម្មទាំងអស់' : 'All Active'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* 3. Categorized Items */}
+                <div className="admin-kpi-modern">
+                  <div className="admin-kpi-head">
+                    <span className="admin-kpi-label">{t.categories?.categorizedProducts || 'Categorized Items'}</span>
+                    <div className="admin-kpi-icon-wrap" style={{ background: 'rgba(59, 130, 246, 0.12)', color: '#2563eb', borderColor: 'rgba(59, 130, 246, 0.25)' }}>
+                      🛍️
+                    </div>
+                  </div>
+                  <div className="admin-kpi-val">{Object.values(categoryProductCounts).reduce((a, b) => a + b, 0)}</div>
+                  <div className="admin-kpi-sub">
+                    {lang === 'km' ? 'មុខទំនិញត្រូវបានចាត់ថ្នាក់' : 'Items linked to categories'}
+                  </div>
+                  <div style={{ marginTop: 10 }}>
+                    <span className="admin-kpi-trend" style={{ background: '#eff6ff', color: '#1d4ed8' }}>
+                      📦 {products.length} {lang === 'km' ? 'ទំនិញសរុប' : 'Total Items'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* 4. Largest Category */}
+                <div className="admin-kpi-modern">
+                  <div className="admin-kpi-head">
+                    <span className="admin-kpi-label">{t.categories?.topCategory || 'Largest Category'}</span>
+                    <div className="admin-kpi-icon-wrap" style={{ background: 'rgba(147, 51, 234, 0.12)', color: '#9333ea', borderColor: 'rgba(147, 51, 234, 0.25)' }}>
+                      👑
+                    </div>
+                  </div>
+                  <div className="admin-kpi-val" style={{ fontSize: 18, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {topCategoryInfo.cat ? `${topCategoryInfo.cat.icon || '🏷️'} ${topCategoryInfo.cat.NameCategory}` : '—'}
+                  </div>
+                  <div className="admin-kpi-sub" style={{ color: '#9333ea' }}>
+                    {topCategoryInfo.cat ? `${topCategoryInfo.count} ${lang === 'km' ? 'ទំនិញ' : 'Products'}` : (lang === 'km' ? 'គ្មានទំនិញ' : 'No items')}
+                  </div>
+                  <div style={{ marginTop: 10 }}>
+                    <span className="admin-kpi-trend" style={{ background: '#faf5ff', color: '#7e22ce' }}>
+                      🔥 {lang === 'km' ? 'ច្រើនជាងគេ' : 'Top Volume'}
+                    </span>
+                  </div>
                 </div>
               </div>
 
