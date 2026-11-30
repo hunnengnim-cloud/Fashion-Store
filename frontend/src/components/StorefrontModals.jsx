@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   addToCart,
   api,
@@ -872,6 +872,97 @@ export function playPaymentSuccessSoundAndVoice(lang = 'km', amount = 0, isCod =
   }
 }
 
+/* ── Cambodia Provinces & Location Validation Data ── */
+export const CAMBODIA_PROVINCES = [
+  { id: 'phnom_penh', nameKm: 'រាជធានីភ្នំពេញ', nameEn: 'Phnom Penh', lat: 11.5564, lng: 104.9282 },
+  { id: 'kandal', nameKm: 'ខេត្តកណ្តាល', nameEn: 'Kandal', lat: 11.4552, lng: 105.0000 },
+  { id: 'siem_reap', nameKm: 'ខេត្តសៀមរាប', nameEn: 'Siem Reap', lat: 13.3671, lng: 103.8448 },
+  { id: 'battambang', nameKm: 'ខេត្តបាត់ដំបង', nameEn: 'Battambang', lat: 13.0957, lng: 103.2022 },
+  { id: 'preah_sihanouk', nameKm: 'ខេត្តព្រះសីហនុ', nameEn: 'Preah Sihanouk (Sihanoukville)', lat: 10.6275, lng: 103.5221 },
+  { id: 'kampot', nameKm: 'ខេត្តកំពត', nameEn: 'Kampot', lat: 10.6104, lng: 104.1818 },
+  { id: 'banteay_meanchey', nameKm: 'ខេត្តបន្ទាយមានជ័យ', nameEn: 'Banteay Meanchey', lat: 13.5859, lng: 102.9737 },
+  { id: 'kampong_cham', nameKm: 'ខេត្តកំពង់ចាម', nameEn: 'Kampong Cham', lat: 11.9924, lng: 105.4635 },
+  { id: 'kampong_chhnang', nameKm: 'ខេត្តកំពង់ឆ្នាំង', nameEn: 'Kampong Chhnang', lat: 12.2500, lng: 104.6667 },
+  { id: 'kampong_speu', nameKm: 'ខេត្តកំពង់ស្ពឺ', nameEn: 'Kampong Speu', lat: 11.4533, lng: 104.5209 },
+  { id: 'kampong_thom', nameKm: 'ខេត្តកំពង់ធំ', nameEn: 'Kampong Thom', lat: 12.7111, lng: 104.8887 },
+  { id: 'kep', nameKm: 'ខេត្តកែប', nameEn: 'Kep', lat: 10.4828, lng: 104.2949 },
+  { id: 'koh_kong', nameKm: 'ខេត្តកោះកុង', nameEn: 'Koh Kong', lat: 11.6153, lng: 102.9838 },
+  { id: 'kratie', nameKm: 'ខេត្តក្រចេះ', nameEn: 'Kratie', lat: 12.4881, lng: 106.0188 },
+  { id: 'mondulkiri', nameKm: 'ខេត្តមណ្ឌលគិរី', nameEn: 'Mondulkiri', lat: 12.4558, lng: 107.1878 },
+  { id: 'oddar_meanchey', nameKm: 'ខេត្តឧត្តរមានជ័យ', nameEn: 'Oddar Meanchey', lat: 14.1783, lng: 103.5176 },
+  { id: 'pailin', nameKm: 'ខេត្តប៉ៃលិន', nameEn: 'Pailin', lat: 12.8489, lng: 102.6093 },
+  { id: 'preah_vihear', nameKm: 'ខេត្តព្រះវិហារ', nameEn: 'Preah Vihear', lat: 13.8073, lng: 104.9805 },
+  { id: 'prey_veng', nameKm: 'ខេត្តព្រៃវែង', nameEn: 'Prey Veng', lat: 11.4851, lng: 105.3253 },
+  { id: 'pursat', nameKm: 'ខេត្តពោធិ៍សាត់', nameEn: 'Pursat', lat: 12.5388, lng: 103.9192 },
+  { id: 'ratanakiri', nameKm: 'ខេត្តរតនគិរី', nameEn: 'Ratanakiri', lat: 13.7394, lng: 106.9873 },
+  { id: 'stung_treng', nameKm: 'ខេត្តស្ទឹងត្រែង', nameEn: 'Stung Treng', lat: 13.5259, lng: 105.9683 },
+  { id: 'svay_rieng', nameKm: 'ខេត្តស្វាយរៀង', nameEn: 'Svay Rieng', lat: 11.0879, lng: 105.7993 },
+  { id: 'takeo', nameKm: 'ខេត្តតាកែវ', nameEn: 'Takeo', lat: 10.9908, lng: 104.7849 },
+  { id: 'tboung_khmum', nameKm: 'ខេត្តត្បូងឃ្មុំ', nameEn: 'Tboung Khmum', lat: 11.8891, lng: 105.6593 },
+];
+
+export const POPULAR_CAMBODIA_CHIPS = [
+  { labelKm: 'បឹងកេងកង', labelEn: 'BKK1', value: 'BKK1, Khan Chamkarmon, Phnom Penh, Cambodia', lat: 11.5524, lng: 104.9254 },
+  { labelKm: 'ទួលគោក', labelEn: 'Toul Kork', value: 'Toul Kork, Phnom Penh, Cambodia', lat: 11.5739, lng: 104.8973 },
+  { labelKm: 'ដូនពេញ', labelEn: 'Daun Penh', value: 'Daun Penh, Phnom Penh, Cambodia', lat: 11.5714, lng: 104.9282 },
+  { labelKm: 'សែនសុខ', labelEn: 'Sen Sok', value: 'Sen Sok, Phnom Penh, Cambodia', lat: 11.5898, lng: 104.8726 },
+  { labelKm: 'ជ្រោយចង្វារ', labelEn: 'Chroy Changvar', value: 'Chroy Changvar, Phnom Penh, Cambodia', lat: 11.5951, lng: 104.9366 },
+  { labelKm: 'ចំការមន', labelEn: 'Chamkarmon', value: 'Chamkarmon, Phnom Penh, Cambodia', lat: 11.5385, lng: 104.9282 },
+  { labelKm: 'សៀមរាប', labelEn: 'Siem Reap', value: 'Siem Reap City, Cambodia', lat: 13.3671, lng: 103.8448 },
+  { labelKm: 'បាត់ដំបង', labelEn: 'Battambang', value: 'Battambang City, Cambodia', lat: 13.0957, lng: 103.2022 },
+  { labelKm: 'កំពង់សោម', labelEn: 'Sihanoukville', value: 'Sihanoukville, Cambodia', lat: 10.6275, lng: 103.5221 },
+  { labelKm: 'កំពត', labelEn: 'Kampot', value: 'Kampot City, Cambodia', lat: 10.6104, lng: 104.1818 },
+];
+
+export function isLocationInCambodia(addressText, coords) {
+  // 1. If GPS coordinates are provided, check geographic bounding box of Cambodia
+  if (coords && typeof coords.lat === 'number' && typeof coords.lng === 'number') {
+    const isWithinBounds =
+      coords.lat >= 9.5 && coords.lat <= 15.0 &&
+      coords.lng >= 102.0 && coords.lng <= 108.0;
+    if (!isWithinBounds) return false;
+  }
+
+  if (!addressText || typeof addressText !== 'string' || !addressText.trim()) {
+    return false;
+  }
+
+  const lower = addressText.toLowerCase();
+
+  // Explicit foreign indicators without Cambodia
+  const foreignCountries = [
+    'thailand', 'bangkok', 'vietnam', 'hanoi', 'ho chi minh', 'saigon',
+    'laos', 'vientiane', 'myanmar', 'burma', 'singapore', 'malaysia',
+    'indonesia', 'philippines', 'china', 'beijing', 'usa', 'united states',
+    'canada', 'france', 'germany', 'australia', 'japan', 'tokyo', 'korea', 'seoul', 'uk', 'london'
+  ];
+  const hasForeign = foreignCountries.some((c) => lower.includes(c));
+  const hasCambodiaExplicit = lower.includes('cambodia') || lower.includes('កម្ពុជា') || lower.includes('kampuchea') || lower.includes('khmer');
+
+  if (hasForeign && !hasCambodiaExplicit) {
+    return false;
+  }
+
+  // Keywords that confirm Cambodia
+  const cambodiaKeywords = [
+    'cambodia', 'កម្ពុជា', 'phnom penh', 'ភ្នំពេញ', 'siem reap', 'សៀមរាប',
+    'battambang', 'បាត់ដំបង', 'sihanoukville', 'កំពង់សោម', 'ព្រះសីហនុ', 'kandal', 'កណ្តាល',
+    'kampot', 'កំពត', 'kep', 'កែប', 'koh kong', 'កោះកុង', 'kampong cham', 'កំពង់ចាម',
+    'kampong chhnang', 'កំពង់ឆ្នាំង', 'kampong speu', 'កំពង់ស្ពឺ', 'kampong thom', 'កំពង់ធំ',
+    'kratie', 'ក្រចេះ', 'mondulkiri', 'មណ្ឌលគិរី', 'oddar meanchey', 'ឧត្តរមានជ័យ',
+    'pailin', 'ប៉ៃលិន', 'preah vihear', 'ព្រះវិហារ', 'prey veng', 'ព្រៃវែង',
+    'pursat', 'ពោធិ៍សាត់', 'ratanakiri', 'រតនគិរី', 'stung treng', 'ស្ទឹងត្រែង',
+    'svay rieng', 'ស្វាយរៀង', 'takeo', 'តាកែវ', 'tboung khmum', 'ត្បូងឃ្មុំ',
+    'banteay meanchey', 'បន្ទាយមានជ័យ', 'bkk', 'bkk1', 'toul kork', 'ទួលគោក',
+    'daun penh', 'ដូនពេញ', 'sen sok', 'សែនសុខ', 'chroy changvar', 'ជ្រោយចង្វារ',
+    'chamkarmon', 'ចំការមន', 'russey keo', 'ឫស្សីកែវ', 'meanchey', 'មានជ័យ',
+    'chbar ampov', 'ច្បារអំពៅ', 'por senchey', 'ពោធិ៍សែនជ័យ', 'dangkao', 'ដង្កោ',
+    'prek pnov', 'ព្រែកព្នៅ', 'kamboul', 'កំបូល'
+  ];
+
+  return cambodiaKeywords.some((k) => lower.includes(k));
+}
+
 /* ── 5. Checkout Modal (Bakong KHQR + COD + Orders Sync) ── */
 export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOpenOrders, lang: customLang }) {
   const lang = customLang || getLang();
@@ -879,7 +970,13 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
   const user = getUser();
   const [name, setName] = useState(user?.name || '');
   const [phone, setPhone] = useState(user?.phone || '');
-  const [address, setAddress] = useState('Phnom Penh, Cambodia');
+  const [address, setAddress] = useState('');
+  const [userCoords, setUserCoords] = useState(null);
+  const [locationConfirmed, setLocationConfirmed] = useState(false);
+  const [locationSource, setLocationSource] = useState(''); // 'gps' | 'preset' | 'manual'
+  const [selectedProvince, setSelectedProvince] = useState('');
+  const [streetDetail, setStreetDetail] = useState('');
+  const [locationError, setLocationError] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('khqr');
   const [qrData, setQrData] = useState(null);
   const [successOrder, setSuccessOrder] = useState(null);
@@ -895,34 +992,140 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
 
   const handleGetGpsLocation = () => {
     if (!navigator.geolocation) {
-      notify(lang === 'km' ? 'ឧបករណ៍របស់អ្នកមិនគាំទ្រ GPS ឡើយ។' : 'Geolocation is not supported by your browser.', 'error');
+      notify(lang === 'km' ? 'ឧបករណ៍របស់អ្នកមិនគាំទ្រប្រព័ន្ធកំណត់ទីតាំង GPS ឡើយ។' : 'Geolocation is not supported by your browser.', 'error');
       return;
     }
     setGpsLoading(true);
+    setLocationError('');
     navigator.geolocation.getCurrentPosition(
       async (position) => {
         const { latitude, longitude } = position.coords;
+        
+        // Verify Cambodia geographical bounding box: latitude 9.5 to 15.0, longitude 102.0 to 108.0
+        const isCambodiaCoords = latitude >= 9.5 && latitude <= 15.0 && longitude >= 102.0 && longitude <= 108.0;
+        if (!isCambodiaCoords) {
+          setGpsLoading(false);
+          const err = lang === 'km'
+            ? 'ទីតាំង GPS របស់អ្នកស្ថិតនៅក្រៅប្រទេសកម្ពុជា។ សេវាកម្មដឹកជញ្ជូនមានតែក្នុងប្រទេសកម្ពុជាប៉ុណ្ណោះ។'
+            : 'Your detected GPS location is outside Cambodia. Delivery is only available within Cambodia.';
+          setLocationError(err);
+          notify(err, 'error', 4500);
+          return;
+        }
+
+        const coords = { lat: latitude, lng: longitude };
+        setUserCoords(coords);
+        setLocationSource('gps');
+        setLocationConfirmed(true);
+
         try {
           const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=18&addressdetails=1`);
           const data = await res.json();
           if (data && data.display_name) {
-            setAddress(data.display_name);
+            let fullAddr = data.display_name;
+            if (!fullAddr.toLowerCase().includes('cambodia') && !fullAddr.includes('កម្ពុជា')) {
+              fullAddr = `${fullAddr}, Cambodia`;
+            }
+            setAddress(fullAddr);
           } else {
-            setAddress(`Street/Area at (${latitude.toFixed(5)}, ${longitude.toFixed(5)}), Phnom Penh, Cambodia`);
+            setAddress(`Current Location (${latitude.toFixed(5)}, ${longitude.toFixed(5)}), Phnom Penh, Cambodia`);
           }
         } catch {
-          setAddress(`Street/Area at (${latitude.toFixed(5)}, ${longitude.toFixed(5)}), Phnom Penh, Cambodia`);
+          setAddress(`Current Location (${latitude.toFixed(5)}, ${longitude.toFixed(5)}), Phnom Penh, Cambodia`);
         }
         setGpsLoading(false);
-        notify(lang === 'km' ? '📍 បានរកឃើញទីតាំងបច្ចុប្បន្នរបស់អ្នកជោគជ័យ!' : '📍 Current location found successfully!', 'success');
+        setShowMap(true);
+        notify(
+          lang === 'km'
+            ? '📍 បានកំណត់ និងជ្រើសរើសទីតាំងបច្ចុប្បន្នរបស់អ្នកជោគជ័យ!'
+            : '📍 Current location detected and selected successfully!',
+          'success'
+        );
       },
       (err) => {
         setGpsLoading(false);
-        notify(lang === 'km' ? 'មិនអាចទាញយកទីតាំងបានទេ។ សូមអនុញ្ញាត Location Permission។' : 'Could not retrieve location. Please allow location permissions.', 'error');
+        let msg = lang === 'km'
+          ? 'មិនអាចទាញយកទីតាំង GPS បានទេ។ សូមអនុញ្ញាតសិទ្ធិទីតាំងក្នុងកម្មវិធីអ៊ីនធឺណិត ឬជ្រើសរើសទីតាំងក្នុងកម្ពុជាខាងក្រោម។'
+          : 'Could not retrieve GPS location. Please allow location permissions or choose a Cambodian location below.';
+        if (err.code === 1) {
+          msg = lang === 'km'
+            ? 'លោកអ្នកបានបដិសេធសិទ្ធិចូលប្រើទីតាំង។ សូមបើកសិទ្ធិទីតាំង ឬជ្រើសរើសទីតាំងក្នុងកម្ពុជាខាងក្រោម។'
+            : 'Location permission denied. Please allow location access or choose a Cambodian location below.';
+        }
+        setLocationError(msg);
+        notify(msg, 'error', 4500);
       },
-      { enableHighAccuracy: true, timeout: 8000 }
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
     );
   };
+
+  const handleSelectProvince = (provId) => {
+    const prov = CAMBODIA_PROVINCES.find((p) => p.id === provId);
+    if (!prov) return;
+    setSelectedProvince(prov.id);
+    setUserCoords({ lat: prov.lat, lng: prov.lng });
+    const provName = lang === 'km' ? prov.nameKm : prov.nameEn;
+    const full = streetDetail.trim() ? `${streetDetail.trim()}, ${provName}, Cambodia` : `${provName}, Cambodia`;
+    setAddress(full);
+    setLocationSource('preset');
+    setLocationConfirmed(true);
+    setLocationError('');
+    setShowMap(true);
+    notify(lang === 'km' ? `📍 បានជ្រើសរើសទីតាំង៖ ${provName}` : `📍 Selected location: ${provName}`, 'success', 2000);
+  };
+
+  const handleSelectChip = (chip) => {
+    setUserCoords({ lat: chip.lat, lng: chip.lng });
+    const full = streetDetail.trim() ? `${streetDetail.trim()}, ${chip.value}` : chip.value;
+    setAddress(full);
+    setLocationSource('preset');
+    setLocationConfirmed(true);
+    setLocationError('');
+    setShowMap(true);
+    const label = lang === 'km' ? chip.labelKm : chip.labelEn;
+    notify(lang === 'km' ? `📍 បានជ្រើសរើសទីតាំង៖ ${label}` : `📍 Selected location: ${label}`, 'success', 2000);
+  };
+
+  const handleStreetDetailChange = (val) => {
+    setStreetDetail(val);
+    if (locationConfirmed && address) {
+      const parts = address.split(', ');
+      const base = parts.length > 1 ? parts.slice(1).join(', ') : address;
+      if (val.trim()) {
+        setAddress(`${val.trim()}, ${base}`);
+      } else {
+        setAddress(base);
+      }
+    } else if (val.trim()) {
+      const provObj = CAMBODIA_PROVINCES.find((p) => p.id === selectedProvince) || CAMBODIA_PROVINCES[0];
+      setAddress(`${val.trim()}, ${lang === 'km' ? provObj.nameKm : provObj.nameEn}, Cambodia`);
+      setUserCoords({ lat: provObj.lat, lng: provObj.lng });
+      setLocationSource('manual');
+      setLocationConfirmed(true);
+      setLocationError('');
+    }
+  };
+
+  const mapEmbedUrl = useMemo(() => {
+    if (userCoords?.lat && userCoords?.lng) {
+      return `https://maps.google.com/maps?q=${userCoords.lat},${userCoords.lng}&t=&z=16&ie=UTF8&iwloc=&output=embed`;
+    }
+    if (address && address.trim()) {
+      const q = address.toLowerCase().includes('cambodia') || address.includes('កម្ពុជា') ? address : `${address}, Cambodia`;
+      return `https://maps.google.com/maps?q=${encodeURIComponent(q)}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+    }
+    return `https://maps.google.com/maps?q=Phnom+Penh,+Cambodia&t=&z=13&ie=UTF8&iwloc=&output=embed`;
+  }, [userCoords, address]);
+
+  const externalMapsUrl = useMemo(() => {
+    if (userCoords?.lat && userCoords?.lng) {
+      return `https://www.google.com/maps?q=${userCoords.lat},${userCoords.lng}`;
+    }
+    if (address && address.trim()) {
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
+    }
+    return `https://www.google.com/maps/search/?api=1&query=Phnom+Penh,+Cambodia`;
+  }, [userCoords, address]);
 
   // Sync user details on open
   useEffect(() => {
@@ -932,6 +1135,13 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
       setPhone(current?.phone || '');
       setQrData(null);
       setSuccessOrder(null);
+      setAddress('');
+      setUserCoords(null);
+      setLocationConfirmed(false);
+      setLocationSource('');
+      setSelectedProvince('');
+      setStreetDetail('');
+      setLocationError('');
     }
   }, [open]);
 
@@ -1002,6 +1212,10 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
     const nowStr = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
     const isCod = method === 'cod' || paymentLabel.toLowerCase().includes('cash');
 
+    const mapsLink = userCoords?.lat && userCoords?.lng
+      ? `https://www.google.com/maps?q=${userCoords.lat},${userCoords.lng}`
+      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
+
     const newOrder = {
       num: orderNum,
       date: nowStr,
@@ -1010,7 +1224,9 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
         email: user?.email || 'customer@fashionstore.com',
         phone: phone || '012 345 678',
         address,
-        google_maps_url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`,
+        coords: userCoords,
+        location_source: locationSource,
+        google_maps_url: mapsLink,
         avatar: user?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&q=80',
       },
       products: safeItems.map((i) => ({
@@ -1032,8 +1248,6 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
 
     const existingOrders = getOrders();
     saveOrders([newOrder, ...existingOrders]);
-
-    const mapsLink = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
     
     // Rich product items with actual purchase prices and subtotals
     const receiptItems = newOrder.products.map((p) => {
@@ -1120,8 +1334,40 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
       onNavigateLogin();
       return;
     }
-    if (!name.trim() || !phone.trim() || !address.trim()) {
-      notify(lang === 'km' ? 'សូមបំពេញឈ្មោះ លេខទូរស័ព្ទ និងអាសយដ្ឋាន។' : 'Please fill in your name, phone, and address.', 'error');
+    if (!name.trim() || !phone.trim()) {
+      notify(lang === 'km' ? 'សូមបំពេញឈ្មោះ និងលេខទូរស័ព្ទរបស់អ្នក។' : 'Please fill in your name and phone number.', 'error');
+      return;
+    }
+    if (!address.trim() || !locationConfirmed) {
+      setLocationError(
+        lang === 'km'
+          ? 'សូមបន្ថែម និងជ្រើសរើសទីតាំងដឹកជញ្ជូនរបស់អ្នក ដូចជាទីតាំងបច្ចុប្បន្ន ឬទីតាំងក្នុងប្រទេសកម្ពុជា មុនពេលបញ្ជាទិញ!'
+          : 'Please add and select your delivery location (your current GPS location or a location within Cambodia) before placing your order!'
+      );
+      notify(
+        lang === 'km'
+          ? 'សូមកំណត់ និងជ្រើសរើសទីតាំងដឹកជញ្ជូនរបស់អ្នកជាមុនសិន!'
+          : 'Please add and select your delivery location first!',
+        'error',
+        4000
+      );
+      const locCard = document.getElementById('checkout-location-card');
+      if (locCard) locCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    if (!isLocationInCambodia(address, userCoords)) {
+      setLocationError(
+        lang === 'km'
+          ? 'សេវាកម្មដឹកជញ្ជូនមានតែនៅក្នុងប្រទេសកម្ពុជាប៉ុណ្ណោះ។ សូមជ្រើសរើសទីតាំងក្នុងប្រទេសកម្ពុជា។'
+          : 'Delivery is only supported within Cambodia. Please select a valid delivery location within Cambodia.'
+      );
+      notify(
+        lang === 'km'
+          ? 'ទីតាំងដែលបានជ្រើសរើសមិនស្ថិតក្នុងប្រទេសកម្ពុជាឡើយ។ យើងខ្ញុំដឹកជញ្ជូនតែក្នុងប្រទេសកម្ពុជាប៉ុណ្ណោះ។'
+          : 'Selected location is outside Cambodia. We only deliver within Cambodia.',
+        'error',
+        4000
+      );
       return;
     }
     if (paymentMethod === 'cod') {
@@ -1376,84 +1622,104 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
                 <label className="form-label">{t.phoneLabel}</label>
                 <input className="form-control" placeholder={t.phonePlaceholder} value={phone} onChange={(e) => setPhone(e.target.value)} required />
               </div>
-              {/* Delivery Address & Google Map Location Picker */}
-              <div className="form-group checkout-location-group" style={{ marginBottom: 16 }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-                  <label className="form-label" style={{ margin: 0, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <span>📍</span>
-                    <span>{t.addressLabel}</span>
-                  </label>
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <button
-                      type="button"
-                      className="btn-gps-locate"
-                      onClick={handleGetGpsLocation}
-                      disabled={gpsLoading}
-                      title={lang === 'km' ? 'ប្រើទីតាំង GPS បច្ចុប្បន្ន' : 'Use Current GPS Location'}
-                    >
-                      <span>{gpsLoading ? '⏳' : '🎯'}</span>
-                      <span>{gpsLoading ? (lang === 'km' ? 'កំពុងស្វែងរក...' : 'Locating...') : (lang === 'km' ? 'យកទីតាំងបច្ចុប្បន្ន' : 'Current GPS')}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-toggle-map"
-                      onClick={() => setShowMap(!showMap)}
-                      title={showMap ? 'Hide Map' : 'Show Map'}
-                    >
-                      <span>{showMap ? '▲' : '🗺️'}</span>
-                      <span>{showMap ? (lang === 'km' ? 'បិទផែនទី' : 'Hide Map') : (lang === 'km' ? 'មើលផែនទី' : 'View Map')}</span>
-                    </button>
+              {/* Delivery Address & Google Map Location Picker (Mandatory Cambodian Location Selection) */}
+              <div
+                id="checkout-location-card"
+                className={`checkout-location-card ${locationError ? 'has-error' : ''} ${locationConfirmed ? 'is-confirmed' : ''}`}
+                style={{ marginBottom: 16 }}
+              >
+                {/* Location Card Header with Status Badge */}
+                <div className="checkout-location-card-head">
+                  <div className="checkout-location-card-title">
+                    <span className="loc-icon">📍</span>
+                    <span>{lang === 'km' ? 'ទីតាំងដឹកជញ្ជូនក្នុងប្រទេសកម្ពុជា' : 'Cambodia Delivery Location'}</span>
+                    <span style={{ color: '#ef4444', marginLeft: 4 }}>*</span>
+                  </div>
+                  <div className="checkout-location-card-badge">
+                    {locationConfirmed ? (
+                      <span className="loc-badge-success">
+                        <span className="loc-status-dot green" />
+                        <span>
+                          {locationSource === 'gps'
+                            ? (lang === 'km' ? 'ទីតាំងបច្ចុប្បន្នផ្ទាល់' : 'Live Current GPS')
+                            : (lang === 'km' ? 'ទីតាំងក្នុងកម្ពុជា' : 'Cambodia Verified')}
+                        </span>
+                      </span>
+                    ) : (
+                      <span className="loc-badge-required">
+                        <span className="loc-status-dot pulse-amber" />
+                        <span>{lang === 'km' ? 'តម្រូវឱ្យជ្រើសរើស' : 'Selection Required'}</span>
+                      </span>
+                    )}
                   </div>
                 </div>
 
-                {/* Address text input with clear button */}
-                <div className="address-input-wrapper" style={{ position: 'relative', marginBottom: 8 }}>
-                  <input
-                    className="form-control"
-                    placeholder={t.addressPlaceholder || (lang === 'km' ? 'លេខផ្ទះ ផ្លូវ ឬទីតាំង...' : 'Street & house address...')}
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                    required
-                    style={{ paddingRight: 36 }}
-                  />
-                  {address && (
-                    <button
-                      type="button"
-                      onClick={() => setAddress('')}
-                      style={{
-                        position: 'absolute',
-                        right: 12,
-                        top: '50%',
-                        transform: 'translateY(-50%)',
-                        background: 'transparent',
-                        border: 'none',
-                        color: 'var(--text-muted)',
-                        cursor: 'pointer',
-                        fontSize: 14,
-                        padding: 4,
-                      }}
-                      title="Clear address"
-                    >
-                      ✕
-                    </button>
-                  )}
+                {/* 1. Primary Highlight Button: Use Current GPS Location */}
+                <div className="checkout-gps-hero-wrap">
+                  <button
+                    type="button"
+                    className={`btn-current-gps-hero ${locationSource === 'gps' && locationConfirmed ? 'active' : ''}`}
+                    onClick={handleGetGpsLocation}
+                    disabled={gpsLoading}
+                    title={lang === 'km' ? 'យកទីតាំង GPS បច្ចុប្បន្នរបស់អ្នក' : 'Detect and select your current real-time GPS location'}
+                  >
+                    <div className="gps-radar-icon">
+                      {gpsLoading ? (
+                        <span className="gps-spinner" />
+                      ) : (
+                        <span className="gps-target-pulse">🎯</span>
+                      )}
+                    </div>
+                    <div className="gps-hero-text">
+                      <span className="gps-hero-title">
+                        {gpsLoading
+                          ? (lang === 'km' ? 'កំពុងស្វែងរកទីតាំង GPS...' : 'Locating GPS position...')
+                          : (lang === 'km' ? '📍 យកទីតាំងបច្ចុប្បន្នរបស់ខ្ញុំ' : '📍 Use My Current Location (GPS)')}
+                      </span>
+                      <span className="gps-hero-sub">
+                        {lang === 'km'
+                          ? 'ស្វែងរក និងកំណត់ទីតាំងជាក់ស្តែងរបស់អ្នកលើផែនទី Google Map ភ្លាមៗ'
+                          : 'Detect and pinpoint your real-time location on Google Map instantly'}
+                      </span>
+                    </div>
+                    <span className="gps-hero-badge">
+                      {locationSource === 'gps' && locationConfirmed
+                        ? (lang === 'km' ? '✓ បានជ្រើសរើស' : '✓ Selected')
+                        : (lang === 'km' ? 'ណែនាំ' : 'Recommended')}
+                    </span>
+                  </button>
                 </div>
 
-                {/* Popular Cambodian Area Chips for 1-Click Pinpoint */}
+                {/* Divider: Or choose other location in Cambodia */}
+                <div className="cambodia-or-divider">
+                  <span>{lang === 'km' ? 'ឬជ្រើសរើសទីតាំងផ្សេងទៀតក្នុងប្រទេសកម្ពុជា' : 'Or Select Other Location in Cambodia'}</span>
+                </div>
+
+                {/* 2. Cambodia Province / City Dropdown */}
+                <div className="cambodia-select-row" style={{ marginBottom: 10 }}>
+                  <label style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 4, display: 'block' }}>
+                    {lang === 'km' ? '🏛️ រាជធានី ឬខេត្តក្នុងប្រទេសកម្ពុជា' : '🏛️ Province / City in Cambodia'}
+                  </label>
+                  <select
+                    className="form-control cambodia-province-select"
+                    value={selectedProvince}
+                    onChange={(e) => handleSelectProvince(e.target.value)}
+                  >
+                    <option value="">{lang === 'km' ? '-- ជ្រើសរើសខេត្ត ឬរាជធានី (២៥ ខេត្ត/ក្រុង) --' : '-- Select Province / City (25 Provinces) --'}</option>
+                    {CAMBODIA_PROVINCES.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {lang === 'km' ? `${p.nameKm} (${p.nameEn})` : `${p.nameEn} (${p.nameKm})`}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Popular Area Quick Chips */}
                 <div className="map-quick-chips" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
                   <span style={{ fontSize: 11, color: 'var(--text-muted)', alignSelf: 'center', fontWeight: 600 }}>
-                    {lang === 'km' ? 'ជ្រើសរើសរហ័ស:' : 'Quick Select:'}
+                    {lang === 'km' ? 'តំបន់ពេញនិយម:' : 'Popular Areas:'}
                   </span>
-                  {[
-                    { labelKm: 'បឹងកេងកង', labelEn: 'BKK1', value: 'BKK1, Khan Chamkarmon, Phnom Penh, Cambodia' },
-                    { labelKm: 'ទួលគោក', labelEn: 'Toul Kork', value: 'Toul Kork, Phnom Penh, Cambodia' },
-                    { labelKm: 'ដូនពេញ', labelEn: 'Daun Penh', value: 'Daun Penh, Phnom Penh, Cambodia' },
-                    { labelKm: 'សែនសុខ', labelEn: 'Sen Sok', value: 'Sen Sok, Phnom Penh, Cambodia' },
-                    { labelKm: 'ជ្រោយចង្វារ', labelEn: 'Chroy Changvar', value: 'Chroy Changvar, Phnom Penh, Cambodia' },
-                    { labelKm: 'សៀមរាប', labelEn: 'Siem Reap', value: 'Siem Reap City, Cambodia' },
-                    { labelKm: 'បាត់ដំបង', labelEn: 'Battambang', value: 'Battambang City, Cambodia' },
-                    { labelKm: 'កំពង់សោម', labelEn: 'Sihanoukville', value: 'Sihanoukville, Cambodia' },
-                  ].map((chip) => {
+                  {POPULAR_CAMBODIA_CHIPS.map((chip) => {
                     const label = lang === 'km' ? chip.labelKm : chip.labelEn;
                     const isSelected = address.includes(chip.labelEn) || address.includes(chip.labelKm);
                     return (
@@ -1461,10 +1727,7 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
                         key={chip.labelEn}
                         type="button"
                         className={`map-chip-btn ${isSelected ? 'active' : ''}`}
-                        onClick={() => {
-                          setAddress(chip.value);
-                          notify(lang === 'km' ? `📍 បានកំណត់ទីតាំង៖ ${label}` : `📍 Selected location: ${label}`, 'success', 2000);
-                        }}
+                        onClick={() => handleSelectChip(chip)}
                       >
                         {label}
                       </button>
@@ -1472,40 +1735,123 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
                   })}
                 </div>
 
-                {/* Interactive Embedded Google Map Container */}
+                {/* Specific House / Street / Landmark Input */}
+                <div className="street-detail-wrap" style={{ position: 'relative', marginBottom: 10 }}>
+                  <label style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 4, display: 'block' }}>
+                    {lang === 'km' ? '🏠 លេខផ្ទះ លេខផ្លូវ ឬអគារសម្គាល់' : '🏠 House Number, Street, or Landmark Details'}
+                  </label>
+                  <div style={{ position: 'relative' }}>
+                    <input
+                      className="form-control"
+                      placeholder={lang === 'km' ? 'ឧទាហរណ៍៖ ផ្ទះលេខ ២៤B ផ្លូវ ២៤០ សង្កាត់ចតុមុខ' : 'e.g. #24B, St. 240, Sangkat Chaktomuk'}
+                      value={streetDetail}
+                      onChange={(e) => handleStreetDetailChange(e.target.value)}
+                      style={{ paddingRight: 36 }}
+                    />
+                    {streetDetail && (
+                      <button
+                        type="button"
+                        onClick={() => handleStreetDetailChange('')}
+                        style={{
+                          position: 'absolute',
+                          right: 12,
+                          top: '50%',
+                          transform: 'translateY(-50%)',
+                          background: 'transparent',
+                          border: 'none',
+                          color: 'var(--text-muted)',
+                          cursor: 'pointer',
+                          fontSize: 14,
+                          padding: 4,
+                        }}
+                        title="Clear"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Live Selected Address Summary Banner */}
+                {address && (
+                  <div className="selected-address-summary-banner">
+                    <div className="summary-banner-content">
+                      <span className="summary-banner-pin">📍</span>
+                      <div className="summary-banner-text">
+                        <strong style={{ fontSize: 11.5, color: '#c5a059', display: 'block' }}>
+                          {locationSource === 'gps'
+                            ? (lang === 'km' ? 'ទីតាំងបច្ចុប្បន្នត្រូវបានជ្រើសរើស' : 'Current GPS Location Selected')
+                            : (lang === 'km' ? 'ទីតាំងដឹកជញ្ជូនក្នុងប្រទេសកម្ពុជា' : 'Cambodian Delivery Address Selected')}
+                        </strong>
+                        <span style={{ fontSize: 12, wordBreak: 'break-word', color: 'var(--text-primary)' }}>{address}</span>
+                      </div>
+                    </div>
+                    {userCoords && (
+                      <span className="coords-pill">
+                        {userCoords.lat.toFixed(4)}°N, {userCoords.lng.toFixed(4)}°E
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                {/* Location Error Alert */}
+                {locationError && (
+                  <div className="location-error-alert">
+                    <span>⚠️</span>
+                    <span>{locationError}</span>
+                  </div>
+                )}
+
+                {/* 3. Integrated Google Map on the website */}
                 {showMap && (
                   <div className="checkout-map-card">
                     <div className="checkout-map-head">
                       <span className="checkout-map-title">
-                        🗺️ {lang === 'km' ? 'ផែនទីដឹកជញ្ជូន Google Map' : 'Google Map Delivery Location'}
+                        🗺️ {lang === 'km' ? 'ផែនទីដឹកជញ្ជូន Google Map' : 'Google Map Delivery Pinpoint'}
                       </span>
-                      <a
-                        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address || 'Phnom Penh, Cambodia')}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="checkout-map-external-link"
-                      >
-                        {lang === 'km' ? 'បើក Google Maps ↗' : 'Open in Google Maps ↗'}
-                      </a>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        {locationConfirmed && (
+                          <span className="checkout-map-live-pill">
+                            <span className="map-live-dot" />
+                            <span>
+                              {locationSource === 'gps'
+                                ? (lang === 'km' ? 'ទីតាំងបច្ចុប្បន្នផ្ទាល់' : 'Live GPS Pinpoint')
+                                : (lang === 'km' ? 'កម្ពុជា' : 'Cambodia Verified')}
+                            </span>
+                          </span>
+                        )}
+                        <a
+                          href={externalMapsUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="checkout-map-external-link"
+                        >
+                          {lang === 'km' ? 'បើក Google Maps ↗' : 'Open in Google Maps ↗'}
+                        </a>
+                      </div>
                     </div>
                     <div className="checkout-map-viewport">
                       <iframe
                         title="Google Maps Delivery Location"
-                        src={`https://maps.google.com/maps?q=${encodeURIComponent(address || 'Phnom Penh, Cambodia')}&t=&z=15&ie=UTF8&iwloc=&output=embed`}
+                        src={mapEmbedUrl}
                         width="100%"
-                        height="180"
+                        height="190"
                         style={{ border: 0, display: 'block' }}
                         allowFullScreen=""
                         loading="lazy"
                         referrerPolicy="no-referrer-when-downgrade"
                       />
-                      <div className="checkout-map-marker-pin" title={address}>
+                      <div className="checkout-map-marker-pin" title={address || 'Delivery Location'}>
                         <span className="pin-pulse" />
                         <span className="pin-icon">📍</span>
                       </div>
                     </div>
                     <div className="checkout-map-footer">
-                      <span>💡 {lang === 'km' ? 'ចុចលើតំបន់រហ័ស ឬវាយលេខផ្ទះ/ផ្លូវជាក់លាក់ ដើម្បីផ្លាស់ប្តូរទីតាំងលើផែនទី' : 'Click quick chips or type specific house/street to pinpoint on map'}</span>
+                      <span>
+                        💡 {lang === 'km'
+                          ? 'ផែនទីបង្ហាញទីតាំងជាក់ស្តែងរបស់អ្នក ឬទីតាំងដែលបានជ្រើសរើសក្នុងប្រទេសកម្ពុជា'
+                          : 'Map displays your real-time current location or selected location within Cambodia'}
+                      </span>
                     </div>
                   </div>
                 )}
