@@ -682,13 +682,6 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
               {cartCount > 0 && <span className="nav-badge">{cartCount}</span>}
             </button>
 
-            {adminLoggedIn && (
-              <button type="button" className="btn btn-outline btn-sm nav-admin-btn" onClick={() => onNavigate('/admin')}>
-                <SlidersIcon size={14} />
-                <span>{t.nav.adminBtn}</span>
-              </button>
-            )}
-
             {user ? (
               <div ref={userMenuRef} style={{ position: 'relative' }}>
                 <button
