@@ -1081,7 +1081,8 @@ const TelegramReceipt = {
         body: JSON.stringify({
           chat_id: this.CHAT_ID,
           text: text,
-          parse_mode: 'HTML'
+          parse_mode: 'HTML',
+          disable_web_page_preview: true
         })
       });
       const data = await res.json();
@@ -1102,50 +1103,117 @@ const TelegramReceipt = {
     const date = esc(o.date || new Date().toLocaleString());
     const name = esc(o.name || o.customer?.name || 'Valued Customer');
     const phone = esc(o.phone || o.customer?.phone || 'N/A');
-    const address = esc(o.address || o.customer?.address || 'Phnom Penh, Cambodia');
-    const payment = esc(o.payment || 'Bakong KHQR (Huonneng Nim)');
-    const status = esc(o.status || 'Processing');
+    const payment = esc(o.payment || 'Bakong KHQR Paid');
+    const status = esc(o.status || 'Paid & Confirmed');
+    const courier = esc(o.courier || 'J&T Express 🚚');
+    const tracking = esc(o.tracking_number || ('JT-' + Math.floor(100000 + Math.random() * 900000) + 'KH'));
+
+    const rawAddress = String(o.address || o.customer?.address || 'Phnom Penh, Cambodia');
+    let googleMapsUrl = o.google_maps_url || null;
+    let cleanAddress = rawAddress;
+
+    const mapMatch = rawAddress.match(/(https?:\/\/(?:www\.)?google\.com\/maps\S+)/i);
+    if (mapMatch) {
+      if (!googleMapsUrl) googleMapsUrl = mapMatch[1];
+      cleanAddress = rawAddress.replace(/📍?\s*Google Maps:?\s*https?:\/\/\S+/gi, '').trim();
+    }
+    cleanAddress = esc(cleanAddress || 'Phnom Penh, Cambodia');
+
+    let mapRow = '';
+    if (googleMapsUrl) {
+      mapRow = `🗺️ <b>Map Location:</b> <a href="${esc(googleMapsUrl)}">📍 View on Google Maps</a>\n`;
+    }
+
     const totalUsd = Number(o.total || 0).toFixed(2);
-    const totalKhr = Math.round(Number(o.total || 0) * 4100).toLocaleString('km-KH');
+    const totalKhr = Math.round(Number(o.total || 0) * 4100).toLocaleString('en-US');
 
     let itemsText = '';
     const items = o.items || o.products || [];
+    const numberEmojis = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'];
+
     if (items.length) {
-      items.forEach(it => {
-        const itemName = esc(it.name || 'Item');
-        const qty = it.qty || 1;
-        const price = Number(it.sale_price || it.price || 0).toFixed(2);
-        const sub = (price * qty).toFixed(2);
-        const size = it.size ? ` · Size: ${esc(it.size)}` : '';
-        const color = it.color ? ` · ${esc(it.color)}` : '';
-        itemsText += `• <b>${itemName}</b>${size}${color}\n   ${qty} × $${price} = <b>$${sub}</b>\n`;
+      items.forEach((it, idx) => {
+        const numIcon = numberEmojis[idx] || '▫️';
+        if (typeof it === 'object' && it !== null) {
+          const itemName = esc(it.name || 'Fashion Product');
+          const qty = Number(it.qty || 1);
+          let price = Number(it.price || it.sale_price || 0);
+          if (price <= 0 && it.total) price = Number(it.total) / qty;
+          if (price <= 0 && items.length === 1 && Number(o.total || 0) > 0) price = Number(o.total) / qty;
+
+          const lineTotal = (price * qty).toFixed(2);
+          const unitKhr = Math.round(price * 4100).toLocaleString('en-US');
+          const lineKhr = Math.round(Number(lineTotal) * 4100).toLocaleString('en-US');
+          const size = it.size ? ` · Size: <b>${esc(it.size)}</b>` : '';
+          const color = it.color ? ` · Color: <b>${esc(it.color)}</b>` : '';
+
+          itemsText += `${numIcon} <b>${itemName}</b>${size}${color}\n` +
+            `   ▫️ Unit Price: <b>$${price.toFixed(2)}</b> (${unitKhr} ៛)\n` +
+            `   ▫️ Quantity: <b>${qty} pcs</b>\n` +
+            `   ▫️ Subtotal: <b>$${lineTotal} USD</b> (${lineKhr} ៛)\n\n`;
+        } else if (typeof it === 'string') {
+          const raw = it.trim();
+          let qty = 1;
+          let size = '';
+          let price = (items.length === 1 && Number(o.total || 0) > 0) ? Number(o.total) : 0;
+
+          const sMatch = raw.match(/\(([A-Za-z0-9\s]+)\)/);
+          if (sMatch) size = ` · Size: <b>${esc(sMatch[1])}</b>`;
+          const qMatch = raw.match(/[xX×](\d+)/);
+          if (qMatch) qty = Number(qMatch[1]);
+          const pMatch = raw.match(/\$([0-9.]+)/);
+          if (pMatch) price = Number(pMatch[1]);
+
+          const cleanName = esc(raw.replace(/(\([A-Za-z0-9\s]+\)|[xX×]\d+|\$[0-9.]+)/g, '').replace(/^[-\s·]+|[-\s·]+$/g, '') || 'Fashion Product');
+          const lineTotal = (price * qty).toFixed(2);
+          const unitKhr = Math.round(price * 4100).toLocaleString('en-US');
+          const lineKhr = Math.round(Number(lineTotal) * 4100).toLocaleString('en-US');
+
+          itemsText += `${numIcon} <b>${cleanName}</b>${size}\n` +
+            `   ▫️ Unit Price: <b>$${price.toFixed(2)}</b> (${unitKhr} ៛)\n` +
+            `   ▫️ Quantity: <b>${qty} pcs</b>\n` +
+            `   ▫️ Subtotal: <b>$${lineTotal} USD</b> (${lineKhr} ៛)\n\n`;
+        }
       });
     } else {
-      itemsText = `• Apparel Items — <b>$${totalUsd}</b>\n`;
+      itemsText = `1️⃣ <b>Fashion Apparel Order</b>\n   ▫️ Quantity: <b>1</b>\n   ▫️ Total: <b>$${totalUsd} USD</b> (${totalKhr} ៛)\n\n`;
     }
 
-    const payIcon = payment.toLowerCase().includes('bakong') ? '🇰🇭' : '💵';
-    const statusIcon = (status.toLowerCase().includes('paid') || payment.toLowerCase().includes('bakong')) ? '✅' : '⏳';
+    const payLower = payment.toLowerCase();
+    const payIcon = (payLower.includes('bakong') || payLower.includes('khqr')) ? '🇰🇭' : '💵';
+    const statusIcon = (status.toLowerCase().includes('paid') || payLower.includes('bakong') || payLower.includes('khqr')) ? '✅' : '⏳';
+    const totalQty = items.reduce((sum, it) => sum + (typeof it === 'object' ? Number(it.qty || 1) : 1), 0);
+    const itemHeader = totalQty > 0 ? ` (${totalQty} ITEM${totalQty > 1 ? 'S' : ''})` : '';
 
-    return `🛍️ <b>NEW ORDER RECEIPT — FASHION STORE</b>\n` +
-      `━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+    return `✨━━━━━━━━━━━━━━━━━━━━━━━━━━✨\n` +
+      `🛍️ <b>FASHION STORE — OFFICIAL RECEIPT</b>\n` +
+      `✨━━━━━━━━━━━━━━━━━━━━━━━━━━✨\n\n` +
       `📦 <b>Order ID:</b> <code>#${orderId}</code>\n` +
       `📅 <b>Date:</b> ${date}\n` +
       `👤 <b>Customer:</b> ${name}\n` +
       `📞 <b>Phone:</b> <code>${phone}</code>\n` +
-      `📍 <b>Shipping Address:</b> ${address}\n\n` +
-      `🛒 <b>PURCHASED ITEMS:</b>\n` +
+      `📍 <b>Delivery Address:</b> ${cleanAddress}\n` +
+      `${mapRow}\n` +
+      `━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+      `🛒 <b>PURCHASED PRODUCTS${itemHeader}:</b>\n` +
+      `━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n` +
       itemsText +
       `━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
-      `💵 <b>Subtotal:</b> $${totalUsd}\n` +
-      `🚚 <b>Shipping:</b> <b>FREE (Express Delivery)</b>\n` +
+      `💳 <b>PAYMENT & ORDER SUMMARY:</b>\n` +
+      `━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+      `💵 <b>Items Subtotal:</b> <b>$${totalUsd} USD</b>\n` +
+      `🚚 <b>Shipping:</b> <b>FREE (Express Delivery ⚡)</b>\n` +
       `💰 <b>TOTAL PAID:</b> <b>$${totalUsd} USD</b>\n` +
       `🇰🇭 <b>In Riel:</b> <b>${totalKhr} ៛</b>\n` +
-      `${payIcon} <b>Payment:</b> ${payment}\n` +
+      `${payIcon} <b>Payment Method:</b> <b>${payment}</b>\n` +
       `${statusIcon} <b>Order Status:</b> <b>${status}</b>\n` +
+      `🚚 <b>Courier:</b> <b>${courier}</b>\n` +
+      `🔖 <b>Tracking No:</b> <code>${tracking}</code>\n` +
       `━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
       `✨ <i>Thank you for your purchase with Fashion Store!</i>\n` +
-      `🤖 <b>Bot:</b> @${this.BOT_USERNAME}`;
+      `🌟 <i>Your order is being carefully packed & delivered.</i>\n` +
+      `🤖 <b>Bot:</b> @${this.BOT_USERNAME}\n` +
+      `✨━━━━━━━━━━━━━━━━━━━━━━━━━━✨`;
   }
 };
 

@@ -1034,19 +1034,41 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
     saveOrders([newOrder, ...existingOrders]);
 
     const mapsLink = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
+    
+    // Rich product items with actual purchase prices and subtotals
+    const receiptItems = newOrder.products.map((p) => {
+      const unitPrice = Number(p.price || 0);
+      const qty = Number(p.qty || 1);
+      return {
+        name: p.name || 'Fashion Product',
+        size: p.size || 'M',
+        qty: qty,
+        price: unitPrice,
+        sale_price: unitPrice,
+        total: unitPrice * qty,
+        image: p.image || '',
+      };
+    });
+
     await api.post(
       '/telegram/send-receipt',
       {
         id: orderNum,
-        date: nowStr,
+        date: `${nowStr} · ${new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}`,
         name: newOrder.customer.name,
         phone: newOrder.customer.phone,
-        address: `${address}\n📍 Google Maps: ${mapsLink}`,
-        items: newOrder.products.map((p) => `${p.name} (${p.size}) x${p.qty}`),
+        address: address,
+        google_maps_url: mapsLink,
+        items: receiptItems,
+        subtotal: total,
+        shipping: 0,
         total,
         khr_total: khrTotal,
         payment: newOrder.payment,
-        status: isCod ? 'pending (COD Unpaid - មិនទាន់បង់ប្រាក់)' : 'paid (KHQR)',
+        payment_method: newOrder.payment_method,
+        status: isCod ? 'Pending (COD Unpaid - មិនទាន់បង់ប្រាក់)' : 'Paid (Bakong KHQR - បានទូទាត់ប្រាក់)',
+        courier: newOrder.courier,
+        tracking_number: newOrder.tracking_number,
       },
       false
     );

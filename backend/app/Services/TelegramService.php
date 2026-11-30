@@ -43,7 +43,10 @@ class TelegramService
                 'chat_id' => $chatId,
                 'text' => $message,
                 'parse_mode' => 'HTML',
-                'disable_web_page_preview' => false,
+                'disable_web_page_preview' => true,
+                'link_preview_options' => [
+                    'is_disabled' => true,
+                ],
             ]);
 
             if ($response->successful() && $response->json('ok')) {
@@ -81,9 +84,10 @@ class TelegramService
         $date = htmlspecialchars($order['date'] ?? date('M d, Y, h:i A'), ENT_QUOTES, 'UTF-8');
         $name = htmlspecialchars($order['name'] ?? 'Valued Customer', ENT_QUOTES, 'UTF-8');
         $phone = htmlspecialchars($order['phone'] ?? 'N/A', ENT_QUOTES, 'UTF-8');
-        $address = htmlspecialchars($order['address'] ?? 'Phnom Penh, Cambodia', ENT_QUOTES, 'UTF-8');
-        $payment = htmlspecialchars($order['payment'] ?? 'Bakong KHQR', ENT_QUOTES, 'UTF-8');
-        $status = htmlspecialchars($order['status'] ?? 'Processing', ENT_QUOTES, 'UTF-8');
+        $payment = htmlspecialchars($order['payment'] ?? 'Bakong KHQR Paid', ENT_QUOTES, 'UTF-8');
+        $status = htmlspecialchars($order['status'] ?? 'Paid & Confirmed', ENT_QUOTES, 'UTF-8');
+        $courier = htmlspecialchars($order['courier'] ?? 'J&T Express 🚚', ENT_QUOTES, 'UTF-8');
+        $tracking = htmlspecialchars($order['tracking_number'] ?? ('JT-'.rand(100000, 999999).'KH'), ENT_QUOTES, 'UTF-8');
 
         $totalUsd = (float) ($order['total'] ?? 0);
         $totalKhr = (int) ($order['khr_total'] ?? round($totalUsd * 4100));
@@ -91,47 +95,141 @@ class TelegramService
         $formattedUsd = '$'.number_format($totalUsd, 2);
         $formattedKhr = number_format($totalKhr).' ៛';
 
-        // Build item rows
-        $itemsText = '';
-        $items = $order['items'] ?? [];
-        if (! empty($items) && is_array($items)) {
-            foreach ($items as $item) {
-                $itemName = htmlspecialchars($item['name'] ?? 'Item', ENT_QUOTES, 'UTF-8');
-                $qty = (int) ($item['qty'] ?? 1);
-                $price = (float) ($item['sale_price'] ?? $item['price'] ?? 0);
-                $itemTotal = '$'.number_format($price * $qty, 2);
-                $size = ! empty($item['size']) ? ' · Size: '.htmlspecialchars($item['size'], ENT_QUOTES, 'UTF-8') : '';
-                $color = ! empty($item['color']) ? ' · '.htmlspecialchars($item['color'], ENT_QUOTES, 'UTF-8') : '';
+        // Clean up delivery address and extract Google Maps URL cleanly
+        $rawAddress = $order['address'] ?? 'Phnom Penh, Cambodia';
+        $googleMapsUrl = $order['google_maps_url'] ?? null;
 
-                $itemsText .= "• <b>{$itemName}</b>{$size}{$color}\n";
-                $itemsText .= "   {$qty} × $".number_format($price, 2)." = <b>{$itemTotal}</b>\n";
+        if (preg_match('#(https?://(?:www\.)?google\.com/maps[^\s\n]+)#i', $rawAddress, $matches)) {
+            if (! $googleMapsUrl) {
+                $googleMapsUrl = $matches[1];
             }
+            $cleanAddress = trim(preg_replace('#📍?\s*Google Maps:?\s*https?://\S+#i', '', $rawAddress));
         } else {
-            $itemsText = "• Standard Apparel Item — <b>{$formattedUsd}</b>\n";
+            $cleanAddress = trim($rawAddress);
+        }
+        $cleanAddress = htmlspecialchars($cleanAddress ?: 'Phnom Penh, Cambodia', ENT_QUOTES, 'UTF-8');
+
+        $mapRow = '';
+        if ($googleMapsUrl) {
+            $safeMapUrl = htmlspecialchars(trim($googleMapsUrl), ENT_QUOTES, 'UTF-8');
+            $mapRow = "🗺️ <b>Map Location:</b> <a href=\"{$safeMapUrl}\">📍 View on Google Maps</a>\n";
         }
 
-        $paymentIcon = str_contains(strtolower($payment), 'bakong') ? '🇰🇭' : '💵';
-        $statusIcon = str_contains(strtolower($status), 'paid') || str_contains(strtolower($payment), 'bakong') ? '✅' : '⏳';
+        // Build purchased items section
+        $itemsText = '';
+        $items = $order['items'] ?? [];
+        $itemCount = count($items);
+        $numberEmojis = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'];
 
-        return "🛍️ <b>NEW ORDER RECEIPT — FASHION STORE</b>\n"
-             ."━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
+        if (! empty($items) && is_array($items)) {
+            $index = 0;
+            foreach ($items as $item) {
+                $numIcon = $numberEmojis[$index] ?? '▫️';
+                $index++;
+
+                if (is_array($item)) {
+                    $itemName = htmlspecialchars($item['name'] ?? 'Fashion Product', ENT_QUOTES, 'UTF-8');
+                    $qty = max(1, (int) ($item['qty'] ?? 1));
+                    $price = (float) ($item['price'] ?? $item['sale_price'] ?? 0);
+
+                    // If price missing/zero but line total is provided
+                    if ($price <= 0 && ! empty($item['total'])) {
+                        $price = (float) $item['total'] / $qty;
+                    }
+                    // If single item order and price is missing, fallback to totalUsd
+                    if ($price <= 0 && $itemCount === 1 && $totalUsd > 0) {
+                        $price = $totalUsd / $qty;
+                    }
+
+                    $lineTotal = $price * $qty;
+                    $unitKhr = number_format(round($price * 4100)).' ៛';
+                    $lineKhr = number_format(round($lineTotal * 4100)).' ៛';
+
+                    $size = ! empty($item['size']) ? ' · Size: <b>'.htmlspecialchars($item['size'], ENT_QUOTES, 'UTF-8').'</b>' : '';
+                    $color = ! empty($item['color']) ? ' · Color: <b>'.htmlspecialchars($item['color'], ENT_QUOTES, 'UTF-8').'</b>' : '';
+
+                    $itemsText .= "{$numIcon} <b>{$itemName}</b>{$size}{$color}\n"
+                                .'   ▫️ Unit Price: <b>$'.number_format($price, 2)."</b> ({$unitKhr})\n"
+                                ."   ▫️ Quantity: <b>{$qty} pcs</b>\n"
+                                .'   ▫️ Subtotal: <b>$'.number_format($lineTotal, 2)." USD</b> ({$lineKhr})\n\n";
+                } elseif (is_string($item)) {
+                    // String fallback e.g. "Essential Linen Shirt (M) x1" or "Sunglasses - $25.00"
+                    $raw = trim($item);
+                    $qty = 1;
+                    $size = '';
+                    $price = 0;
+
+                    if (preg_match('/\(([A-Za-z0-9\s]+)\)/', $raw, $mSize)) {
+                        $size = ' · Size: <b>'.htmlspecialchars($mSize[1], ENT_QUOTES, 'UTF-8').'</b>';
+                    }
+                    if (preg_match('/[xX×](\d+)/', $raw, $mQty)) {
+                        $qty = max(1, (int) $mQty[1]);
+                    }
+                    if (preg_match('/\$([0-9.]+)/', $raw, $mPrice)) {
+                        $price = (float) $mPrice[1];
+                    }
+                    if ($price <= 0 && $itemCount === 1 && $totalUsd > 0) {
+                        $price = $totalUsd / $qty;
+                    }
+
+                    $cleanName = preg_replace('/(\([A-Za-z0-9\s]+\)|[xX×]\d+|\$[0-9.]+)/', '', $raw);
+                    $cleanName = htmlspecialchars(trim($cleanName, " \t\n\r\0\x0B-·"), ENT_QUOTES, 'UTF-8') ?: 'Fashion Product';
+
+                    $lineTotal = $price * $qty;
+                    $unitKhr = number_format(round($price * 4100)).' ៛';
+                    $lineKhr = number_format(round($lineTotal * 4100)).' ៛';
+
+                    $itemsText .= "{$numIcon} <b>{$cleanName}</b>{$size}\n"
+                                .'   ▫️ Unit Price: <b>$'.number_format($price, 2)."</b> ({$unitKhr})\n"
+                                ."   ▫️ Quantity: <b>{$qty} pcs</b>\n"
+                                .'   ▫️ Subtotal: <b>$'.number_format($lineTotal, 2)." USD</b> ({$lineKhr})\n\n";
+                }
+            }
+        } else {
+            $itemsText = "1️⃣ <b>Fashion Apparel Order</b>\n"
+                        ."   ▫️ Quantity: <b>1</b>\n"
+                        ."   ▫️ Total: <b>{$formattedUsd} USD</b> ({$formattedKhr})\n\n";
+        }
+
+        $paymentLower = strtolower($payment);
+        $paymentIcon = str_contains($paymentLower, 'bakong') || str_contains($paymentLower, 'khqr') ? '🇰🇭' : '💵';
+        $statusIcon = str_contains(strtolower($status), 'paid') || str_contains($paymentLower, 'bakong') || str_contains($paymentLower, 'khqr') ? '✅' : '⏳';
+
+        $totalItemCount = 0;
+        foreach ($items as $it) {
+            $totalItemCount += is_array($it) ? (int) ($it['qty'] ?? 1) : 1;
+        }
+        $itemCountHeader = $totalItemCount > 0 ? " ({$totalItemCount} ITEM".($totalItemCount > 1 ? 'S' : '').')' : '';
+
+        return "✨━━━━━━━━━━━━━━━━━━━━━━━━━━✨\n"
+             ."🛍️ <b>FASHION STORE — OFFICIAL RECEIPT</b>\n"
+             ."✨━━━━━━━━━━━━━━━━━━━━━━━━━━✨\n\n"
              ."📦 <b>Order ID:</b> <code>#{$orderId}</code>\n"
              ."📅 <b>Date:</b> {$date}\n"
              ."👤 <b>Customer:</b> {$name}\n"
              ."📞 <b>Phone:</b> <code>{$phone}</code>\n"
-             ."📍 <b>Shipping Address:</b> {$address}\n\n"
-             ."🛒 <b>PURCHASED ITEMS:</b>\n"
+             ."📍 <b>Delivery Address:</b> {$cleanAddress}\n"
+             ."{$mapRow}\n"
+             ."━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
+             ."🛒 <b>PURCHASED PRODUCTS{$itemCountHeader}:</b>\n"
+             ."━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
              ."{$itemsText}"
              ."━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-             ."💵 <b>Subtotal:</b> {$formattedUsd}\n"
-             ."🚚 <b>Shipping:</b> <b>FREE (Express Delivery)</b>\n"
+             ."💳 <b>PAYMENT & ORDER SUMMARY:</b>\n"
+             ."━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
+             ."💵 <b>Items Subtotal:</b> <b>{$formattedUsd} USD</b>\n"
+             ."🚚 <b>Shipping:</b> <b>FREE (Express Delivery ⚡)</b>\n"
              ."💰 <b>TOTAL PAID:</b> <b>{$formattedUsd} USD</b>\n"
              ."🇰🇭 <b>In Riel:</b> <b>{$formattedKhr}</b>\n"
-             ."{$paymentIcon} <b>Payment:</b> {$payment}\n"
+             ."{$paymentIcon} <b>Payment Method:</b> <b>{$payment}</b>\n"
              ."{$statusIcon} <b>Order Status:</b> <b>{$status}</b>\n"
+             ."🚚 <b>Courier:</b> <b>{$courier}</b>\n"
+             ."🔖 <b>Tracking No:</b> <code>{$tracking}</code>\n"
              ."━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
              ."✨ <i>Thank you for your purchase with Fashion Store!</i>\n"
-             ."🤖 <b>Bot:</b> @{$this->botUsername}";
+             ."🌟 <i>Your order is being carefully packed & delivered.</i>\n"
+             ."🤖 <b>Bot:</b> @{$this->botUsername}\n"
+             .'✨━━━━━━━━━━━━━━━━━━━━━━━━━━✨';
     }
 
     /**

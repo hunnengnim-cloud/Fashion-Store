@@ -58,11 +58,17 @@ Route::prefix('v1')->group(function (): void {
             'name' => 'nullable|string',
             'phone' => 'nullable|string',
             'address' => 'nullable|string',
+            'google_maps_url' => 'nullable|string',
             'items' => 'nullable|array',
+            'subtotal' => 'nullable|numeric',
+            'shipping' => 'nullable|numeric',
             'total' => 'nullable|numeric',
             'khr_total' => 'nullable|numeric',
             'payment' => 'nullable|string',
+            'payment_method' => 'nullable|string',
             'status' => 'nullable|string',
+            'courier' => 'nullable|string',
+            'tracking_number' => 'nullable|string',
         ]);
 
         $orderData = $validated;
