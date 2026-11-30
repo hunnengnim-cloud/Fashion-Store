@@ -13,6 +13,7 @@ import {
   DEFAULT_LAYOUT,
   formatKHR,
   formatUSD,
+  getCategories,
   getInventoryMovements,
   getLang,
   getOrders,
@@ -27,6 +28,7 @@ import {
   recordInventoryMovement,
   resetStorefrontLayout,
   resolveAvatarUrl,
+  saveCategories,
   saveInventoryMovements,
   saveLang,
   saveOrders,
@@ -57,18 +59,35 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
     () => [
       { id: 'overview', icon: '📊', label: t.sidebar.overview },
       { id: 'products', icon: '👗', label: t.sidebar.products },
+      { id: 'categories', icon: '🗂️', label: t.sidebar.categories || (lang === 'km' ? 'ប្រភេទកាតាឡុក' : 'Categories') },
       { id: 'orders', icon: '📦', label: t.sidebar.orders },
       { id: 'inventory', icon: '🏷️', label: t.sidebar.inventory },
       { id: 'users', icon: '👥', label: t.sidebar.users },
       { id: 'reports', icon: '📈', label: t.sidebar.reports },
       { id: 'settings', icon: '⚙️', label: t.sidebar.settings },
     ],
-    [t]
+    [t, lang]
   );
 
   const [user, setUser] = useState(() => getUser());
   const [activeTab, setActiveTab] = useState('products');
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+
+  const [categories, setCategories] = useState(() => getCategories());
+  const [categorySearch, setCategorySearch] = useState('');
+  const [categoryModalOpen, setCategoryModalOpen] = useState(false);
+  const [editingCategory, setEditingCategory] = useState(null);
+  const [categoryForm, setCategoryForm] = useState({ NameCategory: '', Description: '', icon: '🏷️' });
+  const [categoryDeleteTarget, setCategoryDeleteTarget] = useState(null);
+  const [categoryViewMode, setCategoryViewMode] = useState('grid'); // 'grid' | 'table'
+
+  useEffect(() => {
+    const handleSyncCats = (e) => {
+      setCategories(e.detail?.categories || getCategories());
+    };
+    window.addEventListener('fashionstore:categoriesUpdated', handleSyncCats);
+    return () => window.removeEventListener('fashionstore:categoriesUpdated', handleSyncCats);
+  }, []);
 
   const [products, setProducts] = useState(() => getProducts());
   const [layout, setLayout] = useState(() => getStorefrontLayout());
@@ -486,6 +505,100 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
     setEditingProduct(null);
     notify(`Deleted "${target?.name || sku}".`, 'default', 2200);
   };
+
+  /* ── Category Handlers ── */
+  const handleOpenAddCategory = () => {
+    setEditingCategory(null);
+    setCategoryForm({ NameCategory: '', Description: '', icon: '🏷️' });
+    setCategoryModalOpen(true);
+  };
+
+  const handleOpenEditCategory = (cat) => {
+    setEditingCategory(cat);
+    setCategoryForm({
+      NameCategory: cat.NameCategory || '',
+      Description: cat.Description || '',
+      icon: cat.icon || '🏷️',
+    });
+    setCategoryModalOpen(true);
+  };
+
+  const handleSaveCategory = (e) => {
+    e?.preventDefault();
+    const nameTrim = categoryForm.NameCategory.trim();
+    const descTrim = categoryForm.Description.trim();
+    if (!nameTrim || !descTrim) {
+      notify(lang === 'km' ? 'សូមបំពេញឈ្មោះប្រភេទ និងការពណ៌នាលម្អិត។' : 'Please provide NameCategory and Description.', 'error');
+      return;
+    }
+
+    if (editingCategory) {
+      const updated = categories.map((c) =>
+        c.id === editingCategory.id
+          ? {
+              ...c,
+              NameCategory: nameTrim,
+              Description: descTrim,
+              icon: categoryForm.icon || c.icon || '🏷️',
+            }
+          : c
+      );
+      setCategories(updated);
+      saveCategories(updated);
+      notify(lang === 'km' ? 'បានកែប្រែប្រភេទកាតាឡុកជោគជ័យ!' : 'Category updated successfully!', 'success');
+    } else {
+      const slug = nameTrim.toLowerCase().replace(/[^a-z0-9]/g, '');
+      const newCat = {
+        id: `cat-${Date.now()}`,
+        NameCategory: nameTrim,
+        Description: descTrim,
+        icon: categoryForm.icon || '🏷️',
+        slug: slug || 'cat',
+        created_at: new Date().toISOString(),
+      };
+      const updated = [...categories, newCat];
+      setCategories(updated);
+      saveCategories(updated);
+      notify(lang === 'km' ? 'បានបង្កើតប្រភេទកាតាឡុកថ្មីជោគជ័យ!' : 'New category created successfully!', 'success');
+    }
+
+    setCategoryModalOpen(false);
+  };
+
+  const handleDeleteCategory = (catId) => {
+    const target = categories.find((c) => c.id === catId);
+    if (!target) return;
+    const updated = categories.filter((c) => c.id !== catId);
+    setCategories(updated);
+    saveCategories(updated);
+    setCategoryDeleteTarget(null);
+    notify(lang === 'km' ? `បានលុបប្រភេទ "${target.NameCategory}" ជោគជ័យ!` : `Deleted category "${target.NameCategory}".`, 'default', 2200);
+  };
+
+  const filteredCategories = useMemo(() => {
+    const q = categorySearch.trim().toLowerCase();
+    if (!q) return categories;
+    return categories.filter((c) => {
+      const name = (c.NameCategory || '').toLowerCase();
+      const desc = (c.Description || '').toLowerCase();
+      return name.includes(q) || desc.includes(q);
+    });
+  }, [categories, categorySearch]);
+
+  const categoryProductCounts = useMemo(() => {
+    const counts = {};
+    products.forEach((p) => {
+      const catVal = (p.cat || p.category || '').toLowerCase().trim();
+      categories.forEach((c) => {
+        const cSlug = (c.slug || '').toLowerCase();
+        const cName = (c.NameCategory || '').toLowerCase();
+        if (catVal === cSlug || catVal.includes(cSlug) || catVal.includes(cName) || cName.includes(catVal)) {
+          counts[c.id] = (counts[c.id] || 0) + 1;
+        }
+      });
+    });
+    return counts;
+  }, [categories, products]);
 
   const enterQuickEdit = () => {
     const initial = {};
@@ -2566,6 +2679,279 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
 
 
 
+          {/* ── 2.5. CATEGORIES MANAGEMENT ── */}
+          {activeTab === 'categories' && (
+            <div>
+              {/* Header Row: Title, Subtitle & Action Button */}
+              <div className="admin-page-hero-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 20 }}>
+                <div>
+                  <h2 style={{ fontSize: 20, fontWeight: 800, margin: '0 0 4px 0', display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <span>🏷️</span>
+                    <span>{t.categories?.title || (lang === 'km' ? 'ការគ្រប់គ្រងប្រភេទកាតាឡុក' : 'Category Management')}</span>
+                  </h2>
+                  <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>
+                    {t.categories?.subtitle || (lang === 'km' ? 'រៀបចំឈ្មោះប្រភេទ (NameCategory) និងការពណ៌នាលម្អិត (Description) នៃទំនិញក្នុងហាង' : 'Organize catalog categories with NameCategory, Description, and icons')}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={handleOpenAddCategory}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '10px 18px', fontWeight: 700, borderRadius: 12 }}
+                >
+                  <span>✨</span>
+                  <span>{t.categories?.addCategoryBtn || '+ Add Category'}</span>
+                </button>
+              </div>
+
+              {/* KPI Metrics Row */}
+              <div className="admin-metric-grid" style={{ marginBottom: 20 }}>
+                <div className="metric-card">
+                  <div className="metric-icon-box">🏷️</div>
+                  <div className="metric-value">{categories.length}</div>
+                  <div className="metric-label">{t.categories?.totalCategories || 'Total Categories'}</div>
+                </div>
+                <div className="metric-card">
+                  <div className="metric-icon-box" style={{ background: 'rgba(16, 185, 129, 0.12)', color: '#10b981' }}>✨</div>
+                  <div className="metric-value">{categories.length}</div>
+                  <div className="metric-label">{t.categories?.activeCategories || 'Active Categories'}</div>
+                </div>
+                <div className="metric-card">
+                  <div className="metric-icon-box" style={{ background: 'rgba(212, 175, 55, 0.12)', color: '#d4af37' }}>🛍️</div>
+                  <div className="metric-value">{Object.values(categoryProductCounts).reduce((a, b) => a + b, 0)}</div>
+                  <div className="metric-label">{t.categories?.categorizedProducts || 'Categorized Items'}</div>
+                </div>
+                <div className="metric-card">
+                  <div className="metric-icon-box" style={{ background: 'rgba(147, 51, 234, 0.12)', color: '#9333ea' }}>👑</div>
+                  <div className="metric-value" style={{ fontSize: 16, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {(() => {
+                      let topCat = null;
+                      let maxCount = -1;
+                      categories.forEach((c) => {
+                        const count = categoryProductCounts[c.id] || 0;
+                        if (count > maxCount) {
+                          maxCount = count;
+                          topCat = c;
+                        }
+                      });
+                      return topCat ? `${topCat.icon || '🏷️'} ${topCat.NameCategory}` : '—';
+                    })()}
+                  </div>
+                  <div className="metric-label">{t.categories?.topCategory || 'Largest Category'}</div>
+                </div>
+              </div>
+
+              {/* Filter and View Bar */}
+              <div className="react-card" style={{ padding: '14px 18px', marginBottom: 18 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+                  <div style={{ flex: '1 1 300px', position: 'relative' }}>
+                    <input
+                      type="text"
+                      className="form-control"
+                      placeholder={t.categories?.searchPlaceholder || 'Search categories by NameCategory or Description...'}
+                      value={categorySearch}
+                      onChange={(e) => setCategorySearch(e.target.value)}
+                      style={{ paddingLeft: 36, height: 42, borderRadius: 10, width: '100%' }}
+                    />
+                    <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', opacity: 0.5, fontSize: 15 }}>
+                      🔍
+                    </span>
+                    {categorySearch && (
+                      <button
+                        type="button"
+                        onClick={() => setCategorySearch('')}
+                        style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', background: 'transparent', border: 'none', cursor: 'pointer', opacity: 0.6 }}
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <span style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 600 }}>
+                      {lang === 'km' ? `បង្ហាញ ${filteredCategories.length} នៃ ${categories.length} ប្រភេទ` : `Showing ${filteredCategories.length} of ${categories.length} categories`}
+                    </span>
+                    <div className="category-view-toggle-btns" style={{ display: 'inline-flex', background: 'var(--input-bg, rgba(0,0,0,0.05))', borderRadius: 8, padding: 3 }}>
+                      <button
+                        type="button"
+                        className={`btn-view-toggle ${categoryViewMode === 'grid' ? 'active' : ''}`}
+                        onClick={() => setCategoryViewMode('grid')}
+                        title="Grid View"
+                      >
+                        🔲 {lang === 'km' ? 'កាត' : 'Grid'}
+                      </button>
+                      <button
+                        type="button"
+                        className={`btn-view-toggle ${categoryViewMode === 'table' ? 'active' : ''}`}
+                        onClick={() => setCategoryViewMode('table')}
+                        title="Table View"
+                      >
+                        📋 {lang === 'km' ? 'តារាង' : 'Table'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Category Items: Empty State */}
+              {filteredCategories.length === 0 ? (
+                <div className="react-card" style={{ textAlign: 'center', padding: '48px 24px' }}>
+                  <div style={{ fontSize: 44, marginBottom: 12 }}>🗂️</div>
+                  <h3 style={{ fontSize: 16, fontWeight: 700, margin: '0 0 6px 0' }}>
+                    {t.categories?.noCategoriesFound || 'No categories found matching your query.'}
+                  </h3>
+                  <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 16 }}>
+                    {lang === 'km' ? 'សូមសាកល្បងពាក្យស្វែងរកផ្សេង ឬបន្ថែមប្រភេទថ្មី។' : 'Try a different search term or add a new category.'}
+                  </p>
+                  <button type="button" className="btn btn-outline" onClick={() => setCategorySearch('')}>
+                    {lang === 'km' ? 'សម្អាតការស្វែងរក' : 'Clear Search'}
+                  </button>
+                </div>
+              ) : categoryViewMode === 'grid' ? (
+                /* Grid of Category Cards */
+                <div className="admin-categories-cards-grid">
+                  {filteredCategories.map((c) => {
+                    const count = categoryProductCounts[c.id] || 0;
+                    return (
+                      <div key={c.id} className="admin-category-card">
+                        <div className="admin-cat-card-header">
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                            <div className="admin-cat-icon-badge">
+                              {c.icon || '🏷️'}
+                            </div>
+                            <div>
+                              <h3 className="admin-cat-title" title={c.NameCategory}>
+                                {c.NameCategory}
+                              </h3>
+                              {c.NameCategoryKm && lang === 'km' && (
+                                <div style={{ fontSize: 11.5, color: '#c5a059', fontWeight: 600 }}>
+                                  {c.NameCategoryKm}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                          <span className="badge badge-success" style={{ fontSize: 11, padding: '3px 8px', borderRadius: 20 }}>
+                            ✓ {t.categories?.activeStatus || 'Active'}
+                          </span>
+                        </div>
+
+                        {/* Description Box */}
+                        <div className="admin-cat-desc-box">
+                          <div className="admin-cat-desc-label">
+                            {lang === 'km' ? 'ការពណ៌នាលម្អិត (Description):' : 'Description:'}
+                          </div>
+                          <p className="admin-cat-desc-text">
+                            {(lang === 'km' && c.DescriptionKm) ? c.DescriptionKm : (c.Description || 'No description provided.')}
+                          </p>
+                        </div>
+
+                        {/* Footer Meta & Actions */}
+                        <div className="admin-cat-card-footer">
+                          <div className="admin-cat-count-pill" title={`${count} products categorized under this group`}>
+                            <span>🛍️</span>
+                            <span>{t.categories?.productsCount?.replace('{count}', count) || `${count} Products`}</span>
+                          </div>
+
+                          <div className="admin-cat-action-group">
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-outline"
+                              onClick={() => handleOpenEditCategory(c)}
+                              title={t.categories?.editBtn || 'Edit'}
+                              style={{ display: 'inline-flex', alignItems: 'center', gap: 4, height: 32, borderRadius: 8 }}
+                            >
+                              <span>✏️</span>
+                              <span>{t.categories?.editBtn || 'Edit'}</span>
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-ghost"
+                              onClick={() => setCategoryDeleteTarget(c)}
+                              title={t.categories?.deleteBtn || 'Delete'}
+                              style={{ display: 'inline-flex', alignItems: 'center', gap: 4, height: 32, borderRadius: 8, color: '#ef4444' }}
+                            >
+                              <span>🗑️</span>
+                              <span>{t.categories?.deleteBtn || 'Delete'}</span>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                /* Table View */
+                <div className="react-card" style={{ padding: 0, overflow: 'hidden' }}>
+                  <div className="table-responsive">
+                    <table className="react-table">
+                      <thead>
+                        <tr>
+                          <th style={{ width: 60, textAlign: 'center' }}>{t.categories?.tableColIcon || 'Icon'}</th>
+                          <th style={{ width: 220 }}>{t.categories?.tableColName || 'NameCategory'}</th>
+                          <th>{t.categories?.tableColDesc || 'Description'}</th>
+                          <th style={{ width: 140, textAlign: 'center' }}>{t.categories?.tableColProducts || 'Products'}</th>
+                          <th style={{ width: 100, textAlign: 'center' }}>{t.categories?.tableColStatus || 'Status'}</th>
+                          <th style={{ width: 140, textAlign: 'right' }}>{t.categories?.tableColActions || 'Actions'}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredCategories.map((c) => {
+                          const count = categoryProductCounts[c.id] || 0;
+                          return (
+                            <tr key={c.id}>
+                              <td style={{ textAlign: 'center', fontSize: 22 }}>
+                                {c.icon || '🏷️'}
+                              </td>
+                              <td>
+                                <strong style={{ color: 'var(--text-primary)', fontSize: 13.5 }}>{c.NameCategory}</strong>
+                                {c.NameCategoryKm && (
+                                  <div style={{ fontSize: 11, color: '#c5a059' }}>{c.NameCategoryKm}</div>
+                                )}
+                              </td>
+                              <td style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.4, maxWidth: 360 }}>
+                                {(lang === 'km' && c.DescriptionKm) ? c.DescriptionKm : (c.Description || '—')}
+                              </td>
+                              <td style={{ textAlign: 'center' }}>
+                                <span className="badge badge-subtle" style={{ fontSize: 11, padding: '3px 8px', borderRadius: 12 }}>
+                                  🛍️ {count}
+                                </span>
+                              </td>
+                              <td style={{ textAlign: 'center' }}>
+                                <span className="badge badge-success" style={{ fontSize: 11, padding: '3px 8px', borderRadius: 12 }}>
+                                  ✓ {t.categories?.activeStatus || 'Active'}
+                                </span>
+                              </td>
+                              <td style={{ textAlign: 'right' }}>
+                                <div style={{ display: 'inline-flex', gap: 6 }}>
+                                  <button
+                                    type="button"
+                                    className="table-action-pill is-edit"
+                                    onClick={() => handleOpenEditCategory(c)}
+                                  >
+                                    {t.categories?.editBtn || 'Edit'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="table-action-pill is-delete"
+                                    onClick={() => setCategoryDeleteTarget(c)}
+                                  >
+                                    {t.categories?.deleteBtn || 'Delete'}
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+
+
           {/* ── 3. ORDERS ── */}
           {activeTab === 'orders' && (
             <div className="react-card">
@@ -4309,6 +4695,153 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
           )}
         </div>
       </main>
+
+      {/* Category Add/Edit Modal */}
+      {categoryModalOpen && (
+        <div className="admin-modal-overlay open" onClick={(e) => e.target === e.currentTarget && setCategoryModalOpen(false)}>
+          <div className="admin-modal" style={{ maxWidth: 520, borderRadius: 18, overflow: 'hidden', padding: 0 }}>
+            <div className="admin-modal-header" style={{ padding: '16px 22px', borderBottom: '1px solid var(--border)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span style={{ fontSize: 20 }}>🏷️</span>
+                <h3 className="admin-modal-title" style={{ margin: 0, fontSize: 16 }}>
+                  {editingCategory ? (t.categories?.modalEditTitle || 'Edit Category') : (t.categories?.modalAddTitle || 'Create New Category')}
+                </h3>
+              </div>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setCategoryModalOpen(false)} aria-label="Close">
+                ✕
+              </button>
+            </div>
+            <form onSubmit={handleSaveCategory}>
+              <div className="admin-modal-body" style={{ padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+                {/* NameCategory field */}
+                <div className="form-group">
+                  <label className="form-label" style={{ fontWeight: 700, marginBottom: 6, display: 'block' }}>
+                    {t.categories?.nameLabel || 'NameCategory *'}
+                  </label>
+                  <input
+                    type="text"
+                    className="form-control"
+                    placeholder={t.categories?.namePlaceholder || "e.g. Men's Fashion, Luxury Watches..."}
+                    value={categoryForm.NameCategory}
+                    onChange={(e) => setCategoryForm({ ...categoryForm, NameCategory: e.target.value })}
+                    required
+                    autoFocus
+                    style={{ height: 42, borderRadius: 10 }}
+                  />
+                  <small style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4, display: 'block' }}>
+                    {lang === 'km' ? 'ឈ្មោះចម្បងនៃប្រភេទសម្រាប់បង្ហាញលើមុខហាង និងកាតាឡុកទំនិញ' : 'Primary category name displayed on storefront and catalog filters'}
+                  </small>
+                </div>
+
+                {/* Description field */}
+                <div className="form-group">
+                  <label className="form-label" style={{ fontWeight: 700, marginBottom: 6, display: 'block' }}>
+                    {t.categories?.descLabel || 'Description *'}
+                  </label>
+                  <textarea
+                    className="form-control"
+                    rows={4}
+                    placeholder={t.categories?.descPlaceholder || 'Provide a detailed description of this category...'}
+                    value={categoryForm.Description}
+                    onChange={(e) => setCategoryForm({ ...categoryForm, Description: e.target.value })}
+                    required
+                    style={{ borderRadius: 10, lineHeight: 1.5, resize: 'vertical' }}
+                  />
+                  <small style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4, display: 'block' }}>
+                    {lang === 'km' ? 'ការពណ៌នាលម្អិតអំពីលក្ខណៈនៃប្រភេទផលិតផល និងក្រុមម៉ូដ' : 'Detailed summary explaining the style, collection, and items in this category'}
+                  </small>
+                </div>
+
+                {/* Emoji / Icon Selector */}
+                <div className="form-group">
+                  <label className="form-label" style={{ fontWeight: 700, marginBottom: 6, display: 'block' }}>
+                    {t.categories?.iconLabel || 'Category Emoji / Icon'}
+                  </label>
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 }}>
+                    <div style={{ width: 42, height: 42, borderRadius: 10, background: 'rgba(200, 169, 106, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, border: '1px solid rgba(200, 169, 106, 0.3)' }}>
+                      {categoryForm.icon || '🏷️'}
+                    </div>
+                    <input
+                      type="text"
+                      className="form-control"
+                      value={categoryForm.icon}
+                      onChange={(e) => setCategoryForm({ ...categoryForm, icon: e.target.value })}
+                      placeholder="e.g. 👔"
+                      style={{ width: 90, height: 42, textAlign: 'center', fontSize: 18, borderRadius: 10 }}
+                    />
+                    <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                      {lang === 'km' ? 'ឬចុចជ្រើសរើសរូបខាងក្រោម៖' : 'Or pick an icon below:'}
+                    </span>
+                  </div>
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    {['👔', '👗', '🧸', '👟', '👜', '🕶️', '💍', '🧥', '🧢', '🔥', '✨', '🏷️'].map((ico) => (
+                      <button
+                        key={ico}
+                        type="button"
+                        onClick={() => setCategoryForm({ ...categoryForm, icon: ico })}
+                        style={{
+                          width: 36,
+                          height: 36,
+                          borderRadius: 8,
+                          border: categoryForm.icon === ico ? '2px solid #c5a059' : '1px solid var(--border)',
+                          background: categoryForm.icon === ico ? 'rgba(200, 169, 106, 0.2)' : 'var(--input-bg, transparent)',
+                          cursor: 'pointer',
+                          fontSize: 16,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          transition: 'all 0.15s ease',
+                        }}
+                      >
+                        {ico}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <div className="admin-modal-footer" style={{ padding: '14px 22px', borderTop: '1px solid var(--border)', display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+                <button type="button" className="btn btn-outline" onClick={() => setCategoryModalOpen(false)}>
+                  {t.categories?.cancelBtn || 'Cancel'}
+                </button>
+                <button type="submit" className="btn btn-primary" style={{ padding: '8px 20px', fontWeight: 700 }}>
+                  ✓ {editingCategory ? (t.categories?.saveBtn || 'Save Changes') : (t.categories?.createBtn || 'Create Category')}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Category Confirmation Dialog */}
+      {categoryDeleteTarget && (
+        <div className="admin-modal-overlay open" onClick={(e) => e.target === e.currentTarget && setCategoryDeleteTarget(null)}>
+          <div className="admin-modal" style={{ maxWidth: 440, borderRadius: 16, padding: '24px', textAlign: 'center' }}>
+            <div style={{ fontSize: 42, marginBottom: 10 }}>⚠️</div>
+            <h3 style={{ fontSize: 17, fontWeight: 700, margin: '0 0 8px 0' }}>
+              {t.categories?.deletePrompt || 'Are you sure you want to delete this category?'}
+            </h3>
+            <p style={{ fontSize: 14, color: '#c5a059', fontWeight: 600, margin: '0 0 8px 0' }}>
+              "{categoryDeleteTarget.NameCategory}"
+            </p>
+            <p style={{ fontSize: 12.5, color: 'var(--text-muted)', margin: '0 0 20px 0' }}>
+              {t.categories?.deleteWarning || 'Products assigned to this category will become unassigned.'}
+            </p>
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
+              <button type="button" className="btn btn-outline" onClick={() => setCategoryDeleteTarget(null)} style={{ minWidth: 100 }}>
+                {t.categories?.cancelBtn || 'Cancel'}
+              </button>
+              <button
+                type="button"
+                className="btn btn-danger"
+                onClick={() => handleDeleteCategory(categoryDeleteTarget.id)}
+                style={{ minWidth: 100, background: '#ef4444', color: '#fff', border: 'none' }}
+              >
+                🗑️ {t.categories?.deleteBtn || 'Delete'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Product Add/Edit Modal */}
       <AdminProductModal

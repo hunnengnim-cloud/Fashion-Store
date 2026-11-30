@@ -20,7 +20,99 @@ export const KEYS = {
   WISHLIST: 'cs_wishlist',
   ORDERS: 'cs_orders',
   INVENTORY_MOVEMENTS: 'cs_inventory_movements',
+  CATEGORIES: 'cs_categories',
 };
+
+/* ── Default Initial Categories (with NameCategory & Description) ── */
+export const DEFAULT_CATEGORIES = [
+  {
+    id: 'cat-1',
+    NameCategory: "Men's Fashion",
+    NameCategoryKm: 'សម្លៀកបំពាក់បុរស',
+    Description: 'Premium shirts, suits, chinos, denim, and casual streetwear for gentlemen.',
+    DescriptionKm: 'អាវ ខោ ខោខូវប៊យ ឈុតធំ និងសម្លៀកបំពាក់ទាន់សម័យសម្រាប់បុរស។',
+    slug: 'men',
+    icon: '👔',
+    created_at: '2026-01-01T00:00:00Z',
+  },
+  {
+    id: 'cat-2',
+    NameCategory: "Women's Fashion",
+    NameCategoryKm: 'សម្លៀកបំពាក់នារី',
+    Description: 'Elegant evening dresses, designer tops, chic skirts, and modern luxury wear.',
+    DescriptionKm: 'រ៉ូបរាត្រីស្រមោលស អាវម៉ូដ សំពត់ និងឈុតសម្លៀកបំពាក់នារីទាន់សម័យ។',
+    slug: 'women',
+    icon: '👗',
+    created_at: '2026-01-01T00:00:00Z',
+  },
+  {
+    id: 'cat-3',
+    NameCategory: 'Kids & Teens',
+    NameCategoryKm: 'សម្លៀកបំពាក់កុមារ',
+    Description: 'Comfortable, playful, and high-quality outfits tailored for boys and girls.',
+    DescriptionKm: 'សម្លៀកបំពាក់មានផាសុកភាព ស្រស់ស្អាត និងគុណភាពខ្ពស់សម្រាប់កុមារ។',
+    slug: 'kids',
+    icon: '🧸',
+    created_at: '2026-01-01T00:00:00Z',
+  },
+  {
+    id: 'cat-4',
+    NameCategory: 'Shoes & Footwear',
+    NameCategoryKm: 'ស្បែកជើងគ្រប់ប្រភេទ',
+    Description: 'Handcrafted leather dress shoes, designer sneakers, sandals, and boots.',
+    DescriptionKm: 'ស្បែកជើងស្បែកប្រណីត ស្បែកជើងកីឡាទាន់សម័យ និងស្បែកជើងកែងខ្ពស់។',
+    slug: 'shoes',
+    icon: '👟',
+    created_at: '2026-01-01T00:00:00Z',
+  },
+  {
+    id: 'cat-5',
+    NameCategory: 'Accessories & Bags',
+    NameCategoryKm: 'កាបូប និងគ្រឿងតុបតែង',
+    Description: 'Luxury leather handbags, designer belts, polarized sunglasses, and jewelry.',
+    DescriptionKm: 'កាបូបយួរស្បែកប្រណីត ខ្សែក្រវាត់ វ៉ែនតាការពារកម្ដៅថ្ងៃ និងគ្រឿងអលង្ការ។',
+    slug: 'accessories',
+    icon: '👜',
+    created_at: '2026-01-01T00:00:00Z',
+  },
+  {
+    id: 'cat-6',
+    NameCategory: 'Sale & Promotions',
+    NameCategoryKm: 'ទំនិញបញ្ចុះតម្លៃពិសេស',
+    Description: 'Seasonal clearance deals, exclusive discounts, and limited-time designer offers.',
+    DescriptionKm: 'ទំនិញបញ្ចុះតម្លៃពិសេសប្រចាំរដូវកាល និងការផ្តល់ជូនពិសេសមានកំណត់។',
+    slug: 'sale',
+    icon: '🔥',
+    created_at: '2026-01-01T00:00:00Z',
+  },
+];
+
+export function getCategories() {
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(KEYS.CATEGORIES) : null;
+    if (!raw) {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(KEYS.CATEGORIES, JSON.stringify(DEFAULT_CATEGORIES));
+      }
+      return DEFAULT_CATEGORIES;
+    }
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_CATEGORIES;
+  } catch {
+    return DEFAULT_CATEGORIES;
+  }
+}
+
+export function saveCategories(list) {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(KEYS.CATEGORIES, JSON.stringify(list));
+      window.dispatchEvent(new CustomEvent('fashionstore:categoriesUpdated', { detail: { categories: list } }));
+    }
+  } catch {
+    // ignore
+  }
+}
 
 export function getLang() {
   try {

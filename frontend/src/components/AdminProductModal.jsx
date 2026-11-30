@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { api, getLang, isInNormalGrid, isInScrollBox, notify } from '../lib/store';
+import { api, getCategories, getLang, isInNormalGrid, isInScrollBox, notify } from '../lib/store';
 import { ADMIN_T } from '../lib/adminTranslations';
 
 const IMAGE_PRESETS = [
@@ -36,6 +36,13 @@ export default function AdminProductModal({ open, editingProduct, existingSkus, 
   const [inNormalGrid, setInNormalGrid] = useState(false);
   const [isNew, setIsNew] = useState(false);
   const [featured, setFeatured] = useState(false);
+  const [availableCategories, setAvailableCategories] = useState(() => getCategories());
+
+  useEffect(() => {
+    if (open) {
+      setAvailableCategories(getCategories());
+    }
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -412,11 +419,11 @@ export default function AdminProductModal({ open, editingProduct, existingSkus, 
                       onChange={(e) => setCat(e.target.value)}
                       style={{ width: '100%', height: 38 }}
                     >
-                      <option value="Men's">👔 {currentLang === 'km' ? 'បុរស' : "Men's"}</option>
-                      <option value="Women's">👗 {currentLang === 'km' ? 'នារី' : "Women's"}</option>
-                      <option value="Kids">🧸 {currentLang === 'km' ? 'កុមារ' : 'Kids'}</option>
-                      <option value="Shoes">👟 {currentLang === 'km' ? 'ស្បែកជើង' : 'Shoes'}</option>
-                      <option value="Accessories">👜 {currentLang === 'km' ? 'គ្រឿងតុបតែង' : 'Accessories'}</option>
+                      {availableCategories.map((c) => (
+                        <option key={c.id || c.NameCategory} value={c.NameCategory}>
+                          {c.icon || '🏷️'} {currentLang === 'km' && c.NameCategoryKm ? c.NameCategoryKm : c.NameCategory}
+                        </option>
+                      ))}
                     </select>
                   </div>
                 </div>
