@@ -419,11 +419,26 @@ export default function AdminProductModal({ open, editingProduct, existingSkus, 
                       onChange={(e) => setCat(e.target.value)}
                       style={{ width: '100%', height: 38 }}
                     >
-                      {availableCategories.map((c) => (
-                        <option key={c.id || c.NameCategory} value={c.NameCategory}>
-                          {c.icon || '🏷️'} {currentLang === 'km' && c.NameCategoryKm ? c.NameCategoryKm : c.NameCategory}
-                        </option>
-                      ))}
+                      <optgroup label={currentLang === 'km' ? 'ទំព័រគោល' : 'Store Pages'}>
+                        {["Men's", "Women's", "Kids", "Shoes", "Accessories"].map((p) => (
+                          <option key={p} value={p}>
+                            {p === "Men's" ? (currentLang === 'km' ? '👔 បុរស' : "👔 Men's")
+                              : p === "Women's" ? (currentLang === 'km' ? '👗 នារី' : "👗 Women's")
+                              : p === 'Kids' ? (currentLang === 'km' ? '🧸 កុមារ' : '🧸 Kids')
+                              : p === 'Shoes' ? (currentLang === 'km' ? '👟 ស្បែកជើង' : '👟 Shoes')
+                              : (currentLang === 'km' ? '👜 គ្រឿងតុបតែង' : '👜 Accessories')}
+                          </option>
+                        ))}
+                      </optgroup>
+                      {availableCategories.length > 0 && (
+                        <optgroup label={currentLang === 'km' ? 'ប្រភេទកាតាឡុក' : 'Categories'}>
+                          {availableCategories.map((c) => (
+                            <option key={c.id || c.NameCategory} value={c.NameCategory}>
+                              {c.icon || '🏷️'} {currentLang === 'km' && c.NameCategoryKm ? c.NameCategoryKm : c.NameCategory} ({c.page || "Men's"})
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
                     </select>
                   </div>
                 </div>

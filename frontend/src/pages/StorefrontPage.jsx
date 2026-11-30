@@ -35,6 +35,7 @@ import {
   CATEGORY_HEROES,
   clearAuth,
   getCart,
+  getCategories,
   getCategoryHero,
   getLang,
   getOrders,
@@ -161,6 +162,37 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
   const [orders, setOrders] = useState(() => getOrders());
   const [user, setUser] = useState(() => getUser());
 
+  // Category Dropdown & Navigation State
+  const [allCategories, setAllCategories] = useState(() => getCategories());
+  const [hoveredNavKey, setHoveredNavKey] = useState(null);
+  const [selectedSubCategory, setSelectedSubCategory] = useState(null);
+  const [mobileExpandedPages, setMobileExpandedPages] = useState({});
+
+  const categoriesByPage = useMemo(() => {
+    const map = {
+      men: [],
+      women: [],
+      kids: [],
+      shoes: [],
+      accessories: [],
+      sale: [],
+    };
+    allCategories.forEach((cat) => {
+      const pKey = cat.pageKey || (
+        cat.page === "Men's" ? 'men'
+        : cat.page === "Women's" ? 'women'
+        : cat.page === 'Kids' ? 'kids'
+        : cat.page === 'Shoes' ? 'shoes'
+        : cat.page === 'Accessories' ? 'accessories'
+        : 'sale'
+      );
+      if (map[pKey]) {
+        map[pKey].push(cat);
+      }
+    });
+    return map;
+  }, [allCategories]);
+
   const [searchOpen, setSearchOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [wishlistOpen, setWishlistOpen] = useState(false);
@@ -216,16 +248,18 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
       setWishlist(getWishlist());
       setOrders(getOrders());
       setUser(getUser());
+      setAllCategories(getCategories());
     };
 
     const onStorage = (e) => {
-      if (!e.key || [KEYS.PRODUCTS, KEYS.CATALOG_VERSION, KEYS.LAYOUT, KEYS.CART, KEYS.WISHLIST, KEYS.ORDERS, KEYS.USER, KEYS.TOKEN].includes(e.key)) {
+      if (!e.key || [KEYS.PRODUCTS, KEYS.CATALOG_VERSION, KEYS.LAYOUT, KEYS.CART, KEYS.WISHLIST, KEYS.ORDERS, KEYS.USER, KEYS.TOKEN, KEYS.CATEGORIES].includes(e.key)) {
         syncAll();
       }
     };
 
     window.addEventListener('catalogUpdated', syncAll);
     window.addEventListener('storefrontLayoutUpdated', syncAll);
+    window.addEventListener('fashionstore:categoriesUpdated', syncAll);
     window.addEventListener('fashionstore:cart', () => setCart(getCart()));
     window.addEventListener('fashionstore:wishlist', () => setWishlist(getWishlist()));
     window.addEventListener('fashionstore:orders', () => setOrders(getOrders()));
@@ -235,6 +269,7 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
     return () => {
       window.removeEventListener('catalogUpdated', syncAll);
       window.removeEventListener('storefrontLayoutUpdated', syncAll);
+      window.removeEventListener('fashionstore:categoriesUpdated', syncAll);
       window.removeEventListener('storage', onStorage);
       window.removeEventListener('focus', syncAll);
     };
@@ -286,14 +321,28 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
 
   const baseCategoryProducts = useMemo(() => {
     const visible = products.filter((p) => !p.status || p.status === 'active' || p.status === 'out_of_stock');
+    let list = visible;
     if (activeCategory === 'sale') {
-      return visible.filter((p) => p.sale_price && p.sale_price < p.price);
+      list = visible.filter((p) => p.sale_price && p.sale_price < p.price);
+    } else if (activeCategory !== 'all') {
+      list = visible.filter((p) => normalizeProductCat(p) === activeCategory);
     }
-    if (activeCategory !== 'all') {
-      return visible.filter((p) => normalizeProductCat(p) === activeCategory);
+
+    if (selectedSubCategory) {
+      const q = selectedSubCategory.toLowerCase();
+      list = list.filter((p) => {
+        const pName = (p.name || '').toLowerCase();
+        const pDesc = (p.description || p.desc || '').toLowerCase();
+        const pCat = (p.cat || '').toLowerCase();
+        if (pCat.includes(q) || q.includes(pCat)) return true;
+        if (pName.includes(q)) return true;
+        const keywords = q.split(/[\s,&/]+/).filter((k) => k.length > 2);
+        return keywords.some((k) => pName.includes(k) || pDesc.includes(k));
+      });
     }
-    return visible;
-  }, [products, activeCategory]);
+
+    return list;
+  }, [products, activeCategory, selectedSubCategory]);
 
   const scrollBoxProducts = useMemo(() => {
     const hasExplicitScrollFlags = products.some((p) => typeof p.inScrollBox === 'boolean');
@@ -348,6 +397,7 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
 
   const handleSelectCategory = (cat) => {
     setActiveCategory(cat);
+    setSelectedSubCategory(null);
     setFilterChip('all');
     onNavigate(cat === 'all' ? '/' : `/${cat}`);
     setTimeout(() => {
@@ -627,19 +677,118 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
           </a>
 
           <nav className="nav-links" aria-label="Main navigation">
-            {navCategories.map((c) => (
-              <a
-                key={c.key}
-                href={c.key === 'all' ? '/' : `/${c.key}`}
-                className={`nav-link ${activeCategory === c.key ? 'active' : ''}`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  handleSelectCategory(c.key);
-                }}
-              >
-                {c.label}
-              </a>
-            ))}
+            {navCategories.map((c) => {
+              const subCats = categoriesByPage[c.key] || [];
+              const hasDropdown = subCats.length > 0;
+              const isDropdownOpen = hoveredNavKey === c.key;
+
+              return (
+                <div
+                  key={c.key}
+                  className={`nav-dropdown-wrapper ${hasDropdown ? 'has-dropdown' : ''}`}
+                  onMouseEnter={() => hasDropdown && setHoveredNavKey(c.key)}
+                  onMouseLeave={() => setHoveredNavKey(null)}
+                >
+                  <a
+                    href={c.key === 'all' ? '/' : `/${c.key}`}
+                    className={`nav-link ${activeCategory === c.key ? 'active' : ''} ${hasDropdown ? 'with-dropdown-caret' : ''}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setSelectedSubCategory(null);
+                      handleSelectCategory(c.key);
+                    }}
+                  >
+                    <span>{c.label}</span>
+                    {hasDropdown && (
+                      <span className={`nav-caret-arrow ${isDropdownOpen ? 'is-rotated' : ''}`} aria-hidden="true">
+                        ▾
+                      </span>
+                    )}
+                  </a>
+
+                  {hasDropdown && (
+                    <div className={`nav-dropdown-menu ${isDropdownOpen ? 'is-open' : ''}`}>
+                      <div className="nav-dropdown-header">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <span style={{ fontSize: 15 }}>
+                            {c.key === 'men' ? '👔' : c.key === 'women' ? '👗' : c.key === 'kids' ? '🧸' : c.key === 'shoes' ? '👟' : c.key === 'accessories' ? '👜' : '🔥'}
+                          </span>
+                          <span className="nav-dropdown-heading">
+                            {c.label} {lang === 'km' ? '· ប្រភេទទាំងអស់' : '· Categories'}
+                          </span>
+                        </div>
+                        <span className="nav-dropdown-count-tag">
+                          {subCats.length} {lang === 'km' ? 'ប្រភេទ' : 'categories'}
+                        </span>
+                      </div>
+
+                      <div className="nav-dropdown-items-grid">
+                        {subCats.map((sub) => {
+                          const isSubActive = selectedSubCategory === sub.NameCategory && activeCategory === c.key;
+                          const count = products.filter((p) => {
+                            const pCat = normalizeProductCat(p);
+                            if (pCat !== c.key && c.key !== 'sale') return false;
+                            const pName = (p.name || '').toLowerCase();
+                            const subName = sub.NameCategory.toLowerCase();
+                            const keywords = subName.split(/[\s,&/]+/).filter((k) => k.length > 2);
+                            return keywords.some((k) => pName.includes(k));
+                          }).length;
+
+                          return (
+                            <button
+                              key={sub.id}
+                              type="button"
+                              className={`nav-dropdown-item ${isSubActive ? 'is-active' : ''}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setActiveCategory(c.key);
+                                setSelectedSubCategory(sub.NameCategory);
+                                setHoveredNavKey(null);
+                                setTimeout(() => {
+                                  if (shopSectionRef.current) {
+                                    shopSectionRef.current.scrollIntoView({ behavior: 'smooth' });
+                                  }
+                                }, 100);
+                              }}
+                            >
+                              <div className="nav-dropdown-item-icon">
+                                {sub.icon || '🏷️'}
+                              </div>
+                              <div className="nav-dropdown-item-meta">
+                                <div className="nav-dropdown-item-name">
+                                  {lang === 'km' && sub.NameCategoryKm ? sub.NameCategoryKm : sub.NameCategory}
+                                </div>
+                                <div className="nav-dropdown-item-desc">
+                                  {(lang === 'km' && sub.DescriptionKm) ? sub.DescriptionKm : sub.Description}
+                                </div>
+                              </div>
+                              {count > 0 && (
+                                <span className="nav-dropdown-item-count">{count}</span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <div className="nav-dropdown-footer">
+                        <button
+                          type="button"
+                          className="nav-dropdown-all-btn"
+                          onClick={() => {
+                            setSelectedSubCategory(null);
+                            handleSelectCategory(c.key);
+                            setHoveredNavKey(null);
+                          }}
+                        >
+                          <span>{lang === 'km' ? `មើលទំនិញទាំងអស់ក្នុង ${c.label}` : `View All ${c.label}`}</span>
+                          <span style={{ fontSize: 13 }}>→</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </nav>
 
           <div className="nav-actions">
@@ -893,6 +1042,26 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
           ))}
         </div>
       </div>
+
+      {/* Active Subcategory Indicator Strip */}
+      {selectedSubCategory && (
+        <div className="active-subcat-filter-strip">
+          <div className="container-lg" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, padding: '8px 16px' }}>
+            <span className="active-subcat-badge">
+              <span>🏷️</span>
+              <span>{lang === 'km' ? 'ប្រភេទ៖' : 'Category:'} <strong>{selectedSubCategory}</strong></span>
+            </span>
+            <button
+              type="button"
+              className="btn-clear-subcat"
+              onClick={() => setSelectedSubCategory(null)}
+              title={lang === 'km' ? 'សម្អាតការច្រោះ' : 'Clear filter'}
+            >
+              ✕ {lang === 'km' ? 'បង្ហាញទាំងអស់' : 'Show All'}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Product Box Sections in Admin-configured Order */}
       {layout.order === 'normal_first'
@@ -1680,29 +1849,77 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
                     accessories: lang === 'km' ? 'កាបូប ខ្សែក្រវាត់ និងគ្រឿងអលង្ការ' : 'Handbags, Belts & Everyday Jewelry',
                     sale: lang === 'km' ? 'ការបញ្ចុះតម្លៃពិសេសរហូតដល់ ៥០%' : 'Limited Time Deals up to 50% Off',
                   };
-                  const isActive = activeCategory === c.key;
+                  const subCats = categoriesByPage[c.key] || [];
+                  const hasSubCats = subCats.length > 0;
+                  const isExpanded = Boolean(mobileExpandedPages[c.key]);
+                  const isActive = activeCategory === c.key && !selectedSubCategory;
 
                   return (
-                    <button
-                      key={c.key}
-                      type="button"
-                      className={`mobile-drawer-category-item ${isActive ? 'is-active' : ''}`}
-                      onClick={() => {
-                        handleSelectCategory(c.key);
-                        setMobileCategoryMenuOpen(false);
-                      }}
-                    >
-                      <span className="mobile-drawer-item-icon">{iconsMap[c.key] || '🛍️'}</span>
-                      <div className="mobile-drawer-item-text">
-                        <span className="mobile-drawer-item-title">{c.label}</span>
-                        <span className="mobile-drawer-item-sub">{subLabels[c.key]}</span>
+                    <div key={c.key} className="mobile-drawer-page-group">
+                      <div className={`mobile-drawer-category-item ${isActive ? 'is-active' : ''}`} style={{ display: 'flex', alignItems: 'center' }}>
+                        <div
+                          style={{ display: 'flex', alignItems: 'center', flexGrow: 1, cursor: 'pointer' }}
+                          onClick={() => {
+                            setSelectedSubCategory(null);
+                            handleSelectCategory(c.key);
+                            setMobileCategoryMenuOpen(false);
+                          }}
+                        >
+                          <span className="mobile-drawer-item-icon">{iconsMap[c.key] || '🛍️'}</span>
+                          <div className="mobile-drawer-item-text">
+                            <span className="mobile-drawer-item-title">{c.label}</span>
+                            <span className="mobile-drawer-item-sub">{subLabels[c.key]}</span>
+                          </div>
+                        </div>
+
+                        {hasSubCats && (
+                          <button
+                            type="button"
+                            className={`mobile-drawer-expand-btn ${isExpanded ? 'is-expanded' : ''}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setMobileExpandedPages((prev) => ({ ...prev, [c.key]: !prev[c.key] }));
+                            }}
+                            aria-label={`Expand ${c.label} categories`}
+                          >
+                            ▾
+                          </button>
+                        )}
                       </div>
-                      {isActive ? (
-                        <span className="mobile-drawer-item-check">✓</span>
-                      ) : (
-                        <span className="mobile-drawer-item-arrow">→</span>
+
+                      {hasSubCats && isExpanded && (
+                        <div className="mobile-drawer-subcats-list">
+                          {subCats.map((sub) => {
+                            const isSubActive = selectedSubCategory === sub.NameCategory && activeCategory === c.key;
+                            return (
+                              <button
+                                key={sub.id}
+                                type="button"
+                                className={`mobile-drawer-subcat-btn ${isSubActive ? 'is-active' : ''}`}
+                                onClick={() => {
+                                  setActiveCategory(c.key);
+                                  setSelectedSubCategory(sub.NameCategory);
+                                  setMobileCategoryMenuOpen(false);
+                                  setTimeout(() => {
+                                    if (shopSectionRef.current) {
+                                      shopSectionRef.current.scrollIntoView({ behavior: 'smooth' });
+                                    }
+                                  }, 120);
+                                }}
+                              >
+                                <span style={{ fontSize: 16 }}>{sub.icon || '🏷️'}</span>
+                                <div style={{ textAlign: 'left', flexGrow: 1 }}>
+                                  <div style={{ fontWeight: 700, fontSize: 13, color: isSubActive ? 'var(--accent, #c5a059)' : 'var(--text-primary)' }}>
+                                    {lang === 'km' && sub.NameCategoryKm ? sub.NameCategoryKm : sub.NameCategory}
+                                  </div>
+                                </div>
+                                <span style={{ fontSize: 11, opacity: 0.6 }}>→</span>
+                              </button>
+                            );
+                          })}
+                        </div>
                       )}
-                    </button>
+                    </div>
                   );
                 })}
               </div>

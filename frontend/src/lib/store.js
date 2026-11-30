@@ -23,66 +23,217 @@ export const KEYS = {
   CATEGORIES: 'cs_categories',
 };
 
-/* ── Default Initial Categories (with NameCategory & Description) ── */
+/* ── Store Navigation Pages (Top-Level Departments) ── */
+export const STORE_PAGES = [
+  { key: 'men', name: "Men's", nameKm: 'បុរស', icon: '👔' },
+  { key: 'women', name: "Women's", nameKm: 'នារី', icon: '👗' },
+  { key: 'kids', name: 'Kids', nameKm: 'កុមារ', icon: '🧸' },
+  { key: 'shoes', name: 'Shoes', nameKm: 'ស្បែកជើង', icon: '👟' },
+  { key: 'accessories', name: 'Accessories', nameKm: 'គ្រឿងតុបតែង', icon: '👜' },
+  { key: 'sale', name: 'Sale 🔥', nameKm: 'បញ្ចុះតម្លៃ 🔥', icon: '🔥' },
+];
+
+/* ── Default Initial Categories (Organized by Page with NameCategory & Description) ── */
 export const DEFAULT_CATEGORIES = [
+  // ── Under Page: Men's ──
   {
-    id: 'cat-1',
-    NameCategory: "Men's Fashion",
-    NameCategoryKm: 'សម្លៀកបំពាក់បុរស',
-    Description: 'Premium shirts, suits, chinos, denim, and casual streetwear for gentlemen.',
-    DescriptionKm: 'អាវ ខោ ខោខូវប៊យ ឈុតធំ និងសម្លៀកបំពាក់ទាន់សម័យសម្រាប់បុរស។',
-    slug: 'men',
+    id: 'cat-m-shirts',
+    page: "Men's",
+    pageKey: 'men',
+    NameCategory: 'Shirts & Polos',
+    NameCategoryKm: 'អាវសាច់ក្រណាត់ & ប៉ូឡូ',
+    Description: 'Breathable European linen shirts, Oxford button-downs, and casual polos.',
+    DescriptionKm: 'អាវសាច់ក្រណាត់លីណិនអឺរ៉ុប អាវអកស្វត និងអាវប៉ូឡូប្រណីត។',
     icon: '👔',
+    slug: 'shirts-polos',
     created_at: '2026-01-01T00:00:00Z',
   },
   {
-    id: 'cat-2',
-    NameCategory: "Women's Fashion",
-    NameCategoryKm: 'សម្លៀកបំពាក់នារី',
-    Description: 'Elegant evening dresses, designer tops, chic skirts, and modern luxury wear.',
-    DescriptionKm: 'រ៉ូបរាត្រីស្រមោលស អាវម៉ូដ សំពត់ និងឈុតសម្លៀកបំពាក់នារីទាន់សម័យ។',
-    slug: 'women',
+    id: 'cat-m-jackets',
+    page: "Men's",
+    pageKey: 'men',
+    NameCategory: 'Jackets & Blazers',
+    NameCategoryKm: 'អាវធំ & អាវខូវប៊យ',
+    Description: 'Tailored tropical wool blazers, vintage denim jackets, and lightweight outerwear.',
+    DescriptionKm: 'អាវធំរោមចៀមស្រាល អាវខូវប៊យ និងអាវក្រៅទាន់សម័យ។',
+    icon: '🧥',
+    slug: 'jackets-blazers',
+    created_at: '2026-01-01T00:00:00Z',
+  },
+  {
+    id: 'cat-m-pants',
+    page: "Men's",
+    pageKey: 'men',
+    NameCategory: 'Pants & Chinos',
+    NameCategoryKm: 'ខោវែង & ខោឈីណូ',
+    Description: 'Stretch cotton chinos, tapered trousers, and drawstring linen shorts.',
+    DescriptionKm: 'ខោឈីណូសាច់យឺត ខោជើងត្រង់ និងខោខ្លីលីណិនសម្រាកលំហែកាយ។',
+    icon: '👖',
+    slug: 'pants-chinos',
+    created_at: '2026-01-01T00:00:00Z',
+  },
+  {
+    id: 'cat-m-sweaters',
+    page: "Men's",
+    pageKey: 'men',
+    NameCategory: 'Sweaters & Knits',
+    NameCategoryKm: 'អាវរងា & អាវចាក់',
+    Description: 'Fine gauge organic cotton crewneck pullovers and knitwear layers.',
+    DescriptionKm: 'អាវរងាកប្បាសសរីរាង្គទន់ល្មើយ និងអាវចាក់គ្រប់រដូវកាល។',
+    icon: '🧶',
+    slug: 'sweaters-knits',
+    created_at: '2026-01-01T00:00:00Z',
+  },
+
+  // ── Under Page: Women's ──
+  {
+    id: 'cat-w-dresses',
+    page: "Women's",
+    pageKey: 'women',
+    NameCategory: 'Dresses & Gowns',
+    NameCategoryKm: 'រ៉ូប & ឈុតរាត្រីសមោសរ',
+    Description: 'Breezy floral wrap dresses, pleated midi dresses, and tiered sundresses.',
+    DescriptionKm: 'រ៉ូបរាត្រីផ្កាស្រស់ស្អាត រ៉ូបបត់ភ្លី និងរ៉ូបសម្រាប់ដំណើរកម្សាន្តរដូវក្តៅ។',
     icon: '👗',
+    slug: 'dresses-gowns',
     created_at: '2026-01-01T00:00:00Z',
   },
   {
-    id: 'cat-3',
-    NameCategory: 'Kids & Teens',
-    NameCategoryKm: 'សម្លៀកបំពាក់កុមារ',
-    Description: 'Comfortable, playful, and high-quality outfits tailored for boys and girls.',
-    DescriptionKm: 'សម្លៀកបំពាក់មានផាសុកភាព ស្រស់ស្អាត និងគុណភាពខ្ពស់សម្រាប់កុមារ។',
-    slug: 'kids',
+    id: 'cat-w-blouses',
+    page: "Women's",
+    pageKey: 'women',
+    NameCategory: 'Blouses & Silk Tops',
+    NameCategoryKm: 'អាវម៉ូដ & អាវសូត្រ',
+    Description: 'Sumptuous lightweight silk-satin blouses and elegant buttoned shirts.',
+    DescriptionKm: 'អាវសូត្រភ្លឺរលោងប្រណីត និងអាវម៉ូដទាន់សម័យនារី។',
+    icon: '👚',
+    slug: 'blouses-silk-tops',
+    created_at: '2026-01-01T00:00:00Z',
+  },
+  {
+    id: 'cat-w-skirts',
+    page: "Women's",
+    pageKey: 'women',
+    NameCategory: 'Skirts & Trousers',
+    NameCategoryKm: 'សំពត់ & ខោជើងវែង',
+    Description: 'High-rise wide-leg linen pants, boho maxi skirts, and tailored bottoms.',
+    DescriptionKm: 'ខោលីណិនជើងធំចង្កេះខ្ពស់ សំពត់ម៉ាក់ស៊ី និងខោទាន់សម័យ។',
+    icon: '🩳',
+    slug: 'skirts-trousers',
+    created_at: '2026-01-01T00:00:00Z',
+  },
+
+  // ── Under Page: Kids ──
+  {
+    id: 'cat-k-sets',
+    page: 'Kids',
+    pageKey: 'kids',
+    NameCategory: 'Everyday Sets & Tees',
+    NameCategoryKm: 'ឈុតកុមារ & អាវយឺត',
+    Description: 'Hypoallergenic 100% organic cotton tees, shorts sets, and sailor stripes.',
+    DescriptionKm: 'ឈុតអាវខោ និងអាវយឺតកប្បាសសរីរាង្គទន់ស្អាត មិនបង្កប្រតិកម្មស្បែក។',
     icon: '🧸',
+    slug: 'everyday-sets-tees',
     created_at: '2026-01-01T00:00:00Z',
   },
   {
-    id: 'cat-4',
-    NameCategory: 'Shoes & Footwear',
-    NameCategoryKm: 'ស្បែកជើងគ្រប់ប្រភេទ',
-    Description: 'Handcrafted leather dress shoes, designer sneakers, sandals, and boots.',
-    DescriptionKm: 'ស្បែកជើងស្បែកប្រណីត ស្បែកជើងកីឡាទាន់សម័យ និងស្បែកជើងកែងខ្ពស់។',
-    slug: 'shoes',
+    id: 'cat-k-overalls',
+    page: 'Kids',
+    pageKey: 'kids',
+    NameCategory: 'Overalls & Rompers',
+    NameCategoryKm: 'ខោខូវប៊យយឺត & រ៉ូមភ័រ',
+    Description: 'Durable washed denim dungarees and breathable summer rompers.',
+    DescriptionKm: 'ខោខូវប៊យយឺតបែបកូនក្មេង និងរ៉ូមភ័រលីណិនស្រាលស្រួលពាក់។',
+    icon: '👖',
+    slug: 'overalls-rompers',
+    created_at: '2026-01-01T00:00:00Z',
+  },
+  {
+    id: 'cat-k-hoodies',
+    page: 'Kids',
+    pageKey: 'kids',
+    NameCategory: 'Hoodies & Outerwear',
+    NameCategoryKm: 'អាវរងាមានមួក',
+    Description: 'Cosy brushed-back fleece zip hoodies with smooth kangaroo pockets.',
+    DescriptionKm: 'អាវរងាហ្ស៊ីបមានមួកសាច់ហ្វ្លីសកក់ក្តៅ និងមានហោប៉ៅកង់ហ្គូរូ។',
+    icon: '🧥',
+    slug: 'hoodies-outerwear',
+    created_at: '2026-01-01T00:00:00Z',
+  },
+
+  // ── Under Page: Shoes ──
+  {
+    id: 'cat-s-sneakers',
+    page: 'Shoes',
+    pageKey: 'shoes',
+    NameCategory: 'Sneakers',
+    NameCategoryKm: 'ស្បែកជើងប៉ាត់',
+    Description: 'Minimalist low-top street sneakers and engineered mesh running shoes.',
+    DescriptionKm: 'ស្បែកជើងប៉ាត់ម៉ូដទាន់សម័យ និងស្បែកជើងរត់កីឡាមានខ្យល់ចេញចូលល្អ។',
     icon: '👟',
+    slug: 'sneakers',
     created_at: '2026-01-01T00:00:00Z',
   },
   {
-    id: 'cat-5',
-    NameCategory: 'Accessories & Bags',
-    NameCategoryKm: 'កាបូប និងគ្រឿងតុបតែង',
-    Description: 'Luxury leather handbags, designer belts, polarized sunglasses, and jewelry.',
-    DescriptionKm: 'កាបូបយួរស្បែកប្រណីត ខ្សែក្រវាត់ វ៉ែនតាការពារកម្ដៅថ្ងៃ និងគ្រឿងអលង្ការ។',
-    slug: 'accessories',
+    id: 'cat-s-boots',
+    page: 'Shoes',
+    pageKey: 'shoes',
+    NameCategory: 'Boots & Chelsea',
+    NameCategoryKm: 'ស្បែកជើងប៊ូត',
+    Description: 'Full-grain oiled leather chelsea boots with elastic side gussets.',
+    DescriptionKm: 'ស្បែកជើងប៊ូតស្បែកសុទ្ធប្រណីត រឹងមាំ និងមានក្បាច់ម៉ូដទាន់សម័យ។',
+    icon: '🥾',
+    slug: 'boots-chelsea',
+    created_at: '2026-01-01T00:00:00Z',
+  },
+  {
+    id: 'cat-s-loafers',
+    page: 'Shoes',
+    pageKey: 'shoes',
+    NameCategory: 'Loafers & Sandals',
+    NameCategoryKm: 'ស្បែកជើងស្បែក & ស្បែកជើងផ្ទាត់',
+    Description: 'Italian suede driving loafers and handwoven artisanal leather slides.',
+    DescriptionKm: 'ស្បែកជើងស្បែកកាំម្ញីអ៊ីតាលី និងស្បែកជើងផ្ទាត់ស្បែកត្បាញដោយដៃ។',
+    icon: '👞',
+    slug: 'loafers-sandals',
+    created_at: '2026-01-01T00:00:00Z',
+  },
+
+  // ── Under Page: Accessories ──
+  {
+    id: 'cat-a-bags',
+    page: 'Accessories',
+    pageKey: 'accessories',
+    NameCategory: 'Bags & Totes',
+    NameCategoryKm: 'កាបូបយួរ & កាបូបស្ពាយ',
+    Description: 'Compact leather saddle crossbody bags and heavyweight canvas tote bags.',
+    DescriptionKm: 'កាបូបស្ពាយចំហៀងស្បែកប្រណីត និងកាបូបយួរក្រណាត់កង់វ៉ាស់មាំធន់។',
     icon: '👜',
+    slug: 'bags-totes',
     created_at: '2026-01-01T00:00:00Z',
   },
   {
-    id: 'cat-6',
-    NameCategory: 'Sale & Promotions',
-    NameCategoryKm: 'ទំនិញបញ្ចុះតម្លៃពិសេស',
-    Description: 'Seasonal clearance deals, exclusive discounts, and limited-time designer offers.',
-    DescriptionKm: 'ទំនិញបញ្ចុះតម្លៃពិសេសប្រចាំរដូវកាល និងការផ្តល់ជូនពិសេសមានកំណត់។',
-    slug: 'sale',
-    icon: '🔥',
+    id: 'cat-a-hats',
+    page: 'Accessories',
+    pageKey: 'accessories',
+    NameCategory: 'Hats & Sunglasses',
+    NameCategoryKm: 'មួក & វ៉ែនតាការពារពន្លឺ',
+    Description: 'Handcrafted straw fedora sun hats and UV400 polarized sunglasses.',
+    DescriptionKm: 'មួកចំបើងត្បាញដោយដៃ និងវ៉ែនតាការពារកាំរស្មីយូវីកម្រិតខ្ពស់។',
+    icon: '🕶️',
+    slug: 'hats-sunglasses',
+    created_at: '2026-01-01T00:00:00Z',
+  },
+  {
+    id: 'cat-a-belts',
+    page: 'Accessories',
+    pageKey: 'accessories',
+    NameCategory: 'Belts & Small Leather',
+    NameCategoryKm: 'ខ្សែក្រវាត់ស្បែក',
+    Description: 'Full-grain vegetable-tanned leather belts with brushed brass buckles.',
+    DescriptionKm: 'ខ្សែក្រវាត់ស្បែកសុទ្ធប្រណីតមានក្បាលស្ពាន់ប៊ូតុងស្អាត។',
+    icon: '🎗️',
+    slug: 'belts-small-leather',
     created_at: '2026-01-01T00:00:00Z',
   },
 ];
@@ -97,10 +248,31 @@ export function getCategories() {
       return DEFAULT_CATEGORIES;
     }
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_CATEGORIES;
+    if (!Array.isArray(parsed) || parsed.length === 0) {
+      return DEFAULT_CATEGORIES;
+    }
+    // Auto-upgrade if old placeholder categories (which mapped 1:1 to pages without a page field)
+    const isOldFormat = parsed.some((c) => !c.page && (c.NameCategory === "Men's Fashion" || c.id === 'cat-1'));
+    if (isOldFormat) {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(KEYS.CATEGORIES, JSON.stringify(DEFAULT_CATEGORIES));
+      }
+      return DEFAULT_CATEGORIES;
+    }
+    return parsed;
   } catch {
     return DEFAULT_CATEGORIES;
   }
+}
+
+export function getCategoriesByPage(pageKeyOrName) {
+  const all = getCategories();
+  const search = String(pageKeyOrName || '').toLowerCase().replace(/[^a-z]/g, '');
+  return all.filter((c) => {
+    const pKey = String(c.pageKey || '').toLowerCase();
+    const pName = String(c.page || '').toLowerCase().replace(/[^a-z]/g, '');
+    return pKey === search || pName === search || (search === 'all');
+  });
 }
 
 export function saveCategories(list) {

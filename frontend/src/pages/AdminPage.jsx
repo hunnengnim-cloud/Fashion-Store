@@ -75,9 +75,10 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
 
   const [categories, setCategories] = useState(() => getCategories());
   const [categorySearch, setCategorySearch] = useState('');
+  const [categoryPageFilter, setCategoryPageFilter] = useState('all');
   const [categoryModalOpen, setCategoryModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState(null);
-  const [categoryForm, setCategoryForm] = useState({ NameCategory: '', Description: '', icon: '🏷️' });
+  const [categoryForm, setCategoryForm] = useState({ page: "Men's", NameCategory: '', Description: '', icon: '🏷️' });
   const [categoryDeleteTarget, setCategoryDeleteTarget] = useState(null);
   const [categoryViewMode, setCategoryViewMode] = useState('grid'); // 'grid' | 'table'
 
@@ -509,13 +510,19 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
   /* ── Category Handlers ── */
   const handleOpenAddCategory = () => {
     setEditingCategory(null);
-    setCategoryForm({ NameCategory: '', Description: '', icon: '🏷️' });
+    setCategoryForm({
+      page: categoryPageFilter !== 'all' ? categoryPageFilter : "Men's",
+      NameCategory: '',
+      Description: '',
+      icon: '🏷️',
+    });
     setCategoryModalOpen(true);
   };
 
   const handleOpenEditCategory = (cat) => {
     setEditingCategory(cat);
     setCategoryForm({
+      page: cat.page || "Men's",
       NameCategory: cat.NameCategory || '',
       Description: cat.Description || '',
       icon: cat.icon || '🏷️',
@@ -532,11 +539,25 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
       return;
     }
 
+    const pageKeyMap = {
+      "Men's": 'men',
+      "Women's": 'women',
+      Kids: 'kids',
+      Shoes: 'shoes',
+      Accessories: 'accessories',
+      'Sale 🔥': 'sale',
+      Sale: 'sale',
+    };
+    const pageVal = categoryForm.page || "Men's";
+    const pageKey = pageKeyMap[pageVal] || pageVal.toLowerCase().replace(/[^a-z]/g, '');
+
     if (editingCategory) {
       const updated = categories.map((c) =>
         c.id === editingCategory.id
           ? {
               ...c,
+              page: pageVal,
+              pageKey,
               NameCategory: nameTrim,
               Description: descTrim,
               icon: categoryForm.icon || c.icon || '🏷️',
@@ -550,6 +571,8 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
       const slug = nameTrim.toLowerCase().replace(/[^a-z0-9]/g, '');
       const newCat = {
         id: `cat-${Date.now()}`,
+        page: pageVal,
+        pageKey,
         NameCategory: nameTrim,
         Description: descTrim,
         icon: categoryForm.icon || '🏷️',
@@ -576,14 +599,19 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
   };
 
   const filteredCategories = useMemo(() => {
+    let list = categories;
+    if (categoryPageFilter !== 'all') {
+      list = list.filter((c) => c.page === categoryPageFilter || c.pageKey === categoryPageFilter.toLowerCase().replace(/[^a-z]/g, ''));
+    }
     const q = categorySearch.trim().toLowerCase();
-    if (!q) return categories;
-    return categories.filter((c) => {
+    if (!q) return list;
+    return list.filter((c) => {
       const name = (c.NameCategory || '').toLowerCase();
       const desc = (c.Description || '').toLowerCase();
-      return name.includes(q) || desc.includes(q);
+      const page = (c.page || '').toLowerCase();
+      return name.includes(q) || desc.includes(q) || page.includes(q);
     });
-  }, [categories, categorySearch]);
+  }, [categories, categorySearch, categoryPageFilter]);
 
   const categoryProductCounts = useMemo(() => {
     const counts = {};
@@ -2809,12 +2837,45 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
 
               {/* Filter and View Bar */}
               <div className="react-card" style={{ padding: '14px 18px', marginBottom: 18 }}>
+                {/* Page Filter Chips Bar */}
+                <div className="admin-category-chips" style={{ marginBottom: 14 }}>
+                  {['all', "Men's", "Women's", 'Kids', 'Shoes', 'Accessories', 'Sale 🔥'].map((page) => {
+                    const count = page === 'all'
+                      ? categories.length
+                      : categories.filter((c) => c.page === page || c.pageKey === page.toLowerCase().replace(/[^a-z]/g, '')).length;
+                    const label = page === 'all'
+                      ? (t.categories?.filterAllPages || (lang === 'km' ? 'គ្រប់ទំព័រទាំងអស់' : 'All Pages'))
+                      : page === "Men's"
+                      ? (lang === 'km' ? '👔 បុរស' : "👔 Men's")
+                      : page === "Women's"
+                      ? (lang === 'km' ? '👗 នារី' : "👗 Women's")
+                      : page === 'Kids'
+                      ? (lang === 'km' ? '🧸 កុមារ' : '🧸 Kids')
+                      : page === 'Shoes'
+                      ? (lang === 'km' ? '👟 ស្បែកជើង' : '👟 Shoes')
+                      : page === 'Accessories'
+                      ? (lang === 'km' ? '👜 គ្រឿងតុបតែង' : '👜 Accessories')
+                      : (lang === 'km' ? '🔥 បញ្ចុះតម្លៃ' : '🔥 Sale');
+                    return (
+                      <button
+                        key={page}
+                        type="button"
+                        className={`admin-cat-chip ${categoryPageFilter === page ? 'is-active' : ''}`}
+                        onClick={() => setCategoryPageFilter(page)}
+                      >
+                        <span>{label}</span>
+                        <span style={{ opacity: 0.65, fontSize: 11, marginLeft: 4 }}>({count})</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
                   <div style={{ flex: '1 1 300px', position: 'relative' }}>
                     <input
                       type="text"
                       className="form-control"
-                      placeholder={t.categories?.searchPlaceholder || 'Search categories by NameCategory or Description...'}
+                      placeholder={t.categories?.searchPlaceholder || 'Search categories by NameCategory, Page, or Description...'}
                       value={categorySearch}
                       onChange={(e) => setCategorySearch(e.target.value)}
                       style={{ paddingLeft: 36, height: 42, borderRadius: 10, width: '100%' }}
@@ -2896,9 +2957,14 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                               )}
                             </div>
                           </div>
-                          <span className="badge badge-success" style={{ fontSize: 11, padding: '3px 8px', borderRadius: 20 }}>
-                            ✓ {t.categories?.activeStatus || 'Active'}
-                          </span>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                            <span className="badge badge-gold" style={{ fontSize: 11, padding: '3px 8px', borderRadius: 12 }}>
+                              {c.page || "Men's"}
+                            </span>
+                            <span className="badge badge-success" style={{ fontSize: 11, padding: '3px 8px', borderRadius: 20 }}>
+                              ✓ {t.categories?.activeStatus || 'Active'}
+                            </span>
+                          </div>
                         </div>
 
                         {/* Description Box */}
@@ -2953,9 +3019,10 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                       <thead>
                         <tr>
                           <th style={{ width: 60, textAlign: 'center' }}>{t.categories?.tableColIcon || 'Icon'}</th>
-                          <th style={{ width: 220 }}>{t.categories?.tableColName || 'NameCategory'}</th>
+                          <th style={{ width: 140 }}>{t.categories?.tableColPage || (lang === 'km' ? 'ទំព័រគោល' : 'Page')}</th>
+                          <th style={{ width: 200 }}>{t.categories?.tableColName || 'NameCategory'}</th>
                           <th>{t.categories?.tableColDesc || 'Description'}</th>
-                          <th style={{ width: 140, textAlign: 'center' }}>{t.categories?.tableColProducts || 'Products'}</th>
+                          <th style={{ width: 120, textAlign: 'center' }}>{t.categories?.tableColProducts || 'Products'}</th>
                           <th style={{ width: 100, textAlign: 'center' }}>{t.categories?.tableColStatus || 'Status'}</th>
                           <th style={{ width: 140, textAlign: 'right' }}>{t.categories?.tableColActions || 'Actions'}</th>
                         </tr>
@@ -2967,6 +3034,16 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                             <tr key={c.id}>
                               <td style={{ textAlign: 'center', fontSize: 22 }}>
                                 {c.icon || '🏷️'}
+                              </td>
+                              <td>
+                                <span className="badge badge-gold" style={{ fontSize: 11.5, padding: '4px 10px', borderRadius: 999, fontWeight: 700 }}>
+                                  {c.page === "Men's" ? (lang === 'km' ? '👔 បុរស' : "👔 Men's")
+                                    : c.page === "Women's" ? (lang === 'km' ? '👗 នារី' : "👗 Women's")
+                                    : c.page === 'Kids' ? (lang === 'km' ? '🧸 កុមារ' : '🧸 Kids')
+                                    : c.page === 'Shoes' ? (lang === 'km' ? '👟 ស្បែកជើង' : '👟 Shoes')
+                                    : c.page === 'Accessories' ? (lang === 'km' ? '👜 គ្រឿងតុបតែង' : '👜 Accessories')
+                                    : (lang === 'km' ? '🔥 បញ្ចុះតម្លៃ' : (c.page || "Men's"))}
+                                </span>
                               </td>
                               <td>
                                 <strong style={{ color: 'var(--text-primary)', fontSize: 13.5 }}>{c.NameCategory}</strong>
@@ -4779,6 +4856,34 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
             </div>
             <form onSubmit={handleSaveCategory}>
               <div className="admin-modal-body" style={{ padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+                {/* Page Selection */}
+                <div className="form-group">
+                  <label className="form-label" style={{ fontWeight: 700, marginBottom: 6, display: 'block' }}>
+                    {t.categories?.pageLabel || (lang === 'km' ? 'ទំព័រគោល *' : 'Page (Target Section) *')}
+                  </label>
+                  <select
+                    className="form-control"
+                    value={categoryForm.page || "Men's"}
+                    onChange={(e) => setCategoryForm({ ...categoryForm, page: e.target.value })}
+                    required
+                    style={{ height: 42, borderRadius: 10, fontWeight: 700 }}
+                  >
+                    {["Men's", "Women's", "Kids", "Shoes", "Accessories", "Sale 🔥"].map((p) => (
+                      <option key={p} value={p}>
+                        {p === "Men's" ? (lang === 'km' ? '👔 បុរស' : "👔 Men's")
+                          : p === "Women's" ? (lang === 'km' ? '👗 នារី' : "👗 Women's")
+                          : p === 'Kids' ? (lang === 'km' ? '🧸 កុមារ' : '🧸 Kids')
+                          : p === 'Shoes' ? (lang === 'km' ? '👟 ស្បែកជើង' : '👟 Shoes')
+                          : p === 'Accessories' ? (lang === 'km' ? '👜 គ្រឿងតុបតែង' : '👜 Accessories')
+                          : (lang === 'km' ? '🔥 បញ្ចុះតម្លៃ' : '🔥 Sale')}
+                      </option>
+                    ))}
+                  </select>
+                  <small style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4, display: 'block' }}>
+                    {t.categories?.pageHelp || (lang === 'km' ? 'ជ្រើសរើសទំព័រដែលប្រភេទនេះត្រូវទម្លាក់ចុះលើរបារម៉ឺនុយមុខហាង' : 'Select the storefront page where this category will drop down from.')}
+                  </small>
+                </div>
+
                 {/* NameCategory field */}
                 <div className="form-group">
                   <label className="form-label" style={{ fontWeight: 700, marginBottom: 6, display: 'block' }}>
