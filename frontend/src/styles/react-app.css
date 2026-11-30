@@ -176,7 +176,8 @@ body {
 
 [data-theme="dark"] .category-strip {
   background: #090b11 !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border: none !important;
+  border-bottom: none !important;
 }
 
 [data-theme="dark"] .category-pill {
@@ -279,7 +280,8 @@ body {
   position: relative;
   background: #090a0f;
   overflow: hidden;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border: none !important;
+  border-bottom: none !important;
   width: 100%;
 }
 
@@ -387,6 +389,9 @@ body {
   display: flex;
   overflow: hidden;
   background: #f8f6f2;
+  border: none !important;
+  border-bottom: none !important;
+  box-shadow: none !important;
 }
 
 .hero-img-frame {
@@ -396,6 +401,9 @@ body {
   min-height: 100%;
   flex: 1;
   display: flex;
+  border: none !important;
+  border-bottom: none !important;
+  box-shadow: none !important;
 }
 
 .hero-img-frame img {
@@ -407,6 +415,9 @@ body {
   display: block;
   image-rendering: -webkit-optimize-contrast;
   transition: transform 6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  border: none !important;
+  border-bottom: none !important;
+  outline: none !important;
 }
 
 .hero:hover .hero-img-frame img {
@@ -436,7 +447,9 @@ body {
 /* ── Category Strip ── */
 .category-strip {
   background: var(--white);
-  border-bottom: 1px solid var(--border);
+  border: none !important;
+  border-bottom: none !important;
+  border-top: none !important;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -9591,7 +9604,8 @@ body {
     width: 100% !important;
     max-width: 100% !important;
     overflow: hidden !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+    border: none !important;
+    border-bottom: none !important;
   }
 
   .hero .hero-grid {
@@ -9650,11 +9664,17 @@ body {
     min-height: 280px !important;
     height: 320px !important;
     box-sizing: border-box !important;
+    border: none !important;
+    border-bottom: none !important;
+    box-shadow: none !important;
   }
 
   .hero-img-frame {
     width: 100% !important;
     height: 100% !important;
+    border: none !important;
+    border-bottom: none !important;
+    box-shadow: none !important;
   }
 
   .hero-img-frame img {
@@ -9662,6 +9682,9 @@ body {
     height: 100% !important;
     object-fit: cover !important;
     object-position: center 30% !important;
+    border: none !important;
+    border-bottom: none !important;
+    outline: none !important;
   }
 
   /* Category Strip: Smooth Horizontal Touch Scroll */
