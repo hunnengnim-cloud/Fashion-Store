@@ -19,6 +19,7 @@ import {
   getOrders,
   getProducts,
   getStorefrontLayout,
+  getToken,
   getUser,
   isAdminUser,
   isInNormalGrid,
@@ -95,6 +96,8 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
   const [orders, setOrders] = useState(() => getOrders());
   const [users, setUsers] = useState([]);
   const [usersLoading, setUsersLoading] = useState(false);
+  const [usersError, setUsersError] = useState(null);
+  const [userSearch, setUserSearch] = useState('');
 
   const [productSearch, setProductSearch] = useState('');
   const [productCatFilter, setProductCatFilter] = useState('all');
@@ -223,11 +226,23 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
 
   const fetchUsers = async () => {
     if (!adminAuthorized) return;
+    const token = getToken();
+    if (!token || token.startsWith('admin_token_') || token.startsWith('demo_token_')) {
+      setUsersError('unauthorized');
+      setUsersLoading(false);
+      return;
+    }
     setUsersLoading(true);
+    setUsersError(null);
     const res = await api.get('/admin/users');
     setUsersLoading(false);
     if (res.ok && Array.isArray(res.data?.data)) {
       setUsers(res.data.data);
+      setUsersError(null);
+    } else if (res.status === 401 || res.status === 403) {
+      setUsersError('unauthorized');
+    } else {
+      setUsersError('network');
     }
   };
 
@@ -237,6 +252,8 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
 
     // Automatically sync admin profile & avatar from database so topbar, settings & users table are 100% identical
     const syncCurrentAdmin = async () => {
+      const token = getToken();
+      if (!token || token.startsWith('admin_token_') || token.startsWith('demo_token_')) return;
       const res = await api.get('/user');
       if (res.ok && res.data?.data) {
         const freshUser = res.data.data;
@@ -257,6 +274,12 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
     };
     syncCurrentAdmin();
   }, [adminAuthorized]);
+
+  useEffect(() => {
+    if (adminAuthorized && activeTab === 'users') {
+      fetchUsers();
+    }
+  }, [activeTab, adminAuthorized]);
 
   // Metrics
   const totalRevenue = useMemo(() => orders.reduce((s, o) => s + Number(o.total || 0), 0), [orders]);
@@ -4036,200 +4059,315 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
 
 
           {/* ── 5. USERS & CUSTOMERS ── */}
-          {activeTab === 'users' && (
-            <div>
-              {/* User Metric Pills */}
-              <div className="react-kpi-grid" style={{ marginBottom: 18 }}>
-                <div className="admin-kpi-modern">
-                  <div className="admin-kpi-head">
-                    <span className="admin-kpi-label">{t.users.totalAccounts}</span>
-                    <div className="admin-kpi-icon-wrap">👥</div>
+          {activeTab === 'users' && (() => {
+            const adminCount = users.filter((u) => u.roles?.includes('super_admin') || String(u.email || '').toLowerCase().includes('adminstore')).length;
+            const customerCount = users.filter((u) => !u.roles?.includes('super_admin') && !String(u.email || '').toLowerCase().includes('adminstore')).length;
+            const qUser = userSearch.trim().toLowerCase();
+            const visibleUsers = qUser
+              ? users.filter((u) =>
+                  String(u.name || '').toLowerCase().includes(qUser) ||
+                  String(u.email || '').toLowerCase().includes(qUser) ||
+                  String(u.phone || '').toLowerCase().includes(qUser) ||
+                  (Array.isArray(u.devices) && u.devices.some((d) => String(d).toLowerCase().includes(qUser)))
+                )
+              : users;
+
+            return (
+              <div>
+                {/* User Metric Pills */}
+                <div className="react-kpi-grid" style={{ marginBottom: 18 }}>
+                  <div className="admin-kpi-modern">
+                    <div className="admin-kpi-head">
+                      <span className="admin-kpi-label">{t.users.totalAccounts}</span>
+                      <div className="admin-kpi-icon-wrap">👥</div>
+                    </div>
+                    <div className="admin-kpi-val">{users.length}</div>
+                    <div className="admin-kpi-sub">{t.users.totalAccountsSub}</div>
                   </div>
-                  <div className="admin-kpi-val">{users.length || 2}</div>
-                  <div className="admin-kpi-sub">{t.users.totalAccountsSub}</div>
+
+                  <div className="admin-kpi-modern">
+                    <div className="admin-kpi-head">
+                      <span className="admin-kpi-label">{t.users.superAdmin}</span>
+                      <div className="admin-kpi-icon-wrap" style={{ background: 'rgba(201, 169, 110, 0.16)', color: 'var(--accent-dark)', borderColor: 'rgba(201, 169, 110, 0.3)' }}>🛡️</div>
+                    </div>
+                    <div className="admin-kpi-val" style={{ color: 'var(--accent-dark)' }}>{adminCount}</div>
+                    <div className="admin-kpi-sub">{t.users.superAdminSub}</div>
+                  </div>
+
+                  <div className="admin-kpi-modern">
+                    <div className="admin-kpi-head">
+                      <span className="admin-kpi-label">{t.users.activeCustomers}</span>
+                      <div className="admin-kpi-icon-wrap" style={{ background: 'rgba(16, 185, 129, 0.12)', color: '#059669', borderColor: 'rgba(16, 185, 129, 0.25)' }}>🛍️</div>
+                    </div>
+                    <div className="admin-kpi-val" style={{ color: '#059669' }}>
+                      {customerCount}
+                    </div>
+                    <div className="admin-kpi-sub">{t.users.activeCustomersSub}</div>
+                  </div>
                 </div>
 
-                <div className="admin-kpi-modern">
-                  <div className="admin-kpi-head">
-                    <span className="admin-kpi-label">{t.users.superAdmin}</span>
-                    <div className="admin-kpi-icon-wrap" style={{ background: 'rgba(201, 169, 110, 0.16)', color: 'var(--accent-dark)', borderColor: 'rgba(201, 169, 110, 0.3)' }}>🛡️</div>
+                <div className="react-card">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 14 }}>
+                    <h3 style={{ margin: 0 }}>{t.users.cardTitle.replace('{count}', visibleUsers.length)}</h3>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                      <input
+                        type="text"
+                        className="form-control luxury-search-pill"
+                        value={userSearch}
+                        onChange={(e) => setUserSearch(e.target.value)}
+                        placeholder={lang === 'km' ? 'ស្វែងរកឈ្មោះ, អ៊ីមែល ឬឧបករណ៍...' : 'Search name, email, phone, device...'}
+                        style={{ width: 230, height: 36, borderRadius: 999, padding: '0 14px', fontSize: 12.5 }}
+                      />
+                      <button type="button" className="btn-luxury-action-pill is-outline" onClick={fetchUsers}>
+                        {t.users.refreshBtn}
+                      </button>
+                      <button type="button" className="btn-luxury-action-pill is-primary" onClick={() => setNewUserModal(true)}>
+                        {t.users.addUserBtn}
+                      </button>
+                    </div>
                   </div>
-                  <div className="admin-kpi-val" style={{ color: 'var(--accent-dark)' }}>1</div>
-                  <div className="admin-kpi-sub">{t.users.superAdminSub}</div>
-                </div>
 
-                <div className="admin-kpi-modern">
-                  <div className="admin-kpi-head">
-                    <span className="admin-kpi-label">{t.users.activeCustomers}</span>
-                    <div className="admin-kpi-icon-wrap" style={{ background: 'rgba(16, 185, 129, 0.12)', color: '#059669', borderColor: 'rgba(16, 185, 129, 0.25)' }}>🛍️</div>
-                  </div>
-                  <div className="admin-kpi-val" style={{ color: '#059669' }}>
-                    {users.filter(u => !u.roles?.includes('super_admin')).length || 1}
-                  </div>
-                  <div className="admin-kpi-sub">{t.users.activeCustomersSub}</div>
-                </div>
-              </div>
+                  {usersError === 'unauthorized' && (
+                    <div style={{
+                      marginBottom: 16,
+                      padding: '16px 18px',
+                      borderRadius: 14,
+                      background: 'rgba(245, 158, 11, 0.1)',
+                      border: '1px solid rgba(245, 158, 11, 0.35)',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: 12,
+                    }}>
+                      <div>
+                        <div style={{ fontWeight: 700, fontSize: 13.5, color: '#b45309', marginBottom: 4 }}>
+                          🔐 {lang === 'km'
+                            ? 'សម័យចូលគណនី Admin ត្រូវការភ្ជាប់ឡើងវិញដើម្បីទាញយកបញ្ជីអ្នកប្រើប្រាស់ផ្ទាល់ពីម៉ាស៊ីនមេ'
+                            : 'Admin session needs reconnection to sync live users across devices'}
+                        </div>
+                        <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                          {lang === 'km'
+                            ? 'សូមចូលគណនី AdminStore ម្ដងទៀត ដើម្បីមើលអ្នកប្រើប្រាស់ទាំងអស់ពីគ្រប់ឧបករណ៍។'
+                            : 'Please sign in again as AdminStore to load registered accounts from your base device and other devices.'}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn-luxury-action-pill is-primary"
+                        onClick={() => {
+                          clearAuth();
+                          onNavigate('/auth');
+                        }}
+                      >
+                        {lang === 'km' ? 'ចូលគណនីម្ដងទៀត' : 'Sign In Again'}
+                      </button>
+                    </div>
+                  )}
 
-              <div className="react-card">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-                  <h3 style={{ margin: 0 }}>{t.users.cardTitle.replace('{count}', users.length)}</h3>
-                  <div style={{ display: 'flex', gap: 8 }}>
-                    <button type="button" className="btn-luxury-action-pill is-outline" onClick={fetchUsers}>
-                      {t.users.refreshBtn}
-                    </button>
-                    <button type="button" className="btn-luxury-action-pill is-primary" onClick={() => setNewUserModal(true)}>
-                      {t.users.addUserBtn}
-                    </button>
-                  </div>
-                </div>
+                  {usersError === 'network' && (
+                    <div style={{
+                      marginBottom: 16,
+                      padding: '14px 18px',
+                      borderRadius: 14,
+                      background: 'rgba(239, 68, 68, 0.08)',
+                      border: '1px solid rgba(239, 68, 68, 0.25)',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: 12,
+                    }}>
+                      <span style={{ fontSize: 13, fontWeight: 600, color: '#dc2626' }}>
+                        {lang === 'km' ? 'មិនអាចភ្ជាប់ទៅម៉ាស៊ីនមេបានទេ។ សូមសាកល្បងម្ដងទៀត។' : 'Could not load users from server. Server may be waking up.'}
+                      </span>
+                      <button type="button" className="btn-luxury-action-pill is-outline" onClick={fetchUsers}>
+                        {lang === 'km' ? 'សាកល្បងម្ដងទៀត' : 'Retry'}
+                      </button>
+                    </div>
+                  )}
 
-                {usersLoading ? (
-                  <div style={{ padding: 30, textAlign: 'center', color: 'var(--text-muted)' }}>{t.users.loadingUsers}</div>
-                ) : (
-                  <div style={{ overflowX: 'auto' }}>
-                    <table className="react-table">
-                      <thead>
-                        <tr>
-                          <th>{t.users.colUser}</th>
-                          <th>{t.users.colEmail}</th>
-                          <th>{t.users.colRole}</th>
-                          <th>{t.users.colStatus}</th>
-                          <th>{t.users.colAction}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {users.map((u) => {
-                          const isSuperAdmin = u.roles?.includes('super_admin') || String(u.email || '').toLowerCase().includes('adminstore');
-                          const customerAvatar = u.avatar || u.avatar_url || (u.email?.includes('hunnengnim') ? '/avatars/hunnengnim.jpg' : (u.email?.includes('neng1207') ? '/avatars/neng.jpg' : ''));
-                          const avatarSrc = isSuperAdmin
-                            ? (resolveAvatarUrl(avatarPreview || user?.avatar_url || user?.avatar || u.avatar, true) || '/avatars/admin_avatar.jpg')
-                            : (resolveAvatarUrl(customerAvatar, false));
+                  {usersLoading ? (
+                    <div style={{ padding: 30, textAlign: 'center', color: 'var(--text-muted)' }}>{t.users.loadingUsers}</div>
+                  ) : visibleUsers.length === 0 ? (
+                    <div style={{ padding: 36, textAlign: 'center', color: 'var(--text-muted)' }}>
+                      {usersError
+                        ? (lang === 'km' ? 'មិនទាន់មានទិន្នន័យអ្នកប្រើប្រាស់បង្ហាញនៅឡើយទេ។' : 'No synced user records loaded yet.')
+                        : (lang === 'km' ? 'រកមិនឃើញអ្នកប្រើប្រាស់ដែលត្រូវនឹងការស្វែងរកឡើយ។' : 'No users found.')}
+                    </div>
+                  ) : (
+                    <div className="table-responsive" style={{ overflowX: 'auto' }}>
+                      <table className="react-table">
+                        <thead>
+                          <tr>
+                            <th>{t.users.colUser}</th>
+                            <th>{t.users.colEmail}</th>
+                            <th>{t.users.colRole}</th>
+                            <th>{t.users.colStatus}</th>
+                            <th>{t.users.colAction}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {visibleUsers.map((u) => {
+                            const isSuperAdmin = u.roles?.includes('super_admin') || String(u.email || '').toLowerCase().includes('adminstore');
+                            const customerAvatar = u.avatar || u.avatar_url || (u.email?.includes('hunnengnim') ? '/avatars/hunnengnim.jpg' : (u.email?.includes('neng1207') ? '/avatars/neng.jpg' : ''));
+                            const avatarSrc = isSuperAdmin
+                              ? (resolveAvatarUrl(avatarPreview || user?.avatar_url || user?.avatar || u.avatar, true) || '/avatars/admin_avatar.jpg')
+                              : (resolveAvatarUrl(customerAvatar, false));
 
-                          return (
-                            <tr key={u.id}>
+                            return (
+                              <tr key={u.id}>
+                                <td>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                                    <div style={{ position: 'relative', width: 36, height: 36, flexShrink: 0 }}>
+                                      {avatarSrc ? (
+                                        <img
+                                          src={avatarSrc}
+                                          alt={u.name}
+                                          style={{
+                                            width: 36,
+                                            height: 36,
+                                            borderRadius: '50%',
+                                            objectFit: 'cover',
+                                            border: isSuperAdmin ? '2px solid #d4af37' : '2px solid #3b82f6',
+                                            boxShadow: '0 2px 6px rgba(0,0,0,0.12)',
+                                            display: 'block',
+                                          }}
+                                          onError={(e) => {
+                                            if (isSuperAdmin) {
+                                              e.currentTarget.onerror = null;
+                                              e.currentTarget.src = '/avatars/admin_avatar.jpg';
+                                              return;
+                                            }
+                                            if (!e.currentTarget.dataset.retried) {
+                                              e.currentTarget.dataset.retried = 'true';
+                                              if (u.email?.includes('hunnengnim')) {
+                                                e.currentTarget.src = '/avatars/hunnengnim.jpg';
+                                                return;
+                                              }
+                                              if (u.email?.includes('neng1207')) {
+                                                e.currentTarget.src = '/avatars/neng.jpg';
+                                                return;
+                                              }
+                                            }
+                                            e.currentTarget.style.display = 'none';
+                                            if (e.currentTarget.nextSibling) {
+                                              e.currentTarget.nextSibling.style.display = 'flex';
+                                            }
+                                          }}
+                                        />
+                                      ) : null}
+                                      <div style={{
+                                        width: 36,
+                                        height: 36,
+                                        borderRadius: '50%',
+                                        background: isSuperAdmin ? 'linear-gradient(135deg, #d4af37, #b8860b)' : 'rgba(59, 130, 246, 0.15)',
+                                        color: isSuperAdmin ? '#0b0f19' : '#2563eb',
+                                        display: avatarSrc ? 'none' : 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        fontWeight: 800,
+                                        fontSize: 13,
+                                      }}>
+                                        {(u.name || 'U')[0].toUpperCase()}
+                                      </div>
+                                    </div>
+                                    <div>
+                                      <div style={{ fontWeight: 700 }}>
+                                        {u.email?.includes('hunnengnim') ? 'Nim' : (u.email?.includes('neng1207') ? 'Neng Neng12' : u.name)}
+                                      </div>
+                                      <div style={{ fontSize: 11, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                                        <span>ID #{u.id}</span>
+                                        {u.created_at && <span>· {u.created_at}</span>}
+                                      </div>
+                                    </div>
+                                  </div>
+                                </td>
                               <td>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                                  <div style={{ position: 'relative', width: 36, height: 36, flexShrink: 0 }}>
-                                    {avatarSrc ? (
-                                      <img
-                                        src={avatarSrc}
-                                        alt={u.name}
-                                        style={{
-                                          width: 36,
-                                          height: 36,
-                                          borderRadius: '50%',
-                                          objectFit: 'cover',
-                                          border: isSuperAdmin ? '2px solid #d4af37' : '2px solid #3b82f6',
-                                          boxShadow: '0 2px 6px rgba(0,0,0,0.12)',
-                                          display: 'block',
-                                        }}
-                                        onError={(e) => {
-                                          if (isSuperAdmin) {
-                                            e.currentTarget.onerror = null;
-                                            e.currentTarget.src = '/avatars/admin_avatar.jpg';
-                                            return;
-                                          }
-                                          if (!e.currentTarget.dataset.retried) {
-                                            e.currentTarget.dataset.retried = 'true';
-                                            if (u.email?.includes('hunnengnim')) {
-                                              e.currentTarget.src = '/avatars/hunnengnim.jpg';
-                                              return;
-                                            }
-                                            if (u.email?.includes('neng1207')) {
-                                              e.currentTarget.src = '/avatars/neng.jpg';
-                                              return;
-                                            }
-                                          }
-                                          e.currentTarget.style.display = 'none';
-                                          if (e.currentTarget.nextSibling) {
-                                            e.currentTarget.nextSibling.style.display = 'flex';
-                                          }
-                                        }}
-                                      />
-                                    ) : null}
-                                    <div style={{
-                                      width: 36,
-                                      height: 36,
-                                      borderRadius: '50%',
-                                      background: isSuperAdmin ? 'linear-gradient(135deg, #d4af37, #b8860b)' : 'rgba(59, 130, 246, 0.15)',
-                                      color: isSuperAdmin ? '#0b0f19' : '#2563eb',
-                                      display: avatarSrc ? 'none' : 'flex',
-                                      alignItems: 'center',
-                                      justifyContent: 'center',
-                                      fontWeight: 800,
-                                      fontSize: 13,
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                                  <span>{u.email}</span>
+                                  {u.email?.includes('gmail.com') || u.email_verified ? (
+                                    <span style={{
+                                      fontSize: 10.5,
+                                      padding: '2px 8px',
+                                      borderRadius: 999,
+                                      background: 'rgba(59, 130, 246, 0.1)',
+                                      color: '#2563eb',
+                                      fontWeight: 700,
                                     }}>
-                                      {(u.name || 'U')[0].toUpperCase()}
-                                    </div>
-                                  </div>
-                                  <div>
-                                    <div style={{ fontWeight: 700 }}>
-                                      {u.email?.includes('hunnengnim') ? 'Nim' : (u.email?.includes('neng1207') ? 'Neng Neng12' : u.name)}
-                                    </div>
-                                    <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>ID #{u.id}</div>
-                                  </div>
+                                      Google ✓
+                                    </span>
+                                  ) : null}
                                 </div>
-                              </td>
-                            <td>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                                <span>{u.email}</span>
-                                {u.email?.includes('gmail.com') || u.email_verified ? (
-                                  <span style={{
-                                    fontSize: 10.5,
-                                    padding: '2px 8px',
-                                    borderRadius: 999,
-                                    background: 'rgba(59, 130, 246, 0.1)',
-                                    color: '#2563eb',
-                                    fontWeight: 700,
-                                  }}>
-                                    Google ✓
-                                  </span>
+                                {(Array.isArray(u.devices) && u.devices.length > 0) || u.last_login_at ? (
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
+                                    {Array.isArray(u.devices) && u.devices.map((dev) => (
+                                      <span
+                                        key={dev}
+                                        style={{
+                                          fontSize: 10,
+                                          padding: '1px 7px',
+                                          borderRadius: 999,
+                                          background: 'rgba(200, 169, 106, 0.14)',
+                                          color: '#9a7424',
+                                          fontWeight: 700,
+                                        }}
+                                      >
+                                        {dev === 'Mobile' ? '📱 Mobile' : dev === 'Tablet' ? '📲 Tablet' : dev === 'Computer' ? '💻 Computer' : `🌐 ${dev}`}
+                                      </span>
+                                    ))}
+                                    {u.last_login_at && (
+                                      <span style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
+                                        · {u.last_login_at}
+                                      </span>
+                                    )}
+                                  </div>
                                 ) : null}
-                              </div>
-                            </td>
-                            <td>
-                              {u.roles?.includes('super_admin') ? (
-                                <span className="badge badge-gold" style={{ borderRadius: 999, padding: '4px 12px' }}>{t.users.roleSuperAdmin}</span>
-                              ) : (
-                                <span className="badge badge-gray" style={{ borderRadius: 999, padding: '4px 12px' }}>{t.users.roleCustomer}</span>
-                              )}
-                            </td>
-                            <td>
-                              <span className={`badge ${u.is_active ? 'badge-green' : 'badge-red'}`} style={{ borderRadius: 999, padding: '4px 12px' }}>
-                                {u.is_active ? t.users.statusActive : t.users.statusDisabled}
-                              </span>
-                            </td>
-                            <td>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                                <button
-                                  type="button"
-                                  className="table-action-pill is-edit"
-                                  onClick={() => handleToggleUserStatus(u.id)}
-                                >
-                                  {u.is_active ? t.users.btnDisable : t.users.btnEnable}
-                                </button>
-                                {!u.roles?.includes('super_admin') && u.id !== 1 && (
+                              </td>
+                              <td>
+                                {u.roles?.includes('super_admin') ? (
+                                  <span className="badge badge-gold" style={{ borderRadius: 999, padding: '4px 12px' }}>{t.users.roleSuperAdmin}</span>
+                                ) : (
+                                  <span className="badge badge-gray" style={{ borderRadius: 999, padding: '4px 12px' }}>{t.users.roleCustomer}</span>
+                                )}
+                              </td>
+                              <td>
+                                <span className={`badge ${u.is_active ? 'badge-green' : 'badge-red'}`} style={{ borderRadius: 999, padding: '4px 12px' }}>
+                                  {u.is_active ? t.users.statusActive : t.users.statusDisabled}
+                                </span>
+                              </td>
+                              <td>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                                   <button
                                     type="button"
-                                    className="table-action-pill is-delete"
-                                    onClick={() => handleDeleteUser(u)}
-                                    title={t.users.btnDelete}
+                                    className="table-action-pill is-edit"
+                                    onClick={() => handleToggleUserStatus(u.id)}
                                   >
-                                    {t.users.btnDelete}
+                                    {u.is_active ? t.users.btnDisable : t.users.btnEnable}
                                   </button>
-                                )}
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
+                                  {!u.roles?.includes('super_admin') && u.id !== 1 && (
+                                    <button
+                                      type="button"
+                                      className="table-action-pill is-delete"
+                                      onClick={() => handleDeleteUser(u)}
+                                      title={t.users.btnDelete}
+                                    >
+                                      {t.users.btnDelete}
+                                    </button>
+                                  )}
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
 
 
 

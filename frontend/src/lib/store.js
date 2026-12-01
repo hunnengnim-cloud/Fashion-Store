@@ -429,9 +429,28 @@ export function isAdminUser(user = getUser()) {
   return false;
 }
 
+/* ── Per-Device Persistent Identifier (prevents cross-device kickouts) ── */
+export function getDeviceName() {
+  try {
+    const existing = localStorage.getItem('fs_device_id');
+    if (existing && existing.length >= 8) return existing;
+
+    const ua = (typeof navigator !== 'undefined' ? navigator.userAgent : '') || '';
+    const isMobile = /Android|webOS|iPhone|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+    const isTablet = /iPad|Tablet/i.test(ua);
+    const kind = isTablet ? 'tablet' : isMobile ? 'mobile' : 'desktop';
+    const rand = Math.random().toString(36).slice(2, 10);
+    const id = `web_${kind}_${rand}`;
+    localStorage.setItem('fs_device_id', id);
+    return id;
+  } catch {
+    return `web_device_${Date.now()}`;
+  }
+}
+
 /* ── API Client ──────────────────────────────────────────── */
 export const api = {
-  async request(method, path, body, auth = true) {
+  async request(method, path, body, auth = true, retryCount = 0) {
     const headers = { Accept: 'application/json', 'Content-Type': 'application/json' };
     const token = getToken();
     if (auth && token) headers.Authorization = `Bearer ${token}`;
@@ -441,9 +460,17 @@ export const api = {
         headers,
         body: body ? JSON.stringify(body) : undefined,
       });
+      if ((res.status === 502 || res.status === 503 || res.status === 504) && retryCount < 1) {
+        await new Promise((r) => setTimeout(r, 1500));
+        return api.request(method, path, body, auth, retryCount + 1);
+      }
       const data = await res.json().catch(() => ({}));
       return { ok: res.ok, status: res.status, data };
     } catch {
+      if (retryCount < 1) {
+        await new Promise((r) => setTimeout(r, 1500));
+        return api.request(method, path, body, auth, retryCount + 1);
+      }
       return { ok: false, status: 0, data: { message: 'Cannot connect to server.' } };
     }
   },

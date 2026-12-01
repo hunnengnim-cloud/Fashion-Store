@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { api, isAdminUser, notify, setAuth } from '../lib/store';
+import { api, getDeviceName, isAdminUser, notify, setAuth } from '../lib/store';
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -288,7 +288,7 @@ export default function AuthPage({ onNavigate }) {
         '/auth/google',
         {
           access_token: accessToken,
-          device_name: 'react_web',
+          device_name: getDeviceName(),
         },
         false
       );
@@ -320,7 +320,7 @@ export default function AuthPage({ onNavigate }) {
         '/auth/google',
         {
           credential,
-          device_name: 'react_web',
+          device_name: getDeviceName(),
         },
         false
       );
@@ -483,7 +483,7 @@ export default function AuthPage({ onNavigate }) {
           email: email.trim(),
           password,
           role: roleTab,
-          device_name: 'react_web',
+          device_name: getDeviceName(),
         },
         false
       );
@@ -510,34 +510,14 @@ export default function AuthPage({ onNavigate }) {
         setAuth(token, user);
         notify(`${t.toastWelcome}${user.name}!`, 'success');
         onNavigate(isAdmin ? '/admin' : '/');
-      } else if (
-        (email.trim().toLowerCase() === 'adminstore@clothingshop.com' || email.trim().toLowerCase() === 'adminstore') &&
-        password === 'store168'
-      ) {
-        // Safe offline demo fallback for AdminStore
-        const adminUser = {
-          id: 1,
-          name: 'AdminStore',
-          email: 'adminstore@clothingshop.com',
-          role: 'super_admin',
-          roles: ['super_admin'],
-          avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&q=80',
-        };
-        setAuth('admin_token_' + Date.now(), adminUser);
-        notify(lang === 'km' ? '🎉 ចូលប្រព័ន្ធ Admin ជោគជ័យ!' : '🎉 Welcome back, AdminStore!', 'success');
-        onNavigate('/admin');
-      } else if (email.trim().toLowerCase() === 'customer@fashionstore.com' || (roleTab === 'customer' && res.status === 0)) {
-        // Safe instant fallback for customer demo / presentation mode
-        const demoUser = {
-          id: Date.now(),
-          name: name.trim() || 'សុខា ចាន់ (Demo Customer)',
-          email: email.trim(),
-          role: 'customer',
-          avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&q=80',
-        };
-        setAuth('demo_token_' + Date.now(), demoUser);
-        notify(lang === 'km' ? `🎉 សូមស្វាគមន៍ការចូលមកកាន់ Fashion Store, ${demoUser.name}!` : `🎉 Welcome to Fashion Store, ${demoUser.name}!`, 'success');
-        onNavigate('/');
+      } else if (res.status === 0 || res.status >= 500) {
+        notify(
+          lang === 'km'
+            ? 'ម៉ាស៊ីនមេកំពុងភ្ជាប់ឡើងវិញ សូមរង់ចាំបន្តិច ហើយចុចចូលគណនីម្ដងទៀត។'
+            : 'Server is waking up or unreachable. Please wait a few seconds and try signing in again.',
+          'error',
+          4500
+        );
       } else {
         const errMsg =
           res.data?.errors?.email?.[0] ||
@@ -562,6 +542,7 @@ export default function AuthPage({ onNavigate }) {
         email: email.trim(),
         password,
         password_confirmation: passwordConfirm || password,
+        device_name: getDeviceName(),
       },
       false
     );

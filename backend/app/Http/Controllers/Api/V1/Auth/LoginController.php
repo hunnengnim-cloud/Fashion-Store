@@ -78,14 +78,17 @@ class LoginController extends Controller
         }
         // If an admin logs in while on customer tab, allow login smoothly without blocking!
 
-        // Revoke old tokens for this device if device_name provided
-        if ($request->device_name) {
-            $user->tokens()->where('name', $request->device_name)->delete();
+        // Clean up expired tokens; only replace a token matching this exact unique device ID
+        // so base device and other devices stay logged in simultaneously.
+        $user->tokens()->where('expires_at', '<', now())->delete();
+        $deviceName = trim((string) ($request->device_name ?? ''));
+        if ($deviceName !== '' && ! in_array($deviceName, ['react_web', 'api_token', 'web'], true)) {
+            $user->tokens()->where('name', $deviceName)->delete();
         }
 
         $user->update(['last_login_at' => now()]);
 
-        $tokenName = $request->device_name ?? 'api_token';
+        $tokenName = $deviceName !== '' ? $deviceName : 'api_token';
         $token = $user->createToken($tokenName, ['*'], now()->addDays(30))->plainTextToken;
 
         return response()->json([

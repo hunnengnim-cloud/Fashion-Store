@@ -71,7 +71,8 @@ class RegisterController extends Controller
             return $user;
         });
 
-        $token = $user->createToken('customer_token', ['*'], now()->addDays(30))->plainTextToken;
+        $tokenName = trim((string) $request->input('device_name', 'customer_token')) ?: 'customer_token';
+        $token = $user->createToken($tokenName, ['*'], now()->addDays(30))->plainTextToken;
 
         return response()->json([
             'message' => 'បង្កើតអាខោន Customer ជោគជ័យ!',

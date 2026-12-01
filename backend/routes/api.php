@@ -294,7 +294,7 @@ Route::prefix('v1')->group(function (): void {
                     if ($request->header('x-forwarded-proto') === 'https' || str_starts_with((string) config('app.url'), 'https://')) {
                         $baseUrl = preg_replace('#^http://#', 'https://', $baseUrl);
                     }
-                    $users = User::with('roles')->latest()->get()->map(function ($u) use ($baseUrl) {
+                    $users = User::with(['roles', 'tokens'])->latest()->get()->map(function ($u) use ($baseUrl) {
                         $avatarUrl = null;
                         if ($u->avatar) {
                             if (filter_var($u->avatar, FILTER_VALIDATE_URL) || str_starts_with($u->avatar, 'data:')) {
@@ -318,6 +318,28 @@ Route::prefix('v1')->group(function (): void {
                             };
                         }
 
+                        $activeTokens = $u->tokens->filter(function ($tok) {
+                            return $tok->expires_at === null || $tok->expires_at->isFuture();
+                        });
+
+                        $devices = $activeTokens->map(function ($tok) {
+                            $name = strtolower((string) ($tok->name ?? ''));
+                            if (str_contains($name, 'mobile') || str_contains($name, 'phone') || str_contains($name, 'ios') || str_contains($name, 'android')) {
+                                return 'Mobile';
+                            }
+                            if (str_contains($name, 'tablet') || str_contains($name, 'ipad')) {
+                                return 'Tablet';
+                            }
+                            if (str_contains($name, 'desktop') || str_contains($name, 'react_web') || str_contains($name, 'web')) {
+                                return 'Computer';
+                            }
+                            if (str_contains($name, 'google')) {
+                                return 'Google Web';
+                            }
+
+                            return 'Web';
+                        })->unique()->values()->all();
+
                         return [
                             'id' => $u->id,
                             'name' => $u->name,
@@ -326,6 +348,10 @@ Route::prefix('v1')->group(function (): void {
                             'avatar' => $avatarUrl,
                             'roles' => $u->getRoleNames(),
                             'is_active' => (bool) $u->is_active,
+                            'email_verified' => (bool) ($u->email_verified_at || str_ends_with(strtolower((string) $u->email), '@gmail.com')),
+                            'devices' => $devices,
+                            'session_count' => $activeTokens->count(),
+                            'last_login_at' => $u->last_login_at ? $u->last_login_at->diffForHumans() : null,
                             'created_at' => $u->created_at ? $u->created_at->format('M d, Y') : 'Oct 18, 2026',
                         ];
                     });
