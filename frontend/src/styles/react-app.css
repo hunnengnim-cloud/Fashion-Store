@@ -13083,3 +13083,145 @@ body {
     border-radius: 16px !important;
   }
 }
+
+/* ── Global Smooth Scrolling ─────────────────────────────────────────── */
+html {
+  scroll-behavior: smooth;
+}
+
+/* ── Auto-Scrolling Product Card Carousel (#productsGrid) ────────────── */
+#productsGrid.products-grid.is-auto-scrolling {
+  scroll-behavior: auto !important;
+  scroll-snap-type: none !important;
+}
+
+/* ── Luxury Scrolling Text Ticker / Marquee Banner ───────────────────── */
+.luxury-marquee-bar {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: linear-gradient(90deg, #0b0f19 0%, #161c2e 50%, #0b0f19 100%);
+  border-top: 1px solid rgba(212, 175, 55, 0.22);
+  border-bottom: 1px solid rgba(212, 175, 55, 0.28);
+  color: #f8fafc;
+  padding: 9px 0;
+  z-index: 20;
+  user-select: none;
+}
+
+.luxury-marquee-bar::before,
+.luxury-marquee-bar::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 56px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.luxury-marquee-bar::before {
+  left: 0;
+  background: linear-gradient(90deg, #0b0f19 0%, transparent 100%);
+}
+
+.luxury-marquee-bar::after {
+  right: 0;
+  background: linear-gradient(270deg, #0b0f19 0%, transparent 100%);
+}
+
+.luxury-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: luxuryTickerScroll 34s linear infinite;
+}
+
+.luxury-marquee-bar:hover .luxury-marquee-track {
+  animation-play-state: paused;
+}
+
+.luxury-marquee-group {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.luxury-marquee-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 26px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  color: rgba(248, 250, 252, 0.92);
+}
+
+.luxury-marquee-dot {
+  color: #d4af37;
+  font-size: 11px;
+  opacity: 0.9;
+}
+
+@keyframes luxuryTickerScroll {
+  0% {
+    transform: translateX(0);
+  }
+
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+/* ── Scroll-Reveal Animations for Website Text & Product Card Boxes ──── */
+[data-scroll-reveal] {
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity 0.62s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.62s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+[data-scroll-reveal="fade-left"] {
+  transform: translateX(-24px);
+}
+
+[data-scroll-reveal="fade-right"] {
+  transform: translateX(24px);
+}
+
+[data-scroll-reveal="zoom"] {
+  transform: translateY(16px) scale(0.97);
+}
+
+[data-scroll-reveal].is-revealed {
+  opacity: 1 !important;
+  transform: translate3d(0, 0, 0) scale(1) !important;
+}
+
+@media (max-width: 768px) {
+  .luxury-marquee-item {
+    font-size: 11px;
+    padding: 0 18px;
+  }
+
+  .luxury-marquee-bar::before,
+  .luxury-marquee-bar::after {
+    width: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .luxury-marquee-track {
+    animation: none;
+  }
+
+  [data-scroll-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}

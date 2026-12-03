@@ -229,6 +229,9 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
   const [hasHorizontalOverflow, setHasHorizontalOverflow] = useState(false);
 
   const carouselRef = useRef(null);
+  const carouselPausedRef = useRef(false);
+  const carouselDirRef = useRef(1);
+  const carouselPauseTimerRef = useRef(null);
   const sortDropdownRef = useRef(null);
   const userMenuRef = useRef(null);
   const mobileUserMenuRef = useRef(null);
@@ -381,16 +384,166 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
     setCanScrollNext(el.scrollLeft < maxScroll - 2);
   };
 
+  const pauseCarouselTemporarily = (ms = 2600) => {
+    carouselPausedRef.current = true;
+    const el = carouselRef.current;
+    if (el) el.classList.remove('is-auto-scrolling');
+    if (carouselPauseTimerRef.current) clearTimeout(carouselPauseTimerRef.current);
+    carouselPauseTimerRef.current = setTimeout(() => {
+      carouselPausedRef.current = false;
+    }, ms);
+  };
+
   useEffect(() => {
     updateCarouselControls();
     window.addEventListener('resize', updateCarouselControls);
     return () => window.removeEventListener('resize', updateCarouselControls);
   }, [scrollBoxProducts, layout.showScrollBox]);
 
+  // Smooth continuous auto-scroll for the Product Card Carousel (#productsGrid)
+  useEffect(() => {
+    const el = carouselRef.current;
+    if (!el || !layout.showScrollBox || scrollBoxProducts.length < 2) return undefined;
+    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) {
+      return undefined;
+    }
+
+    let rafId = null;
+    let lastTime = performance.now();
+    let edgeHoldUntil = 0;
+    let subPixel = 0;
+
+    const tick = (now) => {
+      const dt = Math.min(now - lastTime, 50);
+      lastTime = now;
+
+      const maxScroll = el.scrollWidth - el.clientWidth;
+      if (maxScroll > 4 && !carouselPausedRef.current && !document.hidden && now >= edgeHoldUntil) {
+        if (!el.classList.contains('is-auto-scrolling')) {
+          el.classList.add('is-auto-scrolling');
+        }
+        subPixel += (dt / 1000) * 38 * carouselDirRef.current;
+        if (Math.abs(subPixel) >= 1) {
+          const step = Math.trunc(subPixel);
+          subPixel -= step;
+          el.scrollLeft += step;
+          updateCarouselControls();
+        }
+        if (carouselDirRef.current > 0 && el.scrollLeft >= maxScroll - 2) {
+          carouselDirRef.current = -1;
+          edgeHoldUntil = now + 1100;
+          subPixel = 0;
+        } else if (carouselDirRef.current < 0 && el.scrollLeft <= 2) {
+          carouselDirRef.current = 1;
+          edgeHoldUntil = now + 1100;
+          subPixel = 0;
+        }
+      }
+
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      el.classList.remove('is-auto-scrolling');
+      if (carouselPauseTimerRef.current) clearTimeout(carouselPauseTimerRef.current);
+    };
+  }, [scrollBoxProducts, layout.showScrollBox]);
+
+  // Smooth scroll-reveal animation across all website text & product card boxes
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    const selector = [
+      '.hero-eyebrow',
+      '.hero-title',
+      '.hero-desc',
+      '.hero-actions',
+      '.section-header',
+      '.filter-bar',
+      '#catalogGrid .product-card',
+      '.popular-card',
+      '.craft-content',
+      '.craft-feature-card',
+      '.craft-visual',
+      '.customer-ref-card',
+      '.contact-touch-header',
+      '.contact-touch-form-card',
+      '.contact-touch-info-card',
+      '.footer-grid > div',
+    ].join(', ');
+
+    const nodes = Array.from(document.querySelectorAll(selector));
+    if (!nodes.length) return undefined;
+
+    if (prefersReduced || typeof IntersectionObserver === 'undefined') {
+      nodes.forEach((node) => node.classList.add('is-revealed'));
+      return undefined;
+    }
+
+    const revealNode = (node) => {
+      node.classList.add('is-revealed');
+      if (node.style.transitionDelay) {
+        setTimeout(() => {
+          node.style.transitionDelay = '';
+        }, 750);
+      }
+    };
+
+    const vh = window.innerHeight || 800;
+    nodes.forEach((node, idx) => {
+      if (!node.hasAttribute('data-scroll-reveal')) {
+        node.setAttribute('data-scroll-reveal', node.classList.contains('product-card') || node.classList.contains('popular-card') ? 'zoom' : 'up');
+      }
+      const rect = node.getBoundingClientRect();
+      if (rect.top < vh * 0.96) {
+        revealNode(node);
+      } else if (node.classList.contains('product-card') || node.classList.contains('popular-card') || node.classList.contains('craft-feature-card') || node.classList.contains('customer-ref-card')) {
+        node.style.transitionDelay = `${(idx % 4) * 55}ms`;
+      }
+    });
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            revealNode(entry.target);
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.04, rootMargin: '0px 0px -18px 0px' }
+    );
+
+    nodes.forEach((node) => {
+      if (!node.classList.contains('is-revealed')) {
+        observer.observe(node);
+      }
+    });
+
+    // Safety fallback so newly filtered/rendered cards never remain hidden
+    const fallbackTimer = setTimeout(() => {
+      nodes.forEach((node) => {
+        const rect = node.getBoundingClientRect();
+        if (rect.top < (window.innerHeight || 800) * 1.15) {
+          revealNode(node);
+        }
+      });
+    }, 900);
+
+    return () => {
+      observer.disconnect();
+      clearTimeout(fallbackTimer);
+    };
+  }, [activeCategory, selectedSubCategory, filterChip, sortBy, products, layout, lang]);
+
   const scrollCarouselByCard = (dir) => {
     const el = carouselRef.current;
     const card = el?.querySelector('.product-card');
     if (!el || !card) return;
+    pauseCarouselTemporarily(3200);
+    carouselDirRef.current = dir >= 0 ? 1 : -1;
     const gap = Number.parseFloat(getComputedStyle(el).columnGap) || 22;
     el.scrollBy({ left: dir * (card.getBoundingClientRect().width + gap), behavior: 'smooth' });
   };
@@ -447,7 +600,7 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
               <div className="product-carousel-controls">
                 <span className="product-carousel-hint">
                   <span className="carousel-hint-pulse" aria-hidden="true" />
-                  {lang === 'km' ? 'អូសដើម្បីមើលបន្ថែម' : 'Scroll to explore'}
+                  {lang === 'km' ? 'កំពុងរំកិលស្វ័យប្រវត្តិ · អូសមើលបន្ថែម' : 'Auto-scrolling · Swipe to explore'}
                 </span>
                 <div className="product-carousel-arrows-capsule">
                   <button
@@ -484,7 +637,23 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
           </div>
         </div>
 
-        <div className="products-grid" id="productsGrid" ref={carouselRef} onScroll={updateCarouselControls}>
+        <div
+          className="products-grid"
+          id="productsGrid"
+          ref={carouselRef}
+          onScroll={updateCarouselControls}
+          onMouseEnter={() => {
+            carouselPausedRef.current = true;
+            carouselRef.current?.classList.remove('is-auto-scrolling');
+          }}
+          onMouseLeave={() => pauseCarouselTemporarily(1000)}
+          onTouchStart={() => {
+            carouselPausedRef.current = true;
+            carouselRef.current?.classList.remove('is-auto-scrolling');
+          }}
+          onTouchEnd={() => pauseCarouselTemporarily(2800)}
+          onWheel={() => pauseCarouselTemporarily(2600)}
+        >
           {scrollBoxProducts.length ? (
             scrollBoxProducts.map((p) => (
               <ProductCard
@@ -986,6 +1155,36 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
       </header>
       {/* Spacer to prevent layout shift with fixed navbar */}
       <div className="navbar-fixed-spacer" aria-hidden="true" />
+
+      {/* Luxury Scrolling Text Ticker / Marquee Banner */}
+      <div className="luxury-marquee-bar" aria-label={lang === 'km' ? 'ព័ត៌មាន និងការផ្ដល់ជូនពិសេស' : 'Store Highlights Ticker'}>
+        <div className="luxury-marquee-track">
+          {[0, 1].map((dup) => (
+            <div key={dup} className="luxury-marquee-group" aria-hidden={dup === 1}>
+              <span className="luxury-marquee-item">
+                <span>✨</span>
+                <span>{lang === 'km' ? 'ម៉ូដថ្មីប្រចាំរដូវកាល ២០២៦ · FASHION STORE CAMBODIA' : 'NEW SEASON COLLECTION 2026 · FASHION STORE CAMBODIA'}</span>
+              </span>
+              <span className="luxury-marquee-dot">✦</span>
+              <span className="luxury-marquee-item">
+                <span>🚚</span>
+                <span>{lang === 'km' ? 'ដឹកជញ្ជូនឥតគិតថ្លៃទូទាំងរាជធានីភ្នំពេញ សម្រាប់ការទិញចាប់ពី $50 ឡើងទៅ' : 'FREE EXPRESS DELIVERY IN PHNOM PENH ON ORDERS $50+'}</span>
+              </span>
+              <span className="luxury-marquee-dot">✦</span>
+              <span className="luxury-marquee-item">
+                <span>🇰🇭</span>
+                <span>{lang === 'km' ? 'ទូទាត់រហ័សតាម Bakong KHQR ឬទូទាត់សាច់ប្រាក់ពេលទទួលទំនិញ' : 'INSTANT BAKONG KHQR & CASH ON DELIVERY ACCEPTED'}</span>
+              </span>
+              <span className="luxury-marquee-dot">✦</span>
+              <span className="luxury-marquee-item">
+                <span>📍</span>
+                <span>{lang === 'km' ? 'កំណត់ទីតាំងដឹកជញ្ជូនផ្ទាល់លើផែនទី Google ទូទាំងប្រទេសកម្ពុជា' : 'LIVE GOOGLE MAP DELIVERY PINPOINT ACROSS CAMBODIA'}</span>
+              </span>
+              <span className="luxury-marquee-dot">✦</span>
+            </div>
+          ))}
+        </div>
+      </div>
 
       {/* Hero Section — Perfect Split Layout */}
       <section className="hero">
