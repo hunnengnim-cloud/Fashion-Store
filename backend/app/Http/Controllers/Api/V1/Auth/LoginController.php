@@ -75,8 +75,11 @@ class LoginController extends Controller
                     'message' => 'គណនីនេះមិនមែនជា Admin ឡើយ។ នៅក្នុង Admin Login អាចចូលបានតែ Admin តែមួយគត់។',
                 ], 403);
             }
+        } elseif ($roleMode === 'customer' && $isSuperAdmin) {
+            return response()->json([
+                'message' => 'គណនីអ្នកគ្រប់គ្រងអាចចូលបានតែតាមរយៈតំណភ្ជាប់ Admin URL (/admin/login) ប៉ុណ្ណោះ។',
+            ], 403);
         }
-        // If an admin logs in while on customer tab, allow login smoothly without blocking!
 
         // Clean up expired tokens; only replace a token matching this exact unique device ID
         // so base device and other devices stay logged in simultaneously.

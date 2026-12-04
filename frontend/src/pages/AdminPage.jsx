@@ -1831,7 +1831,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
             <button type="button" className="btn btn-outline" onClick={() => onNavigate('/')}>
               ← Storefront
             </button>
-            <button type="button" className="btn btn-primary" onClick={() => onNavigate('/login')}>
+            <button type="button" className="btn btn-primary" onClick={() => onNavigate('/admin/login')}>
               Sign In as Admin →
             </button>
           </div>
@@ -1897,7 +1897,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
             style={{ color: 'rgba(255,255,255,0.75)' }}
             onClick={() => {
               clearAuth();
-              onNavigate('/login');
+              onNavigate('/admin/login');
             }}
           >
             {t.sidebar.signOut} ({user?.name})
@@ -4157,7 +4157,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                         className="btn-luxury-action-pill is-primary"
                         onClick={() => {
                           clearAuth();
-                          onNavigate('/auth');
+                          onNavigate('/admin/login');
                         }}
                       >
                         {lang === 'km' ? 'ចូលគណនីម្ដងទៀត' : 'Sign In Again'}

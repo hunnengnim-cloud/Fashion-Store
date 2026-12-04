@@ -9,6 +9,7 @@ const CATEGORY_ROUTES = new Set(['men', 'women', 'kids', 'shoes', 'accessories',
 
 function resolveRoute(pathname) {
   const clean = pathname.replace(/^\/|\/$/g, '').replace('.html', '').toLowerCase();
+  if (clean === 'admin/login' || clean === 'react/admin/login') return { view: 'admin-login', category: 'all' };
   if (clean === 'admin' || clean === 'react/admin') return { view: 'admin', category: 'all' };
   if (clean === 'login' || clean === 'react/login' || clean === 'auth' || clean === 'react/auth') return { view: 'login', category: 'all' };
   if (typeof window !== 'undefined' && window.location.hash && window.location.hash.includes('access_token=')) {
@@ -144,7 +145,8 @@ export default function App() {
     <ErrorBoundary>
       <FallingStarsSnow theme={theme} />
       {route.view === 'admin' && <AdminPage theme={theme} onToggleTheme={toggleTheme} onNavigate={navigate} />}
-      {route.view === 'login' && <AuthPage onNavigate={navigate} />}
+      {route.view === 'admin-login' && <AuthPage onNavigate={navigate} adminOnly={true} />}
+      {route.view === 'login' && <AuthPage onNavigate={navigate} adminOnly={false} />}
       {route.view === 'store' && (
         <StorefrontPage
           initialCategory={route.category}

@@ -1640,15 +1640,17 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
                 >
                   <BagIcon size={16} />
                 </button>
-                <button
-                  type="button"
-                  className="social-icon-btn"
-                  title="Admin Dashboard"
-                  aria-label="Admin Dashboard"
-                  onClick={() => onNavigate('/admin')}
-                >
-                  <SlidersIcon size={16} />
-                </button>
+                {adminLoggedIn && (
+                  <button
+                    type="button"
+                    className="social-icon-btn"
+                    title="Admin Dashboard"
+                    aria-label="Admin Dashboard"
+                    onClick={() => onNavigate('/admin')}
+                  >
+                    <SlidersIcon size={16} />
+                  </button>
+                )}
               </div>
             </div>
 
@@ -1720,9 +1722,11 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
             <div className="footer-col">
               <h4>{lang === 'km' ? 'ហាង & គណនី' : 'Store & Account'}</h4>
               <div className="footer-links">
-                <button type="button" className="footer-link" onClick={() => onNavigate('/admin')}>
-                  {t.nav.adminBtn}
-                </button>
+                {adminLoggedIn && (
+                  <button type="button" className="footer-link" onClick={() => onNavigate('/admin')}>
+                    {t.nav.adminBtn}
+                  </button>
+                )}
                 <button type="button" className="footer-link" onClick={() => onNavigate('/login')}>
                   {user ? (lang === 'km' ? `ចូលប្រើដោយ ${user.name?.split(' ')[0]}` : `Signed in as ${user.name?.split(' ')[0]}`) : (lang === 'km' ? 'ចូលគណនី / ចុះឈ្មោះ' : 'Sign In / Register')}
                 </button>

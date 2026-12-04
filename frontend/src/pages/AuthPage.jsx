@@ -208,7 +208,7 @@ const T = {
   },
 };
 
-export default function AuthPage({ onNavigate }) {
+export default function AuthPage({ onNavigate, adminOnly = false }) {
   // Language state: 'km' (Khmer) or 'en' (English)
   const [lang, setLang] = useState(() => {
     try {
@@ -238,10 +238,15 @@ export default function AuthPage({ onNavigate }) {
 
   const t = T[lang] || T.km;
 
-  // Role tab: 'customer' or 'admin'
-  const [roleTab, setRoleTab] = useState('customer');
+  // Role tab: strictly determined by URL (/admin/login => 'admin', /login => 'customer')
+  const [roleTab, setRoleTab] = useState(() => (adminOnly ? 'admin' : 'customer'));
   // Mode: 'login' or 'register' (register is strictly available for customer only)
   const [mode, setMode] = useState('login');
+
+  useEffect(() => {
+    setRoleTab(adminOnly ? 'admin' : 'customer');
+    setMode('login');
+  }, [adminOnly]);
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -652,6 +657,27 @@ export default function AuthPage({ onNavigate }) {
 
         <div className="auth-form-card-clean">
           <div style={{ textAlign: 'center', marginBottom: 16 }}>
+            {roleTab === 'admin' && (
+              <div
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '5px 14px',
+                  borderRadius: 999,
+                  background: 'rgba(200, 169, 106, 0.14)',
+                  border: '1px solid rgba(200, 169, 106, 0.35)',
+                  color: '#b8860b',
+                  fontSize: 11.5,
+                  fontWeight: 800,
+                  letterSpacing: '0.06em',
+                  marginBottom: 10,
+                }}
+              >
+                <span>🛡️</span>
+                <span>{t.adminTab}</span>
+              </div>
+            )}
             <h2
               style={{
                 fontFamily: lang === 'km' ? "'Kantumruy Pro', 'Battambang', sans-serif" : "'Playfair Display', Georgia, serif",
@@ -675,24 +701,6 @@ export default function AuthPage({ onNavigate }) {
                   ? t.customerLoginSubtitle
                   : t.customerRegisterSubtitle}
             </p>
-          </div>
-
-          {/* Role Tabs: Customer vs Admin */}
-          <div className="auth-role-tabs">
-            <button
-              type="button"
-              className={`auth-role-tab ${roleTab === 'customer' ? 'is-active' : ''}`}
-              onClick={() => handleRoleSwitch('customer')}
-            >
-              <span>🛍️ {t.customerTab}</span>
-            </button>
-            <button
-              type="button"
-              className={`auth-role-tab ${roleTab === 'admin' ? 'is-active' : ''}`}
-              onClick={() => handleRoleSwitch('admin')}
-            >
-              <span>🛡️ {t.adminTab}</span>
-            </button>
           </div>
 
           {/* Customer Mode: Toggle Login vs Register */}
