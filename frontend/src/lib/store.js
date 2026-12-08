@@ -1191,6 +1191,12 @@ export const DEFAULT_SITE_CMS = {
     titleKm: 'សិល្បៈនៃការច្នៃម៉ូដសម្លៀកបំពាក់',
     desc: 'Where tradition meets innovation. Our master craftsmen blend centuries-old techniques with cutting-edge design to create pieces that transcend time and trends.',
     descKm: 'ចំណុចប្រសព្វរវាងប្រពៃណី និងភាពច្នៃប្រឌិតសម័យទំនើប។ ជាងកាត់ដេរជំនាញរបស់យើងរួមបញ្ចូលគ្នានូវបច្ចេកទេសបុរាណ និងការរចនាបែបទំនើបដើម្បីបង្កើតស្នាដៃដ៏ល្អឥតខ្ចោះ។',
+    img1: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=800&q=85',
+    img1Alt: 'Flagship Boutique Showroom',
+    img2: 'https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?w=600&q=85',
+    img2Alt: 'Curated Collection Rack',
+    img3: 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?w=600&q=85',
+    img3Alt: 'Garments on Wooden Hangers',
   },
   contact: {
     address: '123 Preah Norodom Blvd, Phnom Penh 12302',

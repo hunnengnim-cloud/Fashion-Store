@@ -4625,140 +4625,179 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                 </div>
               </form>
 
-              {/* ── Art of Fashion Section Editor ── */}
-              <div style={{ marginTop: 32 }}>
-                <div style={{ fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.12em', color: 'var(--accent)', marginBottom: 6 }}>
-                  {lang === 'km' ? 'ការកែប្រែ "The Art of Fashion"' : '"The Art of Fashion" Editor'}
-                </div>
-                <h2 style={{ margin: '0 0 6px', fontSize: 20, fontWeight: 800 }}>
-                  {lang === 'km' ? 'ផ្នែក "The Art of Fashion"' : 'The Art of Fashion Section'}
-                </h2>
-                <p style={{ color: 'var(--text-secondary)', fontSize: 13, marginBottom: 20 }}>
-                  {lang === 'km' ? 'ផ្លាស់ប្ដូរចំណងជើង និងការពិពណ៌នាដែលបង្ហាញក្នុងផ្នែក "The Art of Fashion" នៅលើមុខហាង។' : 'Edit the title and description shown in the "The Art of Fashion" section on the storefront.'}
-                </p>
 
-                <form
-                  onSubmit={handleSaveCraft}
-                  style={{
-                    background: 'var(--card-bg)',
-                    border: '1px solid var(--border)',
-                    borderRadius: 18,
-                    padding: '24px 26px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 18,
-                  }}
-                >
-                  {/* Eyebrow English */}
-                  <div className="form-group">
-                    <label className="form-label" style={{ fontSize: 13, fontWeight: 700, marginBottom: 6, display: 'block' }}>
-                      ✨ {lang === 'km' ? 'ស្លាកតូច (Eyebrow) — អង់គ្លេស' : 'Eyebrow Label — English'}
-                    </label>
-                    <input
-                      className="form-control"
-                      style={{ borderRadius: 10, fontSize: 13.5 }}
-                      value={craftCms.eyebrow || ''}
-                      onChange={(e) => setCraftCms({ ...craftCms, eyebrow: e.target.value })}
-                      placeholder="CRAFTED WITH PASSION"
-                    />
-                  </div>
+              {/* ── Art of Fashion Section Editor — Beautiful ── */}
+              <div style={{ marginTop: 40 }}>
 
-                  {/* Title English */}
-                  <div className="form-group">
-                    <label className="form-label" style={{ fontSize: 13, fontWeight: 700, marginBottom: 6, display: 'block' }}>
-                      📝 {lang === 'km' ? 'ចំណងជើង — អង់គ្លេស' : 'Title — English'}
-                    </label>
-                    <input
-                      className="form-control"
-                      style={{ borderRadius: 10, fontSize: 13.5 }}
-                      value={craftCms.title || ''}
-                      onChange={(e) => setCraftCms({ ...craftCms, title: e.target.value })}
-                      placeholder="The Art of Fashion"
-                    />
-                  </div>
-
-                  {/* Description English */}
-                  <div className="form-group">
-                    <label className="form-label" style={{ fontSize: 13, fontWeight: 700, marginBottom: 6, display: 'block' }}>
-                      📄 {lang === 'km' ? 'ការពិពណ៌នា — អង់គ្លេស' : 'Description — English'}
-                    </label>
-                    <textarea
-                      className="form-control"
-                      rows={3}
-                      style={{ borderRadius: 10, lineHeight: 1.65, resize: 'vertical', fontSize: 13.5 }}
-                      value={craftCms.desc || ''}
-                      onChange={(e) => setCraftCms({ ...craftCms, desc: e.target.value })}
-                      placeholder="Where tradition meets innovation..."
-                    />
-                  </div>
-
-                  {/* Title Khmer */}
-                  <div className="form-group">
-                    <label className="form-label" style={{ fontSize: 13, fontWeight: 700, marginBottom: 6, display: 'block' }}>
-                      🇰🇭 {lang === 'km' ? 'ចំណងជើង — ខ្មែរ' : 'Title — Khmer'}
-                    </label>
-                    <input
-                      className="form-control"
-                      style={{ borderRadius: 10, fontSize: 13.5 }}
-                      value={craftCms.titleKm || ''}
-                      onChange={(e) => setCraftCms({ ...craftCms, titleKm: e.target.value })}
-                      placeholder="សិល្បៈនៃការច្នៃម៉ូដសម្លៀកបំពាក់"
-                    />
-                  </div>
-
-                  {/* Description Khmer */}
-                  <div className="form-group">
-                    <label className="form-label" style={{ fontSize: 13, fontWeight: 700, marginBottom: 6, display: 'block' }}>
-                      🇰🇭 {lang === 'km' ? 'ការពិពណ៌នា — ខ្មែរ' : 'Description — Khmer'}
-                    </label>
-                    <textarea
-                      className="form-control"
-                      rows={3}
-                      style={{ borderRadius: 10, lineHeight: 1.65, resize: 'vertical', fontSize: 13.5 }}
-                      value={craftCms.descKm || ''}
-                      onChange={(e) => setCraftCms({ ...craftCms, descKm: e.target.value })}
-                      placeholder="ចំណុចប្រសព្វរវាងប្រពៃណី..."
-                    />
-                  </div>
-
-                  {/* Live Preview */}
-                  <div style={{ background: 'rgba(0,0,0,0.2)', border: '1px dashed var(--border)', borderRadius: 12, padding: '14px 18px' }}>
-                    <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text-muted)', marginBottom: 8 }}>
-                      👁 {lang === 'km' ? 'មើលជាមុន' : 'Preview'}
+                {/* Header Banner */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 24, padding: '20px 24px', background: 'linear-gradient(135deg, rgba(212,175,55,0.1) 0%, rgba(212,175,55,0.03) 100%)', border: '1px solid rgba(212,175,55,0.25)', borderRadius: 18 }}>
+                  <div style={{ fontSize: 36, lineHeight: 1 }}>🎨</div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: 10, fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.18em', color: 'var(--accent)', marginBottom: 4 }}>
+                      {lang === 'km' ? 'ការកែប្រែផ្នែក' : 'Section Editor'}
                     </div>
-                    <div style={{ fontSize: 10, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.15em', color: 'var(--accent)', marginBottom: 4 }}>
-                      {lang === 'km' ? (craftCms.eyebrowKm || craftCms.eyebrow || 'CRAFTED WITH PASSION') : (craftCms.eyebrow || 'CRAFTED WITH PASSION')}
-                    </div>
-                    <div style={{ fontSize: 18, fontWeight: 800, marginBottom: 6 }}>
-                      {lang === 'km' ? (craftCms.titleKm || craftCms.title || 'The Art of Fashion') : (craftCms.title || 'The Art of Fashion')}
-                    </div>
-                    <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.6 }}>
-                      {lang === 'km' ? (craftCms.descKm || craftCms.desc || '—') : (craftCms.desc || '—')}
+                    <h3 style={{ margin: 0, fontSize: 19, fontWeight: 800 }}>The Art of Fashion</h3>
+                    <p style={{ margin: '4px 0 0', color: 'var(--text-secondary)', fontSize: 12.5 }}>
+                      {lang === 'km' ? 'កែប្រែអត្ថបទ ចំណងជើង និងរូបភាពម៉ូហ្សាអ៊ីក ៣' : 'Edit text, titles and all 3 mosaic images'}
                     </p>
                   </div>
+                  <div style={{ fontSize: 11, fontWeight: 700, padding: '5px 12px', background: 'rgba(212,175,55,0.15)', color: 'var(--accent)', borderRadius: 20, border: '1px solid rgba(212,175,55,0.3)', whiteSpace: 'nowrap' }}>
+                    {lang === 'km' ? 'ផ្ទាំងមុខហាង' : 'Live on Storefront'}
+                  </div>
+                </div>
 
-                  <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: 4 }}>
-                    <button
-                      type="submit"
-                      disabled={savingCraft}
-                      className="btn btn-primary"
-                      style={{
-                        padding: '13px 32px',
-                        borderRadius: 999,
-                        fontSize: 14,
-                        fontWeight: 800,
-                        background: 'linear-gradient(135deg, #d4af37 0%, #b8860b 100%)',
-                        borderColor: '#d4af37',
-                        color: '#0b0f19',
-                        boxShadow: '0 4px 14px rgba(212,175,55,0.3)',
-                        cursor: savingCraft ? 'not-allowed' : 'pointer',
-                      }}
-                    >
-                      {savingCraft
-                        ? (lang === 'km' ? '⏳ កំពុងរក្សាទុក…' : '⏳ Saving…')
-                        : `✓ ${lang === 'km' ? 'រក្សាទុកផ្នែក Art of Fashion' : 'Save Art of Fashion'}`}
+                <form onSubmit={handleSaveCraft} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+
+                  {/* Text Content Card */}
+                  <div style={{ background: 'var(--card-bg)', border: '1px solid var(--border)', borderRadius: 18, overflow: 'hidden' }}>
+                    <div style={{ padding: '13px 20px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(255,255,255,0.025)' }}>
+                      <span style={{ fontSize: 15 }}>✍️</span>
+                      <span style={{ fontWeight: 800, fontSize: 13.5 }}>{lang === 'km' ? 'អត្ថបទ & ចំណងជើង' : 'Text Content'}</span>
+                    </div>
+                    <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                        <div className="form-group">
+                          <label className="form-label" style={{ fontSize: 11.5, fontWeight: 700, marginBottom: 5, display: 'flex', alignItems: 'center', gap: 5 }}>
+                            <span style={{ background: 'var(--accent)', color: '#000', fontSize: 9, fontWeight: 900, padding: '2px 7px', borderRadius: 4 }}>EN</span>
+                            {lang === 'km' ? 'ស្លាកតូច (Eyebrow)' : 'Eyebrow Label'}
+                          </label>
+                          <input className="form-control" style={{ borderRadius: 10, fontSize: 13 }} value={craftCms.eyebrow || ''} onChange={(e) => setCraftCms({ ...craftCms, eyebrow: e.target.value })} placeholder="CRAFTED WITH PASSION" />
+                        </div>
+                        <div className="form-group">
+                          <label className="form-label" style={{ fontSize: 11.5, fontWeight: 700, marginBottom: 5, display: 'flex', alignItems: 'center', gap: 5 }}>
+                            <span style={{ background: '#1a56db', color: '#fff', fontSize: 9, fontWeight: 900, padding: '2px 7px', borderRadius: 4 }}>KM</span>
+                            {lang === 'km' ? 'ស្លាកតូច (Eyebrow)' : 'Eyebrow Label'}
+                          </label>
+                          <input className="form-control" style={{ borderRadius: 10, fontSize: 13 }} value={craftCms.eyebrowKm || ''} onChange={(e) => setCraftCms({ ...craftCms, eyebrowKm: e.target.value })} placeholder="" />
+                        </div>
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                        <div className="form-group">
+                          <label className="form-label" style={{ fontSize: 11.5, fontWeight: 700, marginBottom: 5, display: 'flex', alignItems: 'center', gap: 5 }}>
+                            <span style={{ background: 'var(--accent)', color: '#000', fontSize: 9, fontWeight: 900, padding: '2px 7px', borderRadius: 4 }}>EN</span>
+                            {lang === 'km' ? 'ចំណងជើង' : 'Title'}
+                          </label>
+                          <input className="form-control" style={{ borderRadius: 10, fontSize: 13 }} value={craftCms.title || ''} onChange={(e) => setCraftCms({ ...craftCms, title: e.target.value })} placeholder="The Art of Fashion" />
+                        </div>
+                        <div className="form-group">
+                          <label className="form-label" style={{ fontSize: 11.5, fontWeight: 700, marginBottom: 5, display: 'flex', alignItems: 'center', gap: 5 }}>
+                            <span style={{ background: '#1a56db', color: '#fff', fontSize: 9, fontWeight: 900, padding: '2px 7px', borderRadius: 4 }}>KM</span>
+                            {lang === 'km' ? 'ចំណងជើង' : 'Title'}
+                          </label>
+                          <input className="form-control" style={{ borderRadius: 10, fontSize: 13 }} value={craftCms.titleKm || ''} onChange={(e) => setCraftCms({ ...craftCms, titleKm: e.target.value })} placeholder="" />
+                        </div>
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                        <div className="form-group">
+                          <label className="form-label" style={{ fontSize: 11.5, fontWeight: 700, marginBottom: 5, display: 'flex', alignItems: 'center', gap: 5 }}>
+                            <span style={{ background: 'var(--accent)', color: '#000', fontSize: 9, fontWeight: 900, padding: '2px 7px', borderRadius: 4 }}>EN</span>
+                            {lang === 'km' ? 'ការពិពណ៌នា' : 'Description'}
+                          </label>
+                          <textarea className="form-control" rows={4} style={{ borderRadius: 10, fontSize: 12.5, lineHeight: 1.6, resize: 'vertical' }} value={craftCms.desc || ''} onChange={(e) => setCraftCms({ ...craftCms, desc: e.target.value })} placeholder="Where tradition meets innovation..." />
+                        </div>
+                        <div className="form-group">
+                          <label className="form-label" style={{ fontSize: 11.5, fontWeight: 700, marginBottom: 5, display: 'flex', alignItems: 'center', gap: 5 }}>
+                            <span style={{ background: '#1a56db', color: '#fff', fontSize: 9, fontWeight: 900, padding: '2px 7px', borderRadius: 4 }}>KM</span>
+                            {lang === 'km' ? 'ការពិពណ៌នា' : 'Description'}
+                          </label>
+                          <textarea className="form-control" rows={4} style={{ borderRadius: 10, fontSize: 12.5, lineHeight: 1.6, resize: 'vertical' }} value={craftCms.descKm || ''} onChange={(e) => setCraftCms({ ...craftCms, descKm: e.target.value })} placeholder="" />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Mosaic Images Card */}
+                  <div style={{ background: 'var(--card-bg)', border: '1px solid var(--border)', borderRadius: 18, overflow: 'hidden' }}>
+                    <div style={{ padding: '13px 20px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'rgba(255,255,255,0.025)' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <span style={{ fontSize: 15 }}>🖼️</span>
+                        <div>
+                          <span style={{ fontWeight: 800, fontSize: 13.5 }}>{lang === 'km' ? 'រូបភាពម៉ូហ្សាអ៊ីក' : 'Mosaic Images'}</span>
+                          <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 1 }}>{lang === 'km' ? 'បញ្ចូល URL នៃរូបភាព Unsplash ឬអ្វីក៏ដោយ' : 'Paste any image URL or Unsplash link'}</div>
+                        </div>
+                      </div>
+                      <span style={{ fontSize: 10, fontWeight: 700, padding: '3px 10px', background: 'rgba(212,175,55,0.15)', color: 'var(--accent)', borderRadius: 20, border: '1px solid rgba(212,175,55,0.3)' }}>3 {lang === 'km' ? 'រូបភាព' : 'images'}</span>
+                    </div>
+                    <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+                      {[
+                        { key: 'img1', altKey: 'img1Alt', icon: '🏛️', label: lang === 'km' ? 'រូបភាពធំ — ឆ្វេង' : 'Main Image — Left', hint: lang === 'km' ? 'រូបភាពធំ' : 'Large left column' },
+                        { key: 'img2', altKey: 'img2Alt', icon: '📸', label: lang === 'km' ? 'រូបភាពតូច ១ — ស្ដាំ លើ' : 'Small Image 1 — Top Right', hint: lang === 'km' ? 'ស្ដាំ-លើ' : 'Top-right slot' },
+                        { key: 'img3', altKey: 'img3Alt', icon: '🎞️', label: lang === 'km' ? 'រូបភាពតូច ២ — ស្ដាំ ក្រោម' : 'Small Image 2 — Bottom Right', hint: lang === 'km' ? 'ស្ដាំ-ក្រោម' : 'Bottom-right slot' },
+                      ].map((imgField) => (
+                        <div key={imgField.key} style={{ display: 'grid', gridTemplateColumns: '110px 1fr', gap: 16, alignItems: 'start', padding: '16px', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border)', borderRadius: 14 }}>
+                          <div>
+                            <div style={{ width: 110, height: 85, borderRadius: 10, overflow: 'hidden', border: '2px solid var(--border)', background: 'rgba(0,0,0,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                              {craftCms[imgField.key] ? (
+                                <img src={craftCms[imgField.key]} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+                              ) : (
+                                <span style={{ fontSize: 28, opacity: 0.4 }}>{imgField.icon}</span>
+                              )}
+                            </div>
+                            <div style={{ marginTop: 5, textAlign: 'center', fontSize: 10, color: 'var(--text-muted)', fontWeight: 600 }}>{imgField.hint}</div>
+                          </div>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                            <div>
+                              <label style={{ fontSize: 12, fontWeight: 700, marginBottom: 5, display: 'block' }}>{imgField.icon} {imgField.label}</label>
+                              <input className="form-control" style={{ borderRadius: 10, fontSize: 12.5 }} value={craftCms[imgField.key] || ''} onChange={(e) => setCraftCms({ ...craftCms, [imgField.key]: e.target.value })} placeholder="https://images.unsplash.com/photo-..." />
+                            </div>
+                            <div>
+                              <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 4, display: 'block' }}>{lang === 'km' ? 'ការពិពណ៌នារូបភាព (Alt)' : 'Alt Text'}</label>
+                              <input className="form-control" style={{ borderRadius: 10, fontSize: 12 }} value={craftCms[imgField.altKey] || ''} onChange={(e) => setCraftCms({ ...craftCms, [imgField.altKey]: e.target.value })} placeholder={lang === 'km' ? 'ពណ៌នារូបភាព...' : 'Describe the image...'} />
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                      <div style={{ padding: '12px 16px', background: 'rgba(212,175,55,0.07)', border: '1px solid rgba(212,175,55,0.18)', borderRadius: 12 }}>
+                        <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent)', marginBottom: 3 }}>💡 {lang === 'km' ? 'គន្លឹះ — Unsplash' : 'Free images from Unsplash'}</div>
+                        <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+                          {lang === 'km' ? 'ទៅ unsplash.com → ជ្រើសរូបភាព → ចុចកណ្ដុរខាងស្ដាំ → Copy Image Address → បិទភ្ជាប់នៅទីនេះ' : 'Go to unsplash.com → pick a photo → right-click the photo → Copy Image Address → paste the URL here'}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Live Preview Card */}
+                  <div style={{ background: 'var(--card-bg)', border: '1px solid var(--border)', borderRadius: 18, overflow: 'hidden' }}>
+                    <div style={{ padding: '13px 20px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(255,255,255,0.025)' }}>
+                      <span style={{ fontSize: 15 }}>👁</span>
+                      <span style={{ fontWeight: 800, fontSize: 13.5 }}>{lang === 'km' ? 'មើលជាមុន' : 'Live Preview'}</span>
+                      <span style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--text-muted)' }}>{lang === 'km' ? 'ការផ្លាស់ប្ដូររបស់អ្នកបង្ហាញនៅទីនេះ' : 'Updates as you type'}</span>
+                    </div>
+                    <div style={{ padding: '22px 24px' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 220px', gap: 24, alignItems: 'start' }}>
+                        <div>
+                          <div style={{ fontSize: 10, fontWeight: 900, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--accent)', marginBottom: 10 }}>
+                            {lang === 'km' ? (craftCms.eyebrowKm || craftCms.eyebrow || 'CRAFTED WITH PASSION') : (craftCms.eyebrow || 'CRAFTED WITH PASSION')}
+                          </div>
+                          <div style={{ fontSize: 24, fontWeight: 800, lineHeight: 1.2, marginBottom: 12 }}>
+                            {lang === 'km' ? (craftCms.titleKm || craftCms.title || 'The Art of Fashion') : (craftCms.title || 'The Art of Fashion')}
+                          </div>
+                          <p style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.65, margin: 0 }}>
+                            {lang === 'km' ? (craftCms.descKm || craftCms.desc || '—') : (craftCms.desc || '—')}
+                          </p>
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gridTemplateRows: '90px 90px', gap: 6 }}>
+                          <div style={{ gridRow: '1 / 3', borderRadius: 10, overflow: 'hidden', background: 'rgba(0,0,0,0.15)' }}>
+                            {craftCms.img1 && <img src={craftCms.img1} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={(e) => { e.currentTarget.style.display = 'none'; }} />}
+                          </div>
+                          <div style={{ borderRadius: 8, overflow: 'hidden', background: 'rgba(0,0,0,0.15)' }}>
+                            {craftCms.img2 && <img src={craftCms.img2} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={(e) => { e.currentTarget.style.display = 'none'; }} />}
+                          </div>
+                          <div style={{ borderRadius: 8, overflow: 'hidden', background: 'rgba(0,0,0,0.15)' }}>
+                            {craftCms.img3 && <img src={craftCms.img3} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={(e) => { e.currentTarget.style.display = 'none'; }} />}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Save Button */}
+                  <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                    <button type="submit" disabled={savingCraft} className="btn btn-primary" style={{ padding: '14px 36px', borderRadius: 999, fontSize: 14, fontWeight: 800, background: 'linear-gradient(135deg, #d4af37 0%, #b8860b 100%)', borderColor: '#d4af37', color: '#0b0f19', boxShadow: '0 4px 18px rgba(212,175,55,0.35)', cursor: savingCraft ? 'not-allowed' : 'pointer' }}>
+                      {savingCraft ? (lang === 'km' ? '⏳ កំពុងរក្សាតុក…' : '⏳ Saving…') : (lang === 'km' ? '✓ រក្សាតុក Art of Fashion' : '✓ Save Art of Fashion Section')}
                     </button>
                   </div>
+
                 </form>
               </div>
             </div>

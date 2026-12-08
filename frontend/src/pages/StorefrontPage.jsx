@@ -1413,23 +1413,23 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
               <div className="craft-mosaic-frame">
                 <div className="craft-mosaic-left">
                   <img
-                    src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=800&q=85"
-                    alt="Flagship Boutique Showroom"
+                    src={craftCms.img1 || 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=800&q=85'}
+                    alt={craftCms.img1Alt || 'Flagship Boutique Showroom'}
                     loading="lazy"
                   />
                 </div>
                 <div className="craft-mosaic-right">
                   <div className="craft-mosaic-sub">
                     <img
-                      src="https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?w=600&q=85"
-                      alt="Curated Collection Rack"
+                      src={craftCms.img2 || 'https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?w=600&q=85'}
+                      alt={craftCms.img2Alt || 'Curated Collection Rack'}
                       loading="lazy"
                     />
                   </div>
                   <div className="craft-mosaic-sub">
                     <img
-                      src="https://images.unsplash.com/photo-1523381210434-271e8be1f52b?w=600&q=85"
-                      alt="Garments on Wooden Hangers"
+                      src={craftCms.img3 || 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?w=600&q=85'}
+                      alt={craftCms.img3Alt || 'Garments on Wooden Hangers'}
                       loading="lazy"
                     />
                   </div>
