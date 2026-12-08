@@ -67,7 +67,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
       { id: 'inventory', icon: '🏷️', label: t.sidebar.inventory },
       { id: 'users', icon: '👥', label: t.sidebar.users },
       { id: 'reports', icon: '📈', label: t.sidebar.reports },
-      { id: 'footer', icon: '🦶', label: lang === 'km' ? 'Footer' : 'Footer' },
+      { id: 'footer', icon: '🦶', label: lang === 'km' ? 'Footer & Fashion Editor' : 'Footer & Fashion Editor' },
       { id: 'settings', icon: '⚙️', label: t.sidebar.settings },
     ],
     [t, lang]
