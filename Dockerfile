@@ -23,7 +23,7 @@ RUN apk add --no-cache \
     libjpeg-turbo-dev \
     freetype-dev \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install pdo pdo_pgsql pdo_mysql pdo_sqlite zip gd bcmath intl opcache
+    && docker-php-ext-install pdo pdo_pgsql pdo_sqlite zip gd bcmath intl opcache
 
 # Install Composer
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
@@ -50,10 +50,23 @@ RUN mkdir -p /var/www/storage/framework/cache/data \
 
 EXPOSE 10000
 
-# Start script: clear config, run database migrations, seed default admin, and serve on Render PORT
+# Start script:
+#   - Uses DATABASE_URL (set by Render) for PostgreSQL 18 connection
+#   - Falls back to sqlite for local dev if DATABASE_URL is not set
+#   - SESSION_DRIVER=file and CACHE_STORE=file so no DB/Redis needed at boot
 CMD sh -c "\
     if [ -z \"\$APP_KEY\" ]; then export APP_KEY=\"base64:75WSEAs0S+DK1FMABurulhDtMo5tVV+qPV4z1ShSKJI=\"; fi && \
+    if [ -n \"\$DATABASE_URL\" ]; then \
+        export DB_CONNECTION=pgsql; \
+    else \
+        export DB_CONNECTION=sqlite; \
+        export DB_DATABASE=/var/www/database/database.sqlite; \
+        mkdir -p /var/www/database && touch /var/www/database/database.sqlite; \
+    fi && \
+    export SESSION_DRIVER=file && \
+    export CACHE_STORE=file && \
     php artisan config:clear && \
+    php artisan cache:clear && \
     (php artisan storage:link || true) && \
     (php artisan migrate --force || true) && \
     (php artisan db:seed --class=RolesAndPermissionsSeeder --force || true) && \

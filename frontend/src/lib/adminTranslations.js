@@ -8,6 +8,7 @@ export const ADMIN_T = {
     sidebar: {
       brandSub: 'REACT ADMIN PANEL',
       overview: 'Dashboard',
+      website: 'Website Control',
       products: 'Products & Grid Boxes',
       categories: 'Categories',
       orders: 'Orders',
@@ -451,6 +452,7 @@ export const ADMIN_T = {
     sidebar: {
       brandSub: 'ផ្ទាំងគ្រប់គ្រងទូទៅ',
       overview: 'ផ្ទាំងគ្រប់គ្រង',
+      website: 'គ្រប់គ្រងគេហទំព័រ',
       products: 'ផលិតផល & Grid Boxes',
       categories: 'ប្រភេទកាតាឡុក',
       orders: 'ការបញ្ជាទិញ',

@@ -21,6 +21,7 @@ export const KEYS = {
   ORDERS: 'cs_orders',
   INVENTORY_MOVEMENTS: 'cs_inventory_movements',
   CATEGORIES: 'cs_categories',
+  CMS: 'cs_site_cms',
 };
 
 /* ── Store Navigation Pages (Top-Level Departments) ── */
@@ -281,6 +282,7 @@ export function saveCategories(list) {
       localStorage.setItem(KEYS.CATEGORIES, JSON.stringify(list));
       window.dispatchEvent(new CustomEvent('fashionstore:categoriesUpdated', { detail: { categories: list } }));
     }
+    syncStorefrontToServer({ categories: list });
   } catch {
     // ignore
   }
@@ -315,7 +317,10 @@ export function saveLang(newLang) {
 const ADMIN_ROLES = ['super_admin', 'shop_admin', 'inventory_manager', 'order_manager', 'admin'];
 
 export const formatUSD = (n) => `$${Number(n || 0).toFixed(2)}`;
-export const formatKHR = (usd) => `${Math.round(Number(usd || 0) * 4100).toLocaleString('en-US')} ៛`;
+export const formatKHR = (usd) => {
+  const rate = Number(getSiteCms()?.exchangeRate || 4100);
+  return `${Math.round(Number(usd || 0) * rate).toLocaleString('en-US')} ៛`;
+};
 
 export function normalizeProductCat(item) {
   if (!item) return '';
@@ -511,14 +516,15 @@ export function saveProducts(list) {
   const catalog = typeof ProductCatalog !== 'undefined' ? ProductCatalog : window.ProductCatalog;
   if (catalog?.saveAll) {
     catalog.saveAll(list);
-    return;
+  } else {
+    try {
+      localStorage.setItem(KEYS.PRODUCTS, JSON.stringify(list));
+      window.dispatchEvent(new CustomEvent('catalogUpdated', { detail: { products: list } }));
+    } catch {
+      // ignore storage quota errors
+    }
   }
-  try {
-    localStorage.setItem(KEYS.PRODUCTS, JSON.stringify(list));
-    window.dispatchEvent(new CustomEvent('catalogUpdated', { detail: { products: list } }));
-  } catch {
-    // ignore storage quota errors
-  }
+  syncStorefrontToServer({ products: list });
 }
 
 /* ── Storefront Product Box Layout ───────────────────────── */
@@ -551,16 +557,19 @@ export function getStorefrontLayout() {
 
 export function saveStorefrontLayout(cfg) {
   const layoutHelper = typeof StorefrontLayout !== 'undefined' ? StorefrontLayout : window.StorefrontLayout;
-  if (layoutHelper?.save) {
-    return layoutHelper.save(cfg);
-  }
-  const merged = { ...DEFAULT_LAYOUT, ...(cfg || {}) };
-  try {
-    localStorage.setItem(KEYS.LAYOUT, JSON.stringify(merged));
-    window.dispatchEvent(new CustomEvent('storefrontLayoutUpdated', { detail: { layout: merged } }));
-  } catch {
-    // ignore
-  }
+  const merged = layoutHelper?.save
+    ? layoutHelper.save(cfg)
+    : (() => {
+        const next = { ...DEFAULT_LAYOUT, ...(cfg || {}) };
+        try {
+          localStorage.setItem(KEYS.LAYOUT, JSON.stringify(next));
+          window.dispatchEvent(new CustomEvent('storefrontLayoutUpdated', { detail: { layout: next } }));
+        } catch {
+          // ignore
+        }
+        return next;
+      })();
+  syncStorefrontToServer({ layout: merged });
   return merged;
 }
 
@@ -1073,5 +1082,228 @@ export const CATEGORY_HEROES_KM = {
 export function getCategoryHero(cat = 'all', lang = 'km') {
   const normalized = (cat || 'all').toLowerCase();
   const pool = lang === 'en' ? CATEGORY_HEROES : CATEGORY_HEROES_KM;
-  return pool[normalized] || pool.all;
+  const base = pool[normalized] || pool.all;
+  if (normalized === 'all') {
+    const cms = getSiteCms();
+    const h = cms?.hero || {};
+    if (lang === 'en') {
+      return {
+        ...base,
+        eyebrow: h.eyebrow || base.eyebrow,
+        titleLine1: h.titleLine1 || base.titleLine1,
+        titleEmphasis: h.titleEmphasis || base.titleEmphasis,
+        titleLine2: h.titleLine2 || base.titleLine2,
+        desc: h.desc || base.desc,
+        btnText: h.btnText || base.btnText,
+        img: h.image || base.img,
+        imgPosition: h.imagePosition || base.imgPosition,
+      };
+    }
+    return {
+      ...base,
+      eyebrow: h.eyebrowKm || base.eyebrow,
+      titleLine1: h.titleLine1Km || base.titleLine1,
+      titleEmphasis: h.titleEmphasisKm || base.titleEmphasis,
+      titleLine2: h.titleLine2Km || base.titleLine2,
+      desc: h.descKm || base.desc,
+      btnText: h.btnTextKm || base.btnText,
+      img: h.image || base.img,
+      imgPosition: h.imagePosition || base.imgPosition,
+    };
+  }
+  return base;
+}
+
+/* ── Full Dynamic Website CMS (Admin Controls Everything) ─────────────────── */
+export const DEFAULT_SITE_CMS = {
+  brandName: 'Fashion Store',
+  tagline: 'Editorial Style · Phnom Penh',
+  taglineKm: 'ម៉ូដទាន់សម័យ · រាជធានីភ្នំពេញ',
+  exchangeRate: 4100,
+  deliveryFee: 2.0,
+  freeDeliveryThreshold: 50,
+  showMarquee: true,
+  marqueeSpeed: 'normal', // 'slow' | 'normal' | 'fast'
+  marqueeItems: [
+    {
+      id: 'mq-1',
+      icon: '✨',
+      text: 'NEW SEASON COLLECTION 2026 · FASHION STORE CAMBODIA',
+      textKm: 'ម៉ូដថ្មីប្រចាំរដូវកាល ២០២៦ · FASHION STORE CAMBODIA',
+    },
+    {
+      id: 'mq-2',
+      icon: '🚚',
+      text: 'FREE EXPRESS DELIVERY IN PHNOM PENH ON ORDERS $50+',
+      textKm: 'ដឹកជញ្ជូនឥតគិតថ្លៃទូទាំងរាជធានីភ្នំពេញ សម្រាប់ការទិញចាប់ពី $50 ឡើងទៅ',
+    },
+    {
+      id: 'mq-3',
+      icon: '🇰🇭',
+      text: 'INSTANT BAKONG KHQR & CASH ON DELIVERY ACCEPTED',
+      textKm: 'ទូទាត់រហ័សតាម Bakong KHQR ឬទូទាត់សាច់ប្រាក់ពេលទទួលទំនិញ',
+    },
+    {
+      id: 'mq-4',
+      icon: '📍',
+      text: 'LIVE GOOGLE MAP DELIVERY PINPOINT ACROSS CAMBODIA',
+      textKm: 'កំណត់ទីតាំងដឹកជញ្ជូនផ្ទាល់លើផែនទី Google ទូទាំងប្រទេសកម្ពុជា',
+    },
+  ],
+  hero: {
+    eyebrow: 'New Collection 2026',
+    eyebrowKm: 'រដូវកាលថ្មី ២០២៦',
+    titleLine1: 'Dress with',
+    titleLine1Km: 'ស្លៀកពាក់ដោយ',
+    titleEmphasis: 'confidence',
+    titleEmphasisKm: 'ទំនុកចិត្តខ្ពស់',
+    titleLine2: 'every day.',
+    titleLine2Km: 'ជារៀងរាល់ថ្ងៃ។',
+    desc: "Discover Cambodia's finest curated fashion. From everyday essentials to statement pieces — all in one place.",
+    descKm: 'ស្វែងរកម៉ូដសម្លៀកបំពាក់ដ៏ប្រណីត និងទាន់សម័យបំផុតនៅកម្ពុជា។ ចាប់ពីសម្លៀកបំពាក់ប្រចាំថ្ងៃ រហូតដល់ឈុតកាលីបពិសេសៗ — ទាំងអស់នៅកន្លែងតែមួយ។',
+    btnText: 'Shop All Arrivals',
+    btnTextKm: 'ទិញទំនិញទាំងអស់',
+    image: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=1600&q=85',
+    imagePosition: 'center top',
+  },
+  sections: {
+    showHero: true,
+    showCategoryStrip: true,
+    showPopularSection: true,
+    showCraftSection: true,
+    showReviewsSection: true,
+    showContactSection: true,
+    showFooter: true,
+  },
+  pages: [
+    { key: 'all', label: 'All', labelKm: 'ទាំងអស់', icon: '✨', enabled: true },
+    { key: 'men', label: "Men's", labelKm: 'បុរស', icon: '👔', enabled: true },
+    { key: 'women', label: "Women's", labelKm: 'នារី', icon: '👗', enabled: true },
+    { key: 'kids', label: 'Kids', labelKm: 'កុមារ', icon: '🧸', enabled: true },
+    { key: 'shoes', label: 'Shoes', labelKm: 'ស្បែកជើង', icon: '👟', enabled: true },
+    { key: 'accessories', label: 'Accessories', labelKm: 'គ្រឿងតុបតែង', icon: '👜', enabled: true },
+    { key: 'sale', label: 'Sale 🔥', labelKm: 'បញ្ចុះតម្លៃ 🔥', icon: '🔥', enabled: true },
+  ],
+  craft: {
+    eyebrow: 'CRAFTED WITH PASSION',
+    eyebrowKm: 'ច្នៃប្រឌិតដោយក្ដីស្រឡាញ់',
+    title: 'The Art of Fashion',
+    titleKm: 'សិល្បៈនៃការច្នៃម៉ូដសម្លៀកបំពាក់',
+    desc: 'Where tradition meets innovation. Our master craftsmen blend centuries-old techniques with cutting-edge design to create pieces that transcend time and trends.',
+    descKm: 'ចំណុចប្រសព្វរវាងប្រពៃណី និងភាពច្នៃប្រឌិតសម័យទំនើប។ ជាងកាត់ដេរជំនាញរបស់យើងរួមបញ្ចូលគ្នានូវបច្ចេកទេសបុរាណ និងការរចនាបែបទំនើបដើម្បីបង្កើតស្នាដៃដ៏ល្អឥតខ្ចោះ។',
+  },
+  contact: {
+    address: '123 Preah Norodom Blvd, Phnom Penh 12302',
+    district: 'BKK1 Fashion District',
+    districtKm: 'តំបន់ម៉ូដ BKK1 ភ្នំពេញ',
+    phone1: '+855 02 123 4567',
+    phone2: '+855 02 123 4568',
+    hours: 'Mon-Fri, 9AM-6PM ICT',
+    hoursKm: 'ច័ន្ទ-សុក្រ ៩ព្រឹក-៦ល្ងាច',
+    emailGeneral: 'hello@fashionstore.kh',
+    emailSupport: 'support@fashionstore.kh',
+    emailPress: 'press@fashionstore.kh',
+  },
+  footer: {
+    desc: 'Curated wardrobe staples, seasonal capsules, footwear, and accessories crafted for everyday confidence with instant Bakong KHQR and Cash on Delivery checkout.',
+    descKm: 'បណ្តុំសម្លៀកបំពាក់ទាន់សម័យ ស្បែកជើង និងគ្រឿងតុបតែងប្រណីត សម្រាប់ភាពជឿជាក់ប្រចាំថ្ងៃ ជាមួយការទូទាត់តាម Bakong KHQR និង COD។',
+    copyright: '© 2026 Fashion Store. All rights reserved.',
+  },
+};
+
+export function getSiteCms() {
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(KEYS.CMS) : null;
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        return {
+          ...DEFAULT_SITE_CMS,
+          ...parsed,
+          hero: { ...DEFAULT_SITE_CMS.hero, ...(parsed.hero || {}) },
+          sections: { ...DEFAULT_SITE_CMS.sections, ...(parsed.sections || {}) },
+          craft: { ...DEFAULT_SITE_CMS.craft, ...(parsed.craft || {}) },
+          contact: { ...DEFAULT_SITE_CMS.contact, ...(parsed.contact || {}) },
+          footer: { ...DEFAULT_SITE_CMS.footer, ...(parsed.footer || {}) },
+          marqueeItems: Array.isArray(parsed.marqueeItems) ? parsed.marqueeItems : DEFAULT_SITE_CMS.marqueeItems,
+          pages: Array.isArray(parsed.pages) && parsed.pages.length ? parsed.pages : DEFAULT_SITE_CMS.pages,
+        };
+      }
+    }
+  } catch {
+    // fallback default
+  }
+  return DEFAULT_SITE_CMS;
+}
+
+export function saveSiteCms(nextCms, syncRemote = true) {
+  const merged = {
+    ...DEFAULT_SITE_CMS,
+    ...(nextCms || {}),
+    hero: { ...DEFAULT_SITE_CMS.hero, ...(nextCms?.hero || {}) },
+    sections: { ...DEFAULT_SITE_CMS.sections, ...(nextCms?.sections || {}) },
+    craft: { ...DEFAULT_SITE_CMS.craft, ...(nextCms?.craft || {}) },
+    contact: { ...DEFAULT_SITE_CMS.contact, ...(nextCms?.contact || {}) },
+    footer: { ...DEFAULT_SITE_CMS.footer, ...(nextCms?.footer || {}) },
+  };
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(KEYS.CMS, JSON.stringify(merged));
+      window.dispatchEvent(new CustomEvent('fashionstore:cmsUpdated', { detail: { cms: merged } }));
+    }
+    if (syncRemote) {
+      syncStorefrontToServer({ cms: merged });
+    }
+  } catch {
+    // ignore
+  }
+  return merged;
+}
+
+export function resetSiteCms() {
+  return saveSiteCms({ ...DEFAULT_SITE_CMS }, true);
+}
+
+/* ── Cross-Device Server Sync Helpers ─────────────────────────────────────── */
+export async function syncStorefrontToServer(payload) {
+  try {
+    const token = getToken();
+    const user = getUser();
+    if (!token || !isAdminUser(user) || token.startsWith('admin_token_') || token.startsWith('demo_token_')) {
+      return { ok: false, skipped: true };
+    }
+    return await api.request('PUT', '/admin/storefront/sync', payload, true);
+  } catch {
+    return { ok: false };
+  }
+}
+
+export async function fetchStorefrontBootstrap() {
+  try {
+    const res = await api.get('/storefront/bootstrap');
+    if (!res.ok || !res.data) return null;
+    const { products, categories, layout, cms } = res.data;
+    if (typeof localStorage !== 'undefined') {
+      if (Array.isArray(products) && products.length > 0) {
+        localStorage.setItem(KEYS.PRODUCTS, JSON.stringify(products));
+        window.dispatchEvent(new CustomEvent('catalogUpdated', { detail: { products } }));
+      }
+      if (Array.isArray(categories) && categories.length > 0) {
+        localStorage.setItem(KEYS.CATEGORIES, JSON.stringify(categories));
+        window.dispatchEvent(new CustomEvent('fashionstore:categoriesUpdated', { detail: { categories } }));
+      }
+      if (layout && typeof layout === 'object') {
+        const mergedLayout = { ...DEFAULT_LAYOUT, ...layout };
+        localStorage.setItem(KEYS.LAYOUT, JSON.stringify(mergedLayout));
+        window.dispatchEvent(new CustomEvent('storefrontLayoutUpdated', { detail: { layout: mergedLayout } }));
+      }
+      if (cms && typeof cms === 'object') {
+        const mergedCms = saveSiteCms(cms, false);
+        window.dispatchEvent(new CustomEvent('fashionstore:cmsUpdated', { detail: { cms: mergedCms } }));
+      }
+    }
+    return res.data;
+  } catch {
+    return null;
+  }
 }

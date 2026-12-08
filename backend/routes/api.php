@@ -14,6 +14,7 @@ use App\Models\CartItem;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
+use App\Models\SiteContent;
 use App\Models\User;
 use App\Models\Wishlist;
 use App\Models\WishlistItem;
@@ -41,6 +42,50 @@ Route::prefix('v1')->group(function (): void {
         'version' => 'v1',
         'time' => now()->toIso8601String(),
     ]));
+
+    // ── Dynamic Storefront Bootstrap (Admin-controlled live across all devices) ──
+    Route::get('storefront/bootstrap', function (): JsonResponse {
+        return response()->json([
+            'products' => SiteContent::getValue('catalog_products', null),
+            'categories' => SiteContent::getValue('catalog_categories', null),
+            'layout' => SiteContent::getValue('storefront_layout', null),
+            'cms' => SiteContent::getValue('store_cms', null),
+            'synced_at' => now()->toIso8601String(),
+        ]);
+    })->name('storefront.bootstrap');
+
+    // ── Place Order Sync (persists storefront orders across all devices) ──
+    Route::post('orders/place', function (Request $request): JsonResponse {
+        $payload = $request->validate([
+            'num' => 'required|string|max:120',
+            'date' => 'nullable|string',
+            'name' => 'nullable|string',
+            'phone' => 'nullable|string',
+            'address' => 'nullable|string',
+            'google_maps_url' => 'nullable|string',
+            'items' => 'nullable|array',
+            'subtotal' => 'nullable|numeric',
+            'shipping' => 'nullable|numeric',
+            'total' => 'nullable|numeric',
+            'khr_total' => 'nullable|numeric',
+            'payment' => 'nullable|string',
+            'status' => 'nullable|string',
+            'paymentStatus' => 'nullable|string',
+            'deliveryStage' => 'nullable|integer',
+            'user_id' => 'nullable',
+            'user_email' => 'nullable|string',
+        ]);
+
+        $orders = SiteContent::getValue('store_orders', []);
+        if (! is_array($orders)) {
+            $orders = [];
+        }
+        $orders = array_values(array_filter($orders, fn ($o) => ($o['num'] ?? null) !== $payload['num']));
+        array_unshift($orders, $payload);
+        SiteContent::setValue('store_orders', $orders);
+
+        return response()->json(['ok' => true, 'order' => $payload]);
+    })->name('orders.place');
 
     // ── Bakong KHQR Payment Gateway ──────────────────────────────
     Route::prefix('payment/bakong')->name('payment.bakong.')->group(function (): void {
@@ -81,6 +126,23 @@ Route::prefix('v1')->group(function (): void {
 
     // ── Customer Confirms Order Delivery (Controlled by User) ───
     Route::post('orders/{order}/confirm-delivery', function (string $order): JsonResponse {
+        $orders = SiteContent::getValue('store_orders', []);
+        if (is_array($orders)) {
+            $changed = false;
+            foreach ($orders as &$item) {
+                if (($item['num'] ?? null) === $order || (string) ($item['id'] ?? '') === $order) {
+                    $item['status'] = 'delivered';
+                    $item['paymentStatus'] = 'paid';
+                    $item['deliveryStage'] = 5;
+                    $changed = true;
+                }
+            }
+            unset($item);
+            if ($changed) {
+                SiteContent::setValue('store_orders', $orders);
+            }
+        }
+
         $found = Order::where('id', $order)->orWhere('order_number', $order)->first();
         if ($found) {
             $found->fulfillment_status = 'delivered';
@@ -190,20 +252,104 @@ Route::prefix('v1')->group(function (): void {
                     ]);
                 })->name('dashboard');
 
-                // Phase 3 — Products (stub)
-                Route::get('products', fn () => response()->json(['message' => 'Products — coming in Phase 3']))->name('products.index');
-                // Orders API
-                Route::get('orders', fn () => response()->json(['message' => 'Orders — coming in Phase 7']))->name('orders.index');
+                // Dynamic Storefront & Website CMS Sync (Admin Controls Everything)
+                Route::get('storefront/sync', function (): JsonResponse {
+                    return response()->json([
+                        'products' => SiteContent::getValue('catalog_products', null),
+                        'categories' => SiteContent::getValue('catalog_categories', null),
+                        'layout' => SiteContent::getValue('storefront_layout', null),
+                        'cms' => SiteContent::getValue('store_cms', null),
+                        'inventory_movements' => SiteContent::getValue('inventory_movements', null),
+                        'orders' => SiteContent::getValue('store_orders', []),
+                    ]);
+                })->name('storefront.sync.show');
+
+                Route::put('storefront/sync', function (Request $request): JsonResponse {
+                    $userId = $request->user()?->id;
+                    $updatedKeys = [];
+
+                    if ($request->has('products')) {
+                        SiteContent::setValue('catalog_products', $request->input('products'), $userId);
+                        $updatedKeys[] = 'products';
+                    }
+                    if ($request->has('categories')) {
+                        SiteContent::setValue('catalog_categories', $request->input('categories'), $userId);
+                        $updatedKeys[] = 'categories';
+                    }
+                    if ($request->has('layout')) {
+                        SiteContent::setValue('storefront_layout', $request->input('layout'), $userId);
+                        $updatedKeys[] = 'layout';
+                    }
+                    if ($request->has('cms')) {
+                        SiteContent::setValue('store_cms', $request->input('cms'), $userId);
+                        $updatedKeys[] = 'cms';
+                    }
+                    if ($request->has('inventory_movements')) {
+                        SiteContent::setValue('inventory_movements', $request->input('inventory_movements'), $userId);
+                        $updatedKeys[] = 'inventory_movements';
+                    }
+                    if ($request->has('orders')) {
+                        SiteContent::setValue('store_orders', $request->input('orders'), $userId);
+                        $updatedKeys[] = 'orders';
+                    }
+
+                    return response()->json([
+                        'ok' => true,
+                        'updated' => $updatedKeys,
+                        'synced_at' => now()->toIso8601String(),
+                    ]);
+                })->name('storefront.sync.update');
+
+                // Phase 3 — Products
+                Route::get('products', fn () => response()->json([
+                    'data' => SiteContent::getValue('catalog_products', []),
+                ]))->name('products.index');
+
+                // Orders API (Synced across all devices)
+                Route::get('orders', fn () => response()->json([
+                    'data' => SiteContent::getValue('store_orders', []),
+                ]))->name('orders.index');
+
                 Route::patch('orders/{order}/status', function (Request $request, string $order): JsonResponse {
+                    $validated = $request->validate([
+                        'status' => 'nullable|string',
+                        'delivery_stage' => 'nullable|integer',
+                        'payment_status' => 'nullable|string',
+                        'shipping_provider' => 'nullable|string',
+                        'tracking_number' => 'nullable|string',
+                    ]);
+
+                    $orders = SiteContent::getValue('store_orders', []);
+                    if (is_array($orders)) {
+                        $changed = false;
+                        foreach ($orders as &$item) {
+                            if (($item['num'] ?? null) === $order || (string) ($item['id'] ?? '') === $order) {
+                                if (isset($validated['status'])) {
+                                    $item['status'] = $validated['status'];
+                                }
+                                if (isset($validated['delivery_stage'])) {
+                                    $item['deliveryStage'] = $validated['delivery_stage'];
+                                }
+                                if (isset($validated['payment_status'])) {
+                                    $item['paymentStatus'] = $validated['payment_status'];
+                                }
+                                if (isset($validated['shipping_provider'])) {
+                                    $item['courier'] = $validated['shipping_provider'];
+                                }
+                                if (isset($validated['tracking_number'])) {
+                                    $item['trackingNumber'] = $validated['tracking_number'];
+                                }
+                                $changed = true;
+                            }
+                        }
+                        unset($item);
+                        if ($changed) {
+                            SiteContent::setValue('store_orders', $orders, $request->user()?->id);
+                        }
+                    }
+
                     $found = Order::where('id', $order)->orWhere('order_number', $order)->first();
                     if ($found) {
-                        $validated = $request->validate([
-                            'status' => 'nullable|string',
-                            'delivery_stage' => 'nullable|integer',
-                            'payment_status' => 'nullable|string',
-                            'shipping_provider' => 'nullable|string',
-                            'tracking_number' => 'nullable|string',
-                        ]);
                         if (isset($validated['status'])) {
                             $found->fulfillment_status = $validated['status'];
                             if ($validated['status'] === 'delivered') {
@@ -231,9 +377,16 @@ Route::prefix('v1')->group(function (): void {
                         return response()->json(['message' => 'Order status updated successfully.', 'order' => $found]);
                     }
 
-                    return response()->json(['message' => 'Order status noted.']);
+                    return response()->json(['message' => 'Order status updated.']);
                 })->name('orders.update-status');
-                Route::delete('orders/{order}', function (string $order): JsonResponse {
+
+                Route::delete('orders/{order}', function (Request $request, string $order): JsonResponse {
+                    $orders = SiteContent::getValue('store_orders', []);
+                    if (is_array($orders)) {
+                        $filtered = array_values(array_filter($orders, fn ($item) => ($item['num'] ?? null) !== $order && (string) ($item['id'] ?? '') !== $order));
+                        SiteContent::setValue('store_orders', $filtered, $request->user()?->id);
+                    }
+
                     $found = Order::where('id', $order)->orWhere('order_number', $order)->first();
                     if ($found) {
                         $found->delete();
@@ -241,7 +394,9 @@ Route::prefix('v1')->group(function (): void {
 
                     return response()->json(['message' => 'Order deleted successfully.']);
                 })->name('orders.destroy');
-                Route::delete('orders-all', function (): JsonResponse {
+
+                Route::delete('orders-all', function (Request $request): JsonResponse {
+                    SiteContent::setValue('store_orders', [], $request->user()?->id);
                     if (Schema::hasTable('order_items')) {
                         OrderItem::query()->delete();
                     }

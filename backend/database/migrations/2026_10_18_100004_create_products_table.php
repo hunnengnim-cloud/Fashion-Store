@@ -39,7 +39,7 @@ return new class extends Migration
             $table->index('base_price');
             $table->index('sale_price');
             $table->index('total_sold');
-            if (DB::getDriverName() !== 'sqlite') {
+            if (DB::getDriverName() !== 'sqlite' && DB::getDriverName() !== 'pgsql') {
                 $table->fullText(['name_en', 'name_km', 'description_en', 'description_km']);
             }
         });
