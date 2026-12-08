@@ -1,138 +1,85 @@
 <?php
 
-use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| Backend Web Routes
+| Web Routes — SPA Catch-All
 |--------------------------------------------------------------------------
-| Laravel operates purely as the REST API backend; the React UI lives in
-| the sibling frontend/ application.
+| This app is a React SPA served by Laravel. Every non-API, non-asset
+| request must return index.html so React Router can handle the URL.
+| The {any?} wildcard below catches ALL paths including /admin, /login, etc.
 */
 
-Route::get('/', function () {
-    $spaIndex = file_exists(public_path('index.html'))
-        ? public_path('index.html')
-        : (file_exists(public_path('app/index.html')) ? public_path('app/index.html') : null);
+// ── Static asset helpers (images, uploads, avatars) ──────────────
 
-    if ($spaIndex) {
-        return response()->file($spaIndex);
-    }
-
-    return response()->json([
-        'service' => 'Fashion Store API',
-        'status' => 'ok',
-        'api_base' => '/api/v1',
-        'frontend_url' => env('FRONTEND_URL', 'http://localhost:5173'),
-    ]);
-});
-
-// ── Explicit SPA routes so React Router handles them ──────────────
-// Without these, Laravel returns 404 when the page is refreshed directly.
-foreach (['/admin', '/admin/login', '/login', '/register', '/men', '/women', '/kids', '/shoes', '/accessories', '/sale'] as $spaRoute) {
-    Route::get($spaRoute, function () {
-        $spaIndex = public_path('index.html');
-        return file_exists($spaIndex) ? response()->file($spaIndex) : abort(404);
-    });
-}
-
-Route::get('/api/health', fn (): JsonResponse => response()->json([
-    'service' => 'Fashion Store API',
-    'status' => 'ok',
-    'api_base' => '/api/v1',
-    'frontend_url' => env('FRONTEND_URL', 'http://localhost:5173'),
-]));
-
-/*
-|--------------------------------------------------------------------------
-| Static Media & Uploads Serving
-|--------------------------------------------------------------------------
-| Ensure uploaded images from /uploads/*, /storage/*, and /avatars/* are
-| served directly with correct image Content-Type headers rather than
-| falling through to the SPA index.html fallback.
-*/
 Route::get('/uploads/{filename}', function (string $filename) {
-    $cleanFilename = basename($filename);
-    $candidates = [
-        public_path('uploads/'.$cleanFilename),
-        storage_path('app/public/uploads/'.$cleanFilename),
-        storage_path('app/uploads/'.$cleanFilename),
-        public_path('storage/uploads/'.$cleanFilename),
-    ];
-
-    foreach ($candidates as $filePath) {
-        if (file_exists($filePath) && is_file($filePath)) {
-            $mime = @mime_content_type($filePath) ?: 'image/jpeg';
-
-            return response()->file($filePath, [
-                'Content-Type' => $mime,
+    $file = basename($filename);
+    foreach ([
+        public_path('uploads/'.$file),
+        storage_path('app/public/uploads/'.$file),
+        storage_path('app/uploads/'.$file),
+    ] as $path) {
+        if (file_exists($path) && is_file($path)) {
+            return response()->file($path, [
+                'Content-Type'  => @mime_content_type($path) ?: 'image/jpeg',
                 'Cache-Control' => 'public, max-age=31536000',
             ]);
         }
     }
-
-    return response()->json(['message' => 'Image not found.'], 404);
-})->where('filename', '[A-Za-z0-9_.\-]+');
-
-Route::get('/storage/{path}', function (string $path) {
-    $cleanPath = ltrim(str_replace(['../', '..\\'], '', $path), '/');
-    $candidates = [
-        storage_path('app/public/'.$cleanPath),
-        public_path('storage/'.$cleanPath),
-        public_path($cleanPath),
-        storage_path('app/'.$cleanPath),
-    ];
-
-    foreach ($candidates as $filePath) {
-        if (file_exists($filePath) && is_file($filePath)) {
-            $mime = @mime_content_type($filePath) ?: 'image/jpeg';
-
-            return response()->file($filePath, [
-                'Content-Type' => $mime,
-                'Cache-Control' => 'public, max-age=31536000',
-            ]);
-        }
-    }
-
-    return response()->json(['message' => 'File not found.'], 404);
-})->where('path', '.*');
+    return response()->json(['message' => 'Not found'], 404);
+})->where('filename', '[A-Za-z0-9_.\\-]+');
 
 Route::get('/avatars/{filename}', function (string $filename) {
-    $cleanFilename = basename($filename);
-    $candidates = [
-        public_path('avatars/'.$cleanFilename),
-        storage_path('app/public/avatars/'.$cleanFilename),
-        storage_path('app/avatars/'.$cleanFilename),
-    ];
-
-    foreach ($candidates as $filePath) {
-        if (file_exists($filePath) && is_file($filePath)) {
-            $mime = @mime_content_type($filePath) ?: 'image/jpeg';
-
-            return response()->file($filePath, [
-                'Content-Type' => $mime,
+    $file = basename($filename);
+    foreach ([
+        public_path('avatars/'.$file),
+        storage_path('app/public/avatars/'.$file),
+    ] as $path) {
+        if (file_exists($path) && is_file($path)) {
+            return response()->file($path, [
+                'Content-Type'  => @mime_content_type($path) ?: 'image/jpeg',
                 'Cache-Control' => 'public, max-age=31536000',
             ]);
         }
     }
+    return response()->json(['message' => 'Not found'], 404);
+})->where('filename', '[A-Za-z0-9_.\\-]+');
 
-    return response()->json(['message' => 'Avatar not found.'], 404);
-})->where('filename', '[A-Za-z0-9_.\-]+');
+Route::get('/storage/{path}', function (string $path) {
+    $clean = ltrim(str_replace(['../', '..\\'], '', $path), '/');
+    foreach ([
+        storage_path('app/public/'.$clean),
+        public_path('storage/'.$clean),
+        public_path($clean),
+    ] as $p) {
+        if (file_exists($p) && is_file($p)) {
+            return response()->file($p, [
+                'Content-Type'  => @mime_content_type($p) ?: 'application/octet-stream',
+                'Cache-Control' => 'public, max-age=31536000',
+            ]);
+        }
+    }
+    return response()->json(['message' => 'Not found'], 404);
+})->where('path', '.*');
 
-Route::fallback(function () {
-    $spaIndex = file_exists(public_path('index.html'))
-        ? public_path('index.html')
-        : (file_exists(public_path('app/index.html')) ? public_path('app/index.html') : null);
+// ── SPA wildcard — serves index.html for EVERY other URL ─────────
+// This covers /, /admin, /admin/login, /login, /register,
+// /men, /women, /kids, /shoes, /accessories, /sale, and anything else.
 
-    if ($spaIndex) {
-        return response()->file($spaIndex);
+Route::get('/{any?}', function () {
+    $index = public_path('index.html');
+
+    if (! file_exists($index)) {
+        return response()->json([
+            'error'   => 'index.html not found in public/',
+            'public'  => public_path(),
+            'files'   => array_slice(scandir(public_path()) ?: [], 0, 20),
+        ], 500);
     }
 
-    return response()->json([
-        'service' => 'Fashion Store API',
-        'status' => 'ok',
-        'api_base' => '/api/v1',
-        'frontend_url' => env('FRONTEND_URL', 'http://localhost:5173'),
+    return response(file_get_contents($index), 200, [
+        'Content-Type'  => 'text/html; charset=UTF-8',
+        'Cache-Control' => 'no-store, no-cache, must-revalidate',
     ]);
-});
+})->where('any', '.*');
