@@ -187,6 +187,9 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
   const [craftCms, setCraftCms] = useState(() => getSiteCms()?.craft || {});
   const [savingCraft, setSavingCraft] = useState(false);
 
+  const [heroCms, setHeroCms] = useState(() => getSiteCms()?.hero || {});
+  const [savingHero, setSavingHero] = useState(false);
+
   // ── Inventory Management States (Stock In, Stock Out, Transfer, Return) ──
   const [invSubTab, setInvSubTab] = useState('catalog'); // 'catalog' | 'movements'
   const [invMovements, setInvMovements] = useState(() => getInventoryMovements());
@@ -1840,6 +1843,22 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
     } catch {
       setSavingFooter(false);
       notify(lang === 'km' ? 'មិនអាចរក្សាទុក Footer បានទេ។' : 'Could not save footer settings.', 'error');
+    }
+  };
+
+  const handleSaveHero = (e) => {
+    e.preventDefault();
+    setSavingHero(true);
+    try {
+      const currentCms = getSiteCms();
+      saveSiteCms({ ...currentCms, hero: heroCms });
+      setTimeout(() => {
+        setSavingHero(false);
+        notify(lang === 'km' ? 'បានរក្សាតុក Hero Banner ដោយជោគជ័យ!' : 'Hero Banner saved!', 'success');
+      }, 300);
+    } catch {
+      setSavingHero(false);
+      notify(lang === 'km' ? 'មិនអាចរក្សាតុក Hero បានតែ។' : 'Could not save Hero.', 'error');
     }
   };
 
@@ -4499,7 +4518,150 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
 
           {/* ── FOOTER EDITOR TAB ── */}
           {activeTab === 'footer' && (
-            <div style={{ maxWidth: 720 }}>
+            <div style={{ maxWidth: 760 }}>
+
+              {/* ═══ HERO BANNER EDITOR ═══ */}
+              <div style={{ marginBottom: 36 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 22, padding: '20px 24px', background: 'linear-gradient(135deg, rgba(99,102,241,0.12) 0%, rgba(99,102,241,0.03) 100%)', border: '1px solid rgba(99,102,241,0.25)', borderRadius: 18 }}>
+                  <div style={{ fontSize: 34 }}>&#127776;</div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: 10, fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.18em', color: '#818cf8', marginBottom: 4 }}>Hero Banner Editor</div>
+                    <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>Main Hero Banner</h3>
+                    <p style={{ margin: '3px 0 0', color: 'var(--text-secondary)', fontSize: 12.5 }}>
+                      {lang === 'km' ? 'ផ្លាស់ប្ត្ររូបភាព អត្តបត នឹងប័តុននៃ Banner' : 'Change the hero image, all text lines and button'}
+                    </p>
+                  </div>
+                  <div style={{ fontSize: 11, fontWeight: 700, padding: '5px 12px', background: 'rgba(99,102,241,0.15)', color: '#818cf8', borderRadius: 20, border: '1px solid rgba(99,102,241,0.3)', whiteSpace: 'nowrap' }}>Live Storefront</div>
+                </div>
+
+                <form onSubmit={handleSaveHero} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+
+                  {/* Image Card */}
+                  <div style={{ background: 'var(--card-bg)', border: '1px solid var(--border)', borderRadius: 18, overflow: 'hidden' }}>
+                    <div style={{ padding: '12px 20px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(255,255,255,0.025)' }}>
+                      <span style={{ fontSize: 14 }}>&#128247;</span>
+                      <span style={{ fontWeight: 800, fontSize: 13.5 }}>{lang === 'km' ? 'រូបភាព Hero' : 'Hero Image'}</span>
+                    </div>
+                    <div style={{ padding: '20px' }}>
+                      <div style={{ width: '100%', height: 150, borderRadius: 12, overflow: 'hidden', border: '2px solid var(--border)', background: 'rgba(0,0,0,0.2)', marginBottom: 14, position: 'relative' }}>
+                        {heroCms.image ? (
+                          <img src={heroCms.image} alt="Hero" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: heroCms.imagePosition || 'center top' }} onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+                        ) : (
+                          <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 36, opacity: 0.3 }}>&#127776;</div>
+                        )}
+                        <div style={{ position: 'absolute', top: 8, left: 8, background: 'rgba(0,0,0,0.65)', color: '#fff', fontSize: 10, fontWeight: 700, padding: '3px 10px', borderRadius: 20 }}>Preview</div>
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 160px', gap: 12 }}>
+                        <div className="form-group">
+                          <label className="form-label" style={{ fontSize: 12, fontWeight: 700, marginBottom: 5, display: 'block' }}>
+                            {lang === 'km' ? 'URL នៃរូបភាព' : 'Image URL'}
+                          </label>
+                          <input className="form-control" style={{ borderRadius: 10, fontSize: 12.5 }} value={heroCms.image || ''} onChange={(e) => setHeroCms({ ...heroCms, image: e.target.value })} placeholder="https://images.unsplash.com/photo-..." />
+                        </div>
+                        <div className="form-group">
+                          <label className="form-label" style={{ fontSize: 12, fontWeight: 700, marginBottom: 5, display: 'block' }}>
+                            {lang === 'km' ? 'តីតាំង' : 'Position'}
+                          </label>
+                          <select className="form-control" style={{ borderRadius: 10, fontSize: 12.5, height: 42 }} value={heroCms.imagePosition || 'center top'} onChange={(e) => setHeroCms({ ...heroCms, imagePosition: e.target.value })}>
+                            <option value="center top">Center Top</option>
+                            <option value="center center">Center</option>
+                            <option value="center bottom">Center Bottom</option>
+                            <option value="left center">Left</option>
+                            <option value="right center">Right</option>
+                            <option value="right top">Right Top</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Text Card */}
+                  <div style={{ background: 'var(--card-bg)', border: '1px solid var(--border)', borderRadius: 18, overflow: 'hidden' }}>
+                    <div style={{ padding: '12px 20px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(255,255,255,0.025)' }}>
+                      <span>&#9997;&#65039;</span>
+                      <span style={{ fontWeight: 800, fontSize: 13.5 }}>{lang === 'km' ? 'អត្តបត & ចំណងជើរ' : 'Text & Titles'}</span>
+                    </div>
+                    <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+                      {[
+                        { enKey: 'eyebrow', kmKey: 'eyebrowKm', label: lang === 'km' ? 'ស្លាកតូចលើ (Eyebrow)' : 'Eyebrow', placeholder: 'New Collection 2026', type: 'input' },
+                        { enKey: 'titleLine1', kmKey: 'titleLine1Km', label: lang === 'km' ? 'ចំណងជើរ បន្តាត 1' : 'Title Line 1', placeholder: 'Dress with', type: 'input' },
+                        { enKey: 'titleEmphasis', kmKey: 'titleEmphasisKm', label: lang === 'km' ? 'ពាក្យពណ៌មាស (Italic)' : 'Emphasis (gold italic)', placeholder: 'confidence', type: 'input', italic: true },
+                        { enKey: 'titleLine2', kmKey: 'titleLine2Km', label: lang === 'km' ? 'ចំណងជើរ បន្តាត 2' : 'Title Line 2', placeholder: 'every day.', type: 'input' },
+                        { enKey: 'desc', kmKey: 'descKm', label: lang === 'km' ? 'ការពិពណ៌នា' : 'Description', placeholder: "Discover Cambodia's finest fashion...", type: 'textarea' },
+                        { enKey: 'btnText', kmKey: 'btnTextKm', label: lang === 'km' ? 'ប័តុន' : 'Button Text', placeholder: 'Shop All Arrivals', type: 'input' },
+                      ].map((field) => (
+                        <div key={field.enKey} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                          <div className="form-group">
+                            <label className="form-label" style={{ fontSize: 11.5, fontWeight: 700, marginBottom: 5, display: 'flex', alignItems: 'center', gap: 5 }}>
+                              <span style={{ background: 'var(--accent)', color: '#000', fontSize: 9, fontWeight: 900, padding: '2px 7px', borderRadius: 4 }}>EN</span>{field.label}
+                            </label>
+                            {field.type === 'textarea' ? (
+                              <textarea className="form-control" rows={3} style={{ borderRadius: 10, fontSize: 12.5, lineHeight: 1.6, resize: 'vertical' }} value={heroCms[field.enKey] || ''} onChange={(e) => setHeroCms({ ...heroCms, [field.enKey]: e.target.value })} placeholder={field.placeholder} />
+                            ) : (
+                              <input className="form-control" style={{ borderRadius: 10, fontSize: 13, ...(field.italic ? { fontStyle: 'italic', color: 'var(--accent)' } : {}) }} value={heroCms[field.enKey] || ''} onChange={(e) => setHeroCms({ ...heroCms, [field.enKey]: e.target.value })} placeholder={field.placeholder} />
+                            )}
+                          </div>
+                          <div className="form-group">
+                            <label className="form-label" style={{ fontSize: 11.5, fontWeight: 700, marginBottom: 5, display: 'flex', alignItems: 'center', gap: 5 }}>
+                              <span style={{ background: '#1a56db', color: '#fff', fontSize: 9, fontWeight: 900, padding: '2px 7px', borderRadius: 4 }}>KM</span>{field.label}
+                            </label>
+                            {field.type === 'textarea' ? (
+                              <textarea className="form-control" rows={3} style={{ borderRadius: 10, fontSize: 12.5, lineHeight: 1.6, resize: 'vertical' }} value={heroCms[field.kmKey] || ''} onChange={(e) => setHeroCms({ ...heroCms, [field.kmKey]: e.target.value })} placeholder="" />
+                            ) : (
+                              <input className="form-control" style={{ borderRadius: 10, fontSize: 13 }} value={heroCms[field.kmKey] || ''} onChange={(e) => setHeroCms({ ...heroCms, [field.kmKey]: e.target.value })} placeholder="" />
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Live Preview */}
+                  <div style={{ background: 'var(--card-bg)', border: '1px solid var(--border)', borderRadius: 18, overflow: 'hidden' }}>
+                    <div style={{ padding: '12px 20px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(255,255,255,0.025)' }}>
+                      <span>&#128065;</span>
+                      <span style={{ fontWeight: 800, fontSize: 13.5 }}>{lang === 'km' ? 'មើលជាមុន' : 'Live Preview'}</span>
+                      <span style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--text-muted)' }}>Updates as you type</span>
+                    </div>
+                    <div style={{ position: 'relative', minHeight: 150, background: '#0b0f19', overflow: 'hidden' }}>
+                      {heroCms.image && (
+                        <div style={{ position: 'absolute', right: 0, top: 0, width: '48%', height: '100%' }}>
+                          <img src={heroCms.image} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: heroCms.imagePosition || 'center top' }} onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+                        </div>
+                      )}
+                      <div style={{ position: 'relative', zIndex: 1, padding: '20px 24px', maxWidth: '52%', background: 'linear-gradient(to right, rgba(11,15,25,1) 60%, transparent)' }}>
+                        <div style={{ fontSize: 9, fontWeight: 800, letterSpacing: '0.15em', textTransform: 'uppercase', color: 'var(--accent)', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 5 }}>
+                          <span style={{ display: 'inline-block', width: 14, height: 1, background: 'var(--accent)' }} />
+                          {lang === 'km' ? (heroCms.eyebrowKm || heroCms.eyebrow || 'New Collection 2026') : (heroCms.eyebrow || 'New Collection 2026')}
+                        </div>
+                        <div style={{ fontSize: 20, fontWeight: 800, lineHeight: 1.2, color: '#fff', marginBottom: 10 }}>
+                          {lang === 'km' ? (heroCms.titleLine1Km || heroCms.titleLine1 || 'Dress with') : (heroCms.titleLine1 || 'Dress with')}<br />
+                          <em style={{ color: 'var(--accent)' }}>{lang === 'km' ? (heroCms.titleEmphasisKm || heroCms.titleEmphasis || 'confidence') : (heroCms.titleEmphasis || 'confidence')}</em><br />
+                          {lang === 'km' ? (heroCms.titleLine2Km || heroCms.titleLine2 || 'every day.') : (heroCms.titleLine2 || 'every day.')}
+                        </div>
+                        <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.7)', lineHeight: 1.5, margin: '0 0 12px' }}>
+                          {lang === 'km' ? (heroCms.descKm || heroCms.desc || '') : (heroCms.desc || '')}
+                        </p>
+                        <div style={{ display: 'inline-block', background: '#fff', color: '#000', fontSize: 10, fontWeight: 800, padding: '7px 14px', borderRadius: 6 }}>
+                          {lang === 'km' ? (heroCms.btnTextKm || heroCms.btnText || 'Shop') : (heroCms.btnText || 'Shop All Arrivals')} &rarr;
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Save Button */}
+                  <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                    <button type="submit" disabled={savingHero} className="btn btn-primary" style={{ padding: '14px 36px', borderRadius: 999, fontSize: 14, fontWeight: 800, background: 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)', borderColor: '#6366f1', color: '#fff', boxShadow: '0 4px 18px rgba(99,102,241,0.4)', cursor: savingHero ? 'not-allowed' : 'pointer' }}>
+                      {savingHero ? '⏳ Saving…' : (lang === 'km' ? '✓ រក្សាតុក Hero Banner' : '✓ Save Hero Banner')}
+                    </button>
+                  </div>
+
+                </form>
+              </div>
+
+              {/* Divider */}
+              <div style={{ height: 1, background: 'var(--border)', marginBottom: 36 }} />
+
               <div style={{ marginBottom: 24 }}>
                 <div style={{ fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.12em', color: 'var(--accent)', marginBottom: 6 }}>
                   {lang === 'km' ? 'ការកែប្រែ Footer' : 'Footer Editor'}
