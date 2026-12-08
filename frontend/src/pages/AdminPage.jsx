@@ -184,6 +184,9 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
   const [footerCms, setFooterCms] = useState(() => getSiteCms()?.footer || {});
   const [savingFooter, setSavingFooter] = useState(false);
 
+  const [craftCms, setCraftCms] = useState(() => getSiteCms()?.craft || {});
+  const [savingCraft, setSavingCraft] = useState(false);
+
   // ── Inventory Management States (Stock In, Stock Out, Transfer, Return) ──
   const [invSubTab, setInvSubTab] = useState('catalog'); // 'catalog' | 'movements'
   const [invMovements, setInvMovements] = useState(() => getInventoryMovements());
@@ -1837,6 +1840,22 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
     } catch {
       setSavingFooter(false);
       notify(lang === 'km' ? 'មិនអាចរក្សាទុក Footer បានទេ។' : 'Could not save footer settings.', 'error');
+    }
+  };
+
+  const handleSaveCraft = (e) => {
+    e.preventDefault();
+    setSavingCraft(true);
+    try {
+      const currentCms = getSiteCms();
+      saveSiteCms({ ...currentCms, craft: craftCms });
+      setTimeout(() => {
+        setSavingCraft(false);
+        notify(lang === 'km' ? 'បានរក្សាទុកផ្នែក "The Art of Fashion" ដោយជោគជ័យ! 🎉' : '"The Art of Fashion" section saved! 🎉', 'success');
+      }, 300);
+    } catch {
+      setSavingCraft(false);
+      notify(lang === 'km' ? 'មិនអាចរក្សាទុកបានទេ។' : 'Could not save.', 'error');
     }
   };
 
@@ -4605,6 +4624,143 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                   </button>
                 </div>
               </form>
+
+              {/* ── Art of Fashion Section Editor ── */}
+              <div style={{ marginTop: 32 }}>
+                <div style={{ fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.12em', color: 'var(--accent)', marginBottom: 6 }}>
+                  {lang === 'km' ? 'ការកែប្រែ "The Art of Fashion"' : '"The Art of Fashion" Editor'}
+                </div>
+                <h2 style={{ margin: '0 0 6px', fontSize: 20, fontWeight: 800 }}>
+                  {lang === 'km' ? 'ផ្នែក "The Art of Fashion"' : 'The Art of Fashion Section'}
+                </h2>
+                <p style={{ color: 'var(--text-secondary)', fontSize: 13, marginBottom: 20 }}>
+                  {lang === 'km' ? 'ផ្លាស់ប្ដូរចំណងជើង និងការពិពណ៌នាដែលបង្ហាញក្នុងផ្នែក "The Art of Fashion" នៅលើមុខហាង។' : 'Edit the title and description shown in the "The Art of Fashion" section on the storefront.'}
+                </p>
+
+                <form
+                  onSubmit={handleSaveCraft}
+                  style={{
+                    background: 'var(--card-bg)',
+                    border: '1px solid var(--border)',
+                    borderRadius: 18,
+                    padding: '24px 26px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 18,
+                  }}
+                >
+                  {/* Eyebrow English */}
+                  <div className="form-group">
+                    <label className="form-label" style={{ fontSize: 13, fontWeight: 700, marginBottom: 6, display: 'block' }}>
+                      ✨ {lang === 'km' ? 'ស្លាកតូច (Eyebrow) — អង់គ្លេស' : 'Eyebrow Label — English'}
+                    </label>
+                    <input
+                      className="form-control"
+                      style={{ borderRadius: 10, fontSize: 13.5 }}
+                      value={craftCms.eyebrow || ''}
+                      onChange={(e) => setCraftCms({ ...craftCms, eyebrow: e.target.value })}
+                      placeholder="CRAFTED WITH PASSION"
+                    />
+                  </div>
+
+                  {/* Title English */}
+                  <div className="form-group">
+                    <label className="form-label" style={{ fontSize: 13, fontWeight: 700, marginBottom: 6, display: 'block' }}>
+                      📝 {lang === 'km' ? 'ចំណងជើង — អង់គ្លេស' : 'Title — English'}
+                    </label>
+                    <input
+                      className="form-control"
+                      style={{ borderRadius: 10, fontSize: 13.5 }}
+                      value={craftCms.title || ''}
+                      onChange={(e) => setCraftCms({ ...craftCms, title: e.target.value })}
+                      placeholder="The Art of Fashion"
+                    />
+                  </div>
+
+                  {/* Description English */}
+                  <div className="form-group">
+                    <label className="form-label" style={{ fontSize: 13, fontWeight: 700, marginBottom: 6, display: 'block' }}>
+                      📄 {lang === 'km' ? 'ការពិពណ៌នា — អង់គ្លេស' : 'Description — English'}
+                    </label>
+                    <textarea
+                      className="form-control"
+                      rows={3}
+                      style={{ borderRadius: 10, lineHeight: 1.65, resize: 'vertical', fontSize: 13.5 }}
+                      value={craftCms.desc || ''}
+                      onChange={(e) => setCraftCms({ ...craftCms, desc: e.target.value })}
+                      placeholder="Where tradition meets innovation..."
+                    />
+                  </div>
+
+                  {/* Title Khmer */}
+                  <div className="form-group">
+                    <label className="form-label" style={{ fontSize: 13, fontWeight: 700, marginBottom: 6, display: 'block' }}>
+                      🇰🇭 {lang === 'km' ? 'ចំណងជើង — ខ្មែរ' : 'Title — Khmer'}
+                    </label>
+                    <input
+                      className="form-control"
+                      style={{ borderRadius: 10, fontSize: 13.5 }}
+                      value={craftCms.titleKm || ''}
+                      onChange={(e) => setCraftCms({ ...craftCms, titleKm: e.target.value })}
+                      placeholder="សិល្បៈនៃការច្នៃម៉ូដសម្លៀកបំពាក់"
+                    />
+                  </div>
+
+                  {/* Description Khmer */}
+                  <div className="form-group">
+                    <label className="form-label" style={{ fontSize: 13, fontWeight: 700, marginBottom: 6, display: 'block' }}>
+                      🇰🇭 {lang === 'km' ? 'ការពិពណ៌នា — ខ្មែរ' : 'Description — Khmer'}
+                    </label>
+                    <textarea
+                      className="form-control"
+                      rows={3}
+                      style={{ borderRadius: 10, lineHeight: 1.65, resize: 'vertical', fontSize: 13.5 }}
+                      value={craftCms.descKm || ''}
+                      onChange={(e) => setCraftCms({ ...craftCms, descKm: e.target.value })}
+                      placeholder="ចំណុចប្រសព្វរវាងប្រពៃណី..."
+                    />
+                  </div>
+
+                  {/* Live Preview */}
+                  <div style={{ background: 'rgba(0,0,0,0.2)', border: '1px dashed var(--border)', borderRadius: 12, padding: '14px 18px' }}>
+                    <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text-muted)', marginBottom: 8 }}>
+                      👁 {lang === 'km' ? 'មើលជាមុន' : 'Preview'}
+                    </div>
+                    <div style={{ fontSize: 10, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.15em', color: 'var(--accent)', marginBottom: 4 }}>
+                      {lang === 'km' ? (craftCms.eyebrowKm || craftCms.eyebrow || 'CRAFTED WITH PASSION') : (craftCms.eyebrow || 'CRAFTED WITH PASSION')}
+                    </div>
+                    <div style={{ fontSize: 18, fontWeight: 800, marginBottom: 6 }}>
+                      {lang === 'km' ? (craftCms.titleKm || craftCms.title || 'The Art of Fashion') : (craftCms.title || 'The Art of Fashion')}
+                    </div>
+                    <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.6 }}>
+                      {lang === 'km' ? (craftCms.descKm || craftCms.desc || '—') : (craftCms.desc || '—')}
+                    </p>
+                  </div>
+
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: 4 }}>
+                    <button
+                      type="submit"
+                      disabled={savingCraft}
+                      className="btn btn-primary"
+                      style={{
+                        padding: '13px 32px',
+                        borderRadius: 999,
+                        fontSize: 14,
+                        fontWeight: 800,
+                        background: 'linear-gradient(135deg, #d4af37 0%, #b8860b 100%)',
+                        borderColor: '#d4af37',
+                        color: '#0b0f19',
+                        boxShadow: '0 4px 14px rgba(212,175,55,0.3)',
+                        cursor: savingCraft ? 'not-allowed' : 'pointer',
+                      }}
+                    >
+                      {savingCraft
+                        ? (lang === 'km' ? '⏳ កំពុងរក្សាទុក…' : '⏳ Saving…')
+                        : `✓ ${lang === 'km' ? 'រក្សាទុកផ្នែក Art of Fashion' : 'Save Art of Fashion'}`}
+                    </button>
+                  </div>
+                </form>
+              </div>
             </div>
           )}
 

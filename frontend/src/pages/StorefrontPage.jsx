@@ -159,6 +159,7 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
   const [products, setProducts] = useState(() => getProducts());
   const [layout, setLayout] = useState(() => getStorefrontLayout());
   const [footerCms, setFooterCms] = useState(() => getSiteCms()?.footer || {});
+  const [craftCms, setCraftCms] = useState(() => getSiteCms()?.craft || {});
   const [cart, setCart] = useState(() => getCart());
   const [wishlist, setWishlist] = useState(() => getWishlist());
   const [orders, setOrders] = useState(() => getOrders());
@@ -255,6 +256,7 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
       setUser(getUser());
       setAllCategories(getCategories());
       setFooterCms(getSiteCms()?.footer || {});
+      setCraftCms(getSiteCms()?.craft || {});
     };
 
     const onStorage = (e) => {
@@ -1359,15 +1361,15 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
           <div className="craft-grid">
             <div className="craft-content">
               <span className="craft-eyebrow">
-                {lang === 'km' ? 'ច្នៃប្រឌិតដោយក្ដីស្រឡាញ់' : 'CRAFTED WITH PASSION'}
+                {lang === 'km' ? (craftCms.eyebrowKm || 'ច្នៃប្រឌិតដោយក្ដីស្រឡាញ់') : (craftCms.eyebrow || 'CRAFTED WITH PASSION')}
               </span>
               <h2 className="craft-title">
-                {lang === 'km' ? 'សិល្បៈនៃការច្នៃម៉ូដសម្លៀកបំពាក់' : 'The Art of Fashion'}
+                {lang === 'km' ? (craftCms.titleKm || 'សិល្បៈនៃការច្នៃម៉ូដសម្លៀកបំពាក់') : (craftCms.title || 'The Art of Fashion')}
               </h2>
               <p className="craft-description">
                 {lang === 'km'
-                  ? 'ចំណុចប្រសព្វរវាងប្រពៃណី និងភាពច្នៃប្រឌិតសម័យទំនើប។ ជាងកាត់ដេរជំនាញរបស់យើងរួមបញ្ចូលគ្នានូវបច្ចេកទេសបុរាណ និងការរចនាបែបទំនើបដើម្បីបង្កើតស្នាដៃដ៏ល្អឥតខ្ចោះ។'
-                  : 'Where tradition meets innovation. Our master craftsmen blend centuries-old techniques with cutting-edge design to create pieces that transcend time and trends.'}
+                  ? (craftCms.descKm || 'ចំណុចប្រសព្វរវាងប្រពៃណី និងភាពច្នៃប្រឌិតសម័យទំនើប។ ជាងកាត់ដេរជំនាញរបស់យើងរួមបញ្ចូលគ្នានូវបច្ចេកទេសបុរាណ និងការរចនាបែបទំនើបដើម្បីបង្កើតស្នាដៃដ៏ល្អឥតខ្ចោះ។')
+                  : (craftCms.desc || 'Where tradition meets innovation. Our master craftsmen blend centuries-old techniques with cutting-edge design to create pieces that transcend time and trends.')}
               </p>
 
               <div className="craft-features-row">
