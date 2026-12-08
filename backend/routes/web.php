@@ -28,6 +28,15 @@ Route::get('/', function () {
     ]);
 });
 
+// ── Explicit SPA routes so React Router handles them ──────────────
+// Without these, Laravel returns 404 when the page is refreshed directly.
+foreach (['/admin', '/admin/login', '/login', '/register', '/men', '/women', '/kids', '/shoes', '/accessories', '/sale'] as $spaRoute) {
+    Route::get($spaRoute, function () {
+        $spaIndex = public_path('index.html');
+        return file_exists($spaIndex) ? response()->file($spaIndex) : abort(404);
+    });
+}
+
 Route::get('/api/health', fn (): JsonResponse => response()->json([
     'service' => 'Fashion Store API',
     'status' => 'ok',

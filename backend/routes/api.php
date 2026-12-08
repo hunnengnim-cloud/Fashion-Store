@@ -40,6 +40,7 @@ Route::prefix('v1')->group(function (): void {
     Route::get('health', fn () => response()->json([
         'status' => 'ok',
         'version' => 'v1',
+        'db' => config('database.default'),
         'time' => now()->toIso8601String(),
     ]));
 
