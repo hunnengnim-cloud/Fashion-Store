@@ -40,6 +40,7 @@ import {
   getLang,
   getOrders,
   getProducts,
+  getSiteCms,
   getStorefrontLayout,
   getUser,
   getWishlist,
@@ -157,6 +158,7 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
 
   const [products, setProducts] = useState(() => getProducts());
   const [layout, setLayout] = useState(() => getStorefrontLayout());
+  const [footerCms, setFooterCms] = useState(() => getSiteCms()?.footer || {});
   const [cart, setCart] = useState(() => getCart());
   const [wishlist, setWishlist] = useState(() => getWishlist());
   const [orders, setOrders] = useState(() => getOrders());
@@ -252,6 +254,7 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
       setOrders(getOrders());
       setUser(getUser());
       setAllCategories(getCategories());
+      setFooterCms(getSiteCms()?.footer || {});
     };
 
     const onStorage = (e) => {
@@ -263,6 +266,7 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
     window.addEventListener('catalogUpdated', syncAll);
     window.addEventListener('storefrontLayoutUpdated', syncAll);
     window.addEventListener('fashionstore:categoriesUpdated', syncAll);
+    window.addEventListener('fashionstore:cmsUpdated', syncAll);
     window.addEventListener('fashionstore:cart', () => setCart(getCart()));
     window.addEventListener('fashionstore:wishlist', () => setWishlist(getWishlist()));
     window.addEventListener('fashionstore:orders', () => setOrders(getOrders()));
@@ -273,6 +277,7 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
       window.removeEventListener('catalogUpdated', syncAll);
       window.removeEventListener('storefrontLayoutUpdated', syncAll);
       window.removeEventListener('fashionstore:categoriesUpdated', syncAll);
+      window.removeEventListener('fashionstore:cmsUpdated', syncAll);
       window.removeEventListener('storage', onStorage);
       window.removeEventListener('focus', syncAll);
     };
@@ -1610,7 +1615,7 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
               </div>
               <div className="footer-tagline">Editorial Style · Phnom Penh</div>
               <p className="footer-desc">
-                Curated wardrobe staples, seasonal capsules, footwear, and accessories crafted for everyday confidence with instant Bakong KHQR and Cash on Delivery checkout.
+                {lang === 'km' && footerCms.descKm ? footerCms.descKm : (footerCms.desc || 'Curated wardrobe staples, seasonal capsules, footwear, and accessories crafted for everyday confidence with instant Bakong KHQR and Cash on Delivery checkout.')}
               </p>
               <div className="footer-socials" aria-label="Fashion Store channels">
                 <button
@@ -1741,7 +1746,7 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
           </div>
 
           <div className="footer-bottom">
-            <span>© 2026 Fashion Store. All rights reserved.</span>
+            <span>{footerCms.copyright || '© 2026 Fashion Store. All rights reserved.'}</span>
             <div className="footer-badges">
               <span className="payment-badge"><CreditCardIcon size={13} /> {lang === 'km' ? 'បាគង KHQR' : 'Bakong KHQR'}</span>
               <span className="payment-badge"><ShieldCheckIcon size={13} /> {lang === 'km' ? 'បង់ប្រាក់ពេលទទួលទំនិញ' : 'Cash on Delivery'}</span>
