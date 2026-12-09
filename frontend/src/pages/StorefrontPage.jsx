@@ -1647,17 +1647,7 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
                 >
                   <BagIcon size={16} />
                 </button>
-                {adminLoggedIn && (
-                  <button
-                    type="button"
-                    className="social-icon-btn"
-                    title="Admin Dashboard"
-                    aria-label="Admin Dashboard"
-                    onClick={() => onNavigate('/admin')}
-                  >
-                    <SlidersIcon size={16} />
-                  </button>
-                )}
+
               </div>
             </div>
 
