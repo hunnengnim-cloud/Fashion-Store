@@ -258,7 +258,7 @@ export default function AuthPage({ onNavigate, adminOnly = false }) {
   const [showPasswordConfirm, setShowPasswordConfirm] = useState(false);
 
   // Google OAuth Client ID with production fallback
-  const DEFAULT_GOOGLE_CLIENT_ID = '807451740826-s1hjpgobj095kg9f877avfkrv0909rae.apps.googleusercontent.com';
+  const DEFAULT_GOOGLE_CLIENT_ID = '412750580225-apke00777tp5t6g2e3q1f8223jevkfeq.apps.googleusercontent.com';
 
   const getValidGoogleClientId = () => {
     try {
