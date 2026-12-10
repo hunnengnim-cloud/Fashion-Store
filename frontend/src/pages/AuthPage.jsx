@@ -7,6 +7,7 @@ import {
   EyeIcon,
   EyeOffIcon,
   GlobeIcon,
+  GoogleIcon,
   ShieldCheckIcon,
   TruckIcon,
   UkFlagIcon,
@@ -256,6 +257,9 @@ export default function AuthPage({ onNavigate, adminOnly = false }) {
   const [showPassword, setShowPassword] = useState(false);
   const [showPasswordConfirm, setShowPasswordConfirm] = useState(false);
 
+  // Google Sign-In state
+  const [googleLoading, setGoogleLoading] = useState(false);
+
   // Google OAuth Client ID with production fallback
   const DEFAULT_GOOGLE_CLIENT_ID = '412750580225-apke00777tp5t6g2e3q1f8223jevkfeq.apps.googleusercontent.com';
 
@@ -272,8 +276,6 @@ export default function AuthPage({ onNavigate, adminOnly = false }) {
     } catch (_) { }
     return DEFAULT_GOOGLE_CLIENT_ID;
   };
-
-  const [googleLoading, setGoogleLoading] = useState(false);
 
   // Clean corrupted client ID on load
   useEffect(() => {
@@ -894,6 +896,24 @@ export default function AuthPage({ onNavigate, adminOnly = false }) {
               {!loading && <ArrowRightIcon size={16} />}
             </button>
           </form>
+
+          {/* Google Sign-In Button */}
+          {roleTab === 'customer' && (
+            <>
+              <div className="auth-divider">
+                <span>{t.orDivider}</span>
+              </div>
+              <button
+                type="button"
+                className="btn-google-auth"
+                onClick={handleGoogleSignInClick}
+                disabled={loading || googleLoading}
+              >
+                <GoogleIcon size={18} />
+                <span>{googleLoading ? (lang === 'km' ? 'កំពុងចូល…' : 'Signing in…') : (lang === 'km' ? 'ចូលគណនីជាមួយ Google' : 'Continue with Google')}</span>
+              </button>
+            </>
+          )}
 
           {/* Link between Login and Register for Customer */}
           {roleTab === 'customer' && (
