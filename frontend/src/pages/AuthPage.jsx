@@ -376,7 +376,40 @@ export default function AuthPage({ onNavigate, adminOnly = false }) {
       return;
     }
 
-    // A. Preferred: GIS OAuth2 Token Client Popup (returns access token directly in memory)
+    const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+
+    // On mobile: use Google One Tap overlay (no popup needed — works on all phones)
+    if (isMobile && window.google?.accounts?.id) {
+      setGoogleLoading(true);
+      try {
+        window.google.accounts.id.initialize({
+          client_id: clientId,
+          callback: async (res) => {
+            if (res?.credential) {
+              await handleGoogleCredential(res.credential);
+            } else {
+              setGoogleLoading(false);
+              notify(t.googleAuthFailed, 'error');
+            }
+          },
+          cancel_on_tap_outside: false,
+          use_fedcm_for_prompt: false,
+        });
+        window.google.accounts.id.prompt((notification) => {
+          if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
+            setGoogleLoading(false);
+            // Fall back to redirect flow on mobile if One Tap not available
+            const redirectUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(clientId)}&redirect_uri=${encodeURIComponent(window.location.origin + '/login')}&response_type=token&scope=${encodeURIComponent('email profile openid')}&prompt=select_account`;
+            window.location.href = redirectUrl;
+          }
+        });
+        return;
+      } catch (err) {
+        setGoogleLoading(false);
+      }
+    }
+
+    // On desktop: preferred popup flow
     if (window.google?.accounts?.oauth2) {
       setGoogleLoading(true);
       try {
@@ -397,10 +430,7 @@ export default function AuthPage({ onNavigate, adminOnly = false }) {
           },
           error_callback: (nonOAuthError) => {
             setGoogleLoading(false);
-            if (nonOAuthError?.type === 'popup_closed') {
-              // User closed the popup, silently stop loading
-              return;
-            }
+            if (nonOAuthError?.type === 'popup_closed') return;
             if (nonOAuthError?.type === 'popup_failed_to_open') {
               notify(t.googlePopupBlocked, 'error');
             } else {
@@ -411,12 +441,11 @@ export default function AuthPage({ onNavigate, adminOnly = false }) {
         tokenClient.requestAccessToken({ prompt: 'select_account' });
         return;
       } catch (err) {
-        console.error('GIS tokenClient error:', err);
         setGoogleLoading(false);
       }
     }
 
-    // B. Fallback: Google One Tap / Credential prompt
+    // Fallback: One Tap on desktop too
     if (window.google?.accounts?.id) {
       setGoogleLoading(true);
       try {
@@ -438,12 +467,10 @@ export default function AuthPage({ onNavigate, adminOnly = false }) {
         });
         return;
       } catch (err) {
-        console.error('GIS ID prompt error:', err);
         setGoogleLoading(false);
       }
     }
 
-    // C. Script not loaded yet
     notify(t.googleInitializing, 'info');
   };
 
