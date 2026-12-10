@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import FallingStarsSnow from './components/FallingStarsSnow';
-import { KEYS } from './lib/store';
+import { getUser, isAdminUser, KEYS } from './lib/store';
 import AdminPage from './pages/AdminPage';
 import AuthPage from './pages/AuthPage';
 import StorefrontPage from './pages/StorefrontPage';
@@ -10,7 +10,12 @@ const CATEGORY_ROUTES = new Set(['men', 'women', 'kids', 'shoes', 'accessories',
 function resolveRoute(pathname) {
   const clean = pathname.replace(/^\/|\/$/g, '').replace('.html', '').toLowerCase();
   if (clean === 'admin/login' || clean === 'react/admin/login') return { view: 'admin-login', category: 'all' };
-  if (clean === 'admin' || clean === 'react/admin') return { view: 'admin', category: 'all' };
+  if (clean === 'admin' || clean === 'react/admin') {
+    // Only allow admin view if user is actually an admin — otherwise redirect to storefront
+    const user = getUser();
+    if (isAdminUser(user)) return { view: 'admin', category: 'all' };
+    return { view: 'store', category: 'all' };
+  }
   if (clean === 'login' || clean === 'react/login' || clean === 'auth' || clean === 'react/auth') return { view: 'login', category: 'all' };
   if (typeof window !== 'undefined' && window.location.hash && window.location.hash.includes('access_token=')) {
     return { view: 'login', category: 'all' };
@@ -97,7 +102,16 @@ class ErrorBoundary extends React.Component {
 }
 
 export default function App() {
-  const [pathname, setPathname] = useState(() => window.location.pathname);
+  const [pathname, setPathname] = useState(() => {
+    const p = window.location.pathname;
+    // If visiting /admin without being an admin, silently redirect to /
+    const clean = p.replace(/^\/|\/$/g, '').toLowerCase();
+    if ((clean === 'admin' || clean === 'react/admin') && !isAdminUser(getUser())) {
+      window.history.replaceState({}, '', '/');
+      return '/';
+    }
+    return p;
+  });
   const [theme, setTheme] = useState(() => document.documentElement.getAttribute('data-theme') || 'light');
   const [toasts, setToasts] = useState([]);
 
