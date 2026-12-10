@@ -7,7 +7,6 @@ import {
   EyeIcon,
   EyeOffIcon,
   GlobeIcon,
-  GoogleIcon,
   ShieldCheckIcon,
   TruckIcon,
   UkFlagIcon,
@@ -895,25 +894,6 @@ export default function AuthPage({ onNavigate, adminOnly = false }) {
               {!loading && <ArrowRightIcon size={16} />}
             </button>
           </form>
-
-          {/* Customer Google Auth Option */}
-          {roleTab === 'customer' && (
-            <>
-              <div className="auth-divider">
-                <span>{t.orDivider}</span>
-              </div>
-
-              <button
-                type="button"
-                className="btn-google-auth"
-                onClick={handleGoogleSignInClick}
-                disabled={loading || googleLoading}
-              >
-                <GoogleIcon size={18} />
-                <span>{googleLoading ? t.verifyingRealGoogle : t.signInWithGoogle}</span>
-              </button>
-            </>
-          )}
 
           {/* Link between Login and Register for Customer */}
           {roleTab === 'customer' && (
