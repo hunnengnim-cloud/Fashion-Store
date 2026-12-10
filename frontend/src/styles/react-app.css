@@ -9937,6 +9937,144 @@ body {
     box-shadow: 0 16px 44px rgba(0, 0, 0, 0.65), 0 0 18px rgba(197, 160, 89, 0.15) !important;
   }
 
+  /* ── Mobile Dock Buttons ── */
+  .mobile-dock-btn {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 4px !important;
+    flex: 1 !important;
+    min-width: 0 !important;
+    padding: 6px 4px !important;
+    border: none !important;
+    background: transparent !important;
+    cursor: pointer !important;
+    border-radius: 16px !important;
+    transition: all 0.18s ease !important;
+    position: relative !important;
+    -webkit-tap-highlight-color: transparent !important;
+  }
+
+  .mobile-dock-btn:active {
+    transform: scale(0.88) !important;
+    background: rgba(200, 169, 106, 0.1) !important;
+  }
+
+  .mobile-dock-btn.active,
+  .mobile-dock-btn:focus-visible {
+    background: rgba(200, 169, 106, 0.12) !important;
+    outline: none !important;
+  }
+
+  .mobile-dock-icon {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: 50% !important;
+    position: relative !important;
+    color: #6b7280 !important;
+    transition: all 0.18s ease !important;
+  }
+
+  .mobile-dock-btn:active .mobile-dock-icon,
+  .mobile-dock-btn.active .mobile-dock-icon {
+    color: var(--accent, #c5a059) !important;
+    background: rgba(200, 169, 106, 0.15) !important;
+  }
+
+  [data-theme="dark"] .mobile-dock-icon {
+    color: rgba(255, 255, 255, 0.55) !important;
+  }
+
+  [data-theme="dark"] .mobile-dock-btn:active .mobile-dock-icon,
+  [data-theme="dark"] .mobile-dock-btn.active .mobile-dock-icon {
+    color: var(--accent, #c5a059) !important;
+    background: rgba(200, 169, 106, 0.18) !important;
+  }
+
+  .mobile-dock-label {
+    font-size: 10px !important;
+    font-weight: 600 !important;
+    color: #9ca3af !important;
+    letter-spacing: 0.01em !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+    max-width: 54px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  [data-theme="dark"] .mobile-dock-label {
+    color: rgba(255, 255, 255, 0.45) !important;
+  }
+
+  .mobile-dock-btn.active .mobile-dock-label,
+  .mobile-dock-btn:active .mobile-dock-label {
+    color: var(--accent, #c5a059) !important;
+    font-weight: 700 !important;
+  }
+
+  .mobile-dock-badge {
+    position: absolute !important;
+    top: -2px !important;
+    right: -2px !important;
+    min-width: 16px !important;
+    height: 16px !important;
+    padding: 0 4px !important;
+    border-radius: 999px !important;
+    background: linear-gradient(135deg, #d4af37, #b8860b) !important;
+    color: #0b0f19 !important;
+    font-size: 9px !important;
+    font-weight: 900 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    line-height: 1 !important;
+    border: 1.5px solid #fff !important;
+    box-sizing: border-box !important;
+  }
+
+  [data-theme="dark"] .mobile-dock-badge {
+    border-color: rgba(14, 17, 26, 0.95) !important;
+  }
+
+  .mobile-dock-avatar {
+    width: 28px !important;
+    height: 28px !important;
+    border-radius: 50% !important;
+    object-fit: cover !important;
+    border: 2px solid var(--accent, #c5a059) !important;
+  }
+
+  .mobile-dock-avatar-dot {
+    width: 28px !important;
+    height: 28px !important;
+    border-radius: 50% !important;
+    background: linear-gradient(135deg, #d4af37, #b8860b) !important;
+    color: #0b0f19 !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  .mobile-dock-user-item {
+    flex: 1 !important;
+    position: relative !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  /* Theme toggle active state */
+  .mobile-dock-btn.is-theme-dark .mobile-dock-icon {
+    color: #818cf8 !important;
+  }
+
   /* Luxury Admin & User Profile Pill for Mobile: Avatar Photo, Name & Chevron */
   .nav-user-pill-btn {
     height: 36px !important;
