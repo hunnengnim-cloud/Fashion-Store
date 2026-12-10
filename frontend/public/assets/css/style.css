@@ -2144,282 +2144,6 @@ footer::before {
   }
 }
 
-/* ══════════════════════════════════════════════════════════
-   POPULAR LUXURY SCROLLING MOTORCYCLE (Bottom of Website)
-   ══════════════════════════════════════════════════════════ */
-.scroll-moto-track {
-  position: fixed;
-  bottom: 0px;
-  left: 0;
-  width: 100vw;
-  height: 64px;
-  pointer-events: none;
-  z-index: 998;
-  overflow: visible;
-  transition: opacity 0.35s ease;
-}
-
-/* Highway Road Track */
-.scroll-moto-road {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  height: 4px;
-  background: rgba(15, 23, 42, 0.12);
-  backdrop-filter: blur(4px);
-  border-top: 1px solid rgba(255, 255, 255, 0.4);
-  overflow: hidden;
-}
-
-/* Animated Dashed Lane Markings on Road */
-.scroll-moto-road::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 0;
-  width: 100%;
-  height: 1px;
-  transform: translateY(-50%);
-  background: repeating-linear-gradient(90deg, rgba(201, 169, 110, 0.6) 0px, rgba(201, 169, 110, 0.6) 10px, transparent 10px, transparent 20px);
-  opacity: 0.7;
-}
-
-/* Glowing Gold Progress Trail */
-.scroll-moto-progress {
-  position: absolute;
-  top: 0;
-  left: 0;
-  height: 100%;
-  width: 0%;
-  background: linear-gradient(90deg, #0f172a 0%, #d4af37 65%, #faeed4 100%);
-  border-radius: 0 3px 3px 0;
-  box-shadow: 0 0 10px rgba(212, 175, 55, 0.7), 0 0 20px rgba(201, 169, 110, 0.4);
-  transition: width 0.05s linear;
-  z-index: 2;
-}
-
-/* Motorcycle Wrapper */
-.scroll-moto {
-  position: absolute;
-  bottom: 4px;
-  left: 0;
-  width: 120px;
-  height: 64px;
-  pointer-events: auto;
-  cursor: pointer;
-  will-change: transform;
-  transform-origin: center bottom;
-  user-select: none;
-  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.25));
-  transition: filter 0.25s ease;
-  overflow: visible;
-}
-
-.scroll-moto:hover {
-  filter: drop-shadow(0 8px 18px rgba(212, 175, 55, 0.55)) brightness(1.05);
-}
-
-.scroll-moto-vehicle {
-  width: 100%;
-  height: 100%;
-  transform-origin: center center;
-  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
-  overflow: visible;
-}
-
-.scroll-moto-vehicle svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-  overflow: visible;
-}
-
-/* Suspension Bounce and Engine Vibration while driving */
-.scroll-moto.is-moving .scroll-moto-vehicle {
-  animation: popMotoRide 0.22s infinite alternate cubic-bezier(0.45, 0.05, 0.55, 0.95);
-}
-
-@keyframes popMotoRide {
-  0% { transform: translateY(0px) rotate(0deg); }
-  50% { transform: translateY(-2px) rotate(0.4deg); }
-  100% { transform: translateY(-0.5px) rotate(-0.3deg); }
-}
-
-/* Ground shadow pulse */
-.scroll-moto.is-moving .moto-ground-shadow {
-  animation: shadowPulse 0.22s infinite alternate ease-in-out;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-@keyframes shadowPulse {
-  0% { transform: scale(1); opacity: 0.35; }
-  100% { transform: scale(0.92); opacity: 0.22; }
-}
-
-/* Exhaust smoke particles */
-.scroll-moto-track .moto-puff {
-  opacity: 0;
-  transform-box: fill-box;
-  transform-origin: center;
-  transition: opacity 0.2s ease;
-}
-
-.scroll-moto.is-moving .moto-puff.puff-1 {
-  opacity: 0.85;
-  animation: popPuff1 0.4s infinite ease-out;
-}
-.scroll-moto.is-moving .moto-puff.puff-2 {
-  opacity: 0.7;
-  animation: popPuff2 0.4s infinite ease-out 0.12s;
-}
-.scroll-moto.is-moving .moto-puff.puff-3 {
-  opacity: 0.5;
-  animation: popPuff3 0.4s infinite ease-out 0.24s;
-}
-
-@keyframes popPuff1 {
-  0% { transform: translate(0, 0) scale(0.6); opacity: 0.85; }
-  100% { transform: translate(-12px, -4px) scale(1.8); opacity: 0; }
-}
-@keyframes popPuff2 {
-  0% { transform: translate(0, 0) scale(0.5); opacity: 0.7; }
-  100% { transform: translate(-15px, -6px) scale(2.0); opacity: 0; }
-}
-@keyframes popPuff3 {
-  0% { transform: translate(0, 0) scale(0.4); opacity: 0.5; }
-  100% { transform: translate(-18px, -8px) scale(2.2); opacity: 0; }
-}
-
-/* Dynamic Wind Speed Streaks */
-.scroll-moto.is-moving .wind-line.w1 {
-  opacity: 0.8;
-  animation: popWind 0.3s infinite linear;
-}
-.scroll-moto.is-moving .wind-line.w2 {
-  opacity: 0.9;
-  animation: popWind 0.3s infinite linear 0.1s;
-}
-.scroll-moto.is-moving .wind-line.w3 {
-  opacity: 0.7;
-  animation: popWind 0.3s infinite linear 0.2s;
-}
-
-@keyframes popWind {
-  0% { transform: translateX(0); opacity: 0; }
-  40% { opacity: 0.9; }
-  100% { transform: translateX(-14px); opacity: 0; }
-}
-
-/* Fluttering Scarf Animation */
-.scroll-moto.is-moving .moto-flutter {
-  animation: scarfWave 0.2s infinite alternate ease-in-out;
-  transform-origin: 43px 20px;
-}
-
-@keyframes scarfWave {
-  0% { transform: rotate(0deg) scaleY(1); }
-  100% { transform: rotate(-8deg) scaleY(1.2) translateY(-1px); }
-}
-
-/* Luxury Glassmorphism Tooltip Badge */
-.scroll-moto-bubble {
-  position: absolute;
-  top: -26px;
-  left: 50%;
-  transform: translateX(-50%) scale(0.85);
-  background: rgba(15, 23, 42, 0.92);
-  backdrop-filter: blur(8px);
-  color: #faeed4;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  padding: 3px 10px;
-  border-radius: 999px;
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
-  border: 1px solid rgba(212, 175, 55, 0.45);
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.scroll-moto-bubble::after {
-  content: '';
-  position: absolute;
-  bottom: -4px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 0;
-  height: 0;
-  border-left: 4px solid transparent;
-  border-right: 4px solid transparent;
-  border-top: 4px solid rgba(15, 23, 42, 0.92);
-}
-
-.scroll-moto.is-moving .scroll-moto-bubble,
-.scroll-moto:hover .scroll-moto-bubble {
-  opacity: 1;
-  transform: translateX(-50%) scale(1);
-}
-
-/* Responsive Scaling & Luxury Mid-Bottom Menu Dock Integration for Mobile Screens */
-@media (max-width: 768px) {
-  /* Position the moto track gracefully 5px above the mid-bottom menu dock */
-  .scroll-moto-track {
-    position: fixed !important;
-    bottom: calc(73px + env(safe-area-inset-bottom, 0px)) !important;
-    left: 50% !important;
-    transform: translateX(-50%) translateZ(0) !important;
-    -webkit-transform: translateX(-50%) translateZ(0) !important;
-    width: clamp(285px, 92vw, 390px) !important;
-    height: 44px !important;
-    z-index: 999 !important;
-    pointer-events: none !important;
-    overflow: visible !important;
-  }
-
-  .scroll-moto-road {
-    height: 3px !important;
-    border-radius: 999px !important;
-    background: rgba(200, 169, 106, 0.28) !important;
-    border-top: none !important;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08) !important;
-  }
-
-  .scroll-moto-progress {
-    height: 100% !important;
-    border-radius: 999px !important;
-    background: linear-gradient(90deg, #b38938 0%, #d4af37 60%, #faeed4 100%) !important;
-    box-shadow: 0 0 10px rgba(212, 175, 55, 0.8), 0 0 18px rgba(201, 169, 110, 0.4) !important;
-  }
-
-  .scroll-moto {
-    width: 72px !important;
-    height: 40px !important;
-    bottom: 2px !important;
-    pointer-events: auto !important;
-  }
-
-  .scroll-moto-vehicle,
-  .scroll-moto svg {
-    width: 72px !important;
-    height: 40px !important;
-  }
-
-  .scroll-moto-bubble {
-    top: -24px !important;
-    font-size: 9px !important;
-    padding: 2.5px 7px !important;
-    border-radius: 10px !important;
-    white-space: nowrap !important;
-  }
-}
-
 /* ============================================================
    NIGHT MODE (DARK THEME) — LUXURY EDIT
    ============================================================ */
@@ -2764,17 +2488,9 @@ footer::before {
 }
 
 /* Moto in Night Mode: Headlight glow intensifies, road is darker with radiant gold markings */
-[data-theme="dark"] .scroll-moto-road {
-  background: rgba(4, 6, 12, 0.65);
-  border-top-color: rgba(212, 175, 55, 0.35);
-}
-[data-theme="dark"] .scroll-moto-beam {
-  opacity: 0.8;
-}
-[data-theme="dark"] .scroll-moto-bubble {
-  background: rgba(11, 15, 25, 0.95);
-  border-color: rgba(212, 175, 55, 0.6);
-}
+[data-theme="dark"] 
+[data-theme="dark"] 
+[data-theme="dark"] 
 
 /* ══════════════════════════════════════════════════════════════
    ADMIN DASHBOARD NIGHT MODE (DARK THEME)
@@ -3909,39 +3625,6 @@ footer::before {
   padding: 0 4px;
 }
 
-.delivery-bubble {
-  width: 78px;
-  height: 78px;
-  border-radius: 50%;
-  background: #ffffff;
-  border: 2px solid #e2e8f0;
-  margin: 0 auto 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
-  position: relative;
-  transition: all 0.25s ease;
-}
-
-.delivery-bubble.completed {
-  border-color: #10b981;
-  background: #f0fdf4;
-  box-shadow: 0 4px 16px rgba(16, 185, 129, 0.2);
-}
-
-.delivery-bubble.active {
-  border-color: #ef4444;
-  background: #fef2f2;
-  box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.12), 0 4px 18px rgba(239, 68, 68, 0.25);
-}
-
-.delivery-bubble.active-scooter {
-  animation: scooterRide 1.4s infinite ease-in-out;
-}
-
-@keyframes scooterRide {
-  0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-4px); }
 }
 
@@ -4039,10 +3722,7 @@ footer::before {
     min-width: 95px;
     flex-shrink: 0;
   }
-  .delivery-bubble {
-    width: 66px;
-    height: 66px;
-  }
+  
   .delivery-arrow-connector {
     top: 92px;
   }
@@ -4060,11 +3740,7 @@ footer::before {
   background: rgba(16, 185, 129, 0.05);
 }
 
-.delivery-step-col.clickable:hover .delivery-bubble {
-  transform: translateY(-3px) scale(1.05);
-  box-shadow: 0 8px 22px rgba(16, 185, 129, 0.28);
-  border-color: #10b981;
-}
+.delivery-step-col.clickable:hover 
 
 .admin-stage-pill {
   padding: 6px 12px;
