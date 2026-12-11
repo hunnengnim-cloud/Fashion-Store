@@ -1926,9 +1926,10 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
                     }}
                   >
                     <span className="user-dropdown-item-left">
-                      <span className="user-dropdown-item-icon">🚪</span>
-                      <span>{t.nav.signOutBtn}</span>
+                      <span className="user-dropdown-item-icon">🔴</span>
+                      <span style={{ fontWeight: 700 }}>{lang === 'km' ? 'ចាកចេញពីគណនី' : 'Sign Out'}</span>
                     </span>
+                    <span className="user-dropdown-item-arrow" style={{ opacity: 0.5 }}>→</span>
                   </button>
                 </div>
               </div>
