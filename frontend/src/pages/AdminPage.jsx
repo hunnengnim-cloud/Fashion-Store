@@ -238,12 +238,6 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
 
   const fetchUsers = async () => {
     if (!adminAuthorized) return;
-    const token = getToken();
-    if (!token || token.startsWith('admin_token_') || token.startsWith('demo_token_')) {
-      setUsersError('unauthorized');
-      setUsersLoading(false);
-      return;
-    }
     setUsersLoading(true);
     setUsersError(null);
     const res = await api.get('/admin/users');
