@@ -85,11 +85,16 @@ php artisan storage:link || true
 echo "==> Running migrations..."
 php artisan migrate --force || true
 
-# Seed
-echo "==> Seeding..."
-php artisan db:seed --class=RolesAndPermissionsSeeder --force || true
-php artisan db:seed --class=AdminUserSeeder --force || true
-php artisan db:seed --force || true
+# Seed — run individually with error details
+echo "==> Seeding roles..."
+php artisan db:seed --class=RolesAndPermissionsSeeder --force 2>&1 || true
+echo "==> Seeding admin user..."
+php artisan db:seed --class=AdminUserSeeder --force 2>&1 || true
+echo "==> Running all seeders..."
+php artisan db:seed --force 2>&1 || true
+
+# Verify admin user exists
+php artisan tinker --execute "echo 'Admin exists: ' . (App\Models\User::where('email','adminstore@clothingshop.com')->exists() ? 'YES' : 'NO');" 2>/dev/null || true
 
 echo "==> Starting server on port ${PORT:-10000}..."
 exec php artisan serve --host=0.0.0.0 --port="${PORT:-10000}"
