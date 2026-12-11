@@ -52,49 +52,64 @@ Route::prefix('v1')->group(function (): void {
             DB::statement('SELECT 1');
             $log[] = 'Connection: OK';
 
-            foreach (['super_admin', 'shop_admin', 'inventory_manager', 'order_manager', 'customer'] as $r) {
-                DB::table('roles')->insertOrIgnore(['name' => $r, 'guard_name' => 'web', 'created_at' => now(), 'updated_at' => now()]);
-            }
-            $log[] = 'Roles: OK';
+            // Run migrations first
+            \Artisan::call('migrate', ['--force' => true]);
+            $log[] = 'Migrate: ' . trim(\Artisan::output() ?: 'done');
 
-            $pw = Hash::make('store168');
-            $existing = DB::table('users')->where('email', 'adminstore@clothingshop.com')->first();
-            if ($existing) {
-                DB::table('users')->where('email', 'adminstore@clothingshop.com')->update([
-                    'name' => 'AdminStore', 'password' => $pw, 'is_active' => true,
-                    'email_verified_at' => now(), 'deleted_at' => null, 'updated_at' => now(),
-                ]);
-                $adminId = $existing->id;
-                $log[] = 'Admin: updated ID=' . $adminId;
+            // Seed roles and admin
+            \Artisan::call('db:seed', ['--class' => 'RolesAndPermissionsSeeder', '--force' => true]);
+            $log[] = 'RolesSeeder: done';
+
+            \Artisan::call('db:seed', ['--class' => 'AdminUserSeeder', '--force' => true]);
+            $log[] = 'AdminSeeder: done';
+
+            // Verify admin exists
+            $admin = DB::table('users')->where('email', 'adminstore@clothingshop.com')->first();
+            if ($admin) {
+                $log[] = 'Admin exists: ID=' . $admin->id;
             } else {
+                $log[] = 'Admin NOT found — inserting manually';
+                $pw = Hash::make('store168');
                 $adminId = DB::table('users')->insertGetId([
-                    'name' => 'AdminStore', 'email' => 'adminstore@clothingshop.com',
-                    'password' => $pw, 'phone' => '+85512345678',
-                    'avatar' => '/avatars/admin_avatar.jpg', 'is_active' => true,
-                    'preferred_language' => 'en', 'preferred_currency' => 'USD',
-                    'email_verified_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+                    'name' => 'AdminStore',
+                    'email' => 'adminstore@clothingshop.com',
+                    'password' => $pw,
+                    'phone' => '+85512345678',
+                    'avatar' => '/avatars/admin_avatar.jpg',
+                    'is_active' => true,
+                    'preferred_language' => 'en',
+                    'preferred_currency' => 'USD',
+                    'email_verified_at' => now(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
                 ]);
-                $log[] = 'Admin: created ID=' . $adminId;
-            }
-
-            $role = DB::table('roles')->where('name', 'super_admin')->where('guard_name', 'web')->first();
-            if ($role) {
-                DB::table('model_has_roles')->insertOrIgnore([
-                    'role_id' => $role->id, 'model_type' => 'App\\Models\\User', 'model_id' => $adminId,
-                ]);
-                $log[] = 'Role: assigned';
+                $role = DB::table('roles')->where('name', 'super_admin')->where('guard_name', 'web')->first();
+                if ($role) {
+                    DB::table('model_has_roles')->insertOrIgnore([
+                        'role_id' => $role->id,
+                        'model_type' => 'App\Models\User',
+                        'model_id' => $adminId,
+                    ]);
+                }
+                $log[] = 'Admin manually created: ID=' . $adminId;
             }
 
             return response()->json([
-                'status' => 'ok', 'message' => 'AdminStore ready! Login now.',
-                'email' => 'adminstore@clothingshop.com', 'password' => 'store168',
-                'db' => config('database.default'), 'log' => $log,
+                'status' => 'ok',
+                'message' => 'Setup complete! AdminStore is ready.',
+                'email' => 'adminstore@clothingshop.com',
+                'password' => 'store168',
+                'db' => config('database.default'),
+                'log' => $log,
             ]);
+
         } catch (\Throwable $e) {
             return response()->json([
-                'status' => 'error', 'message' => $e->getMessage(),
+                'status' => 'error',
+                'message' => $e->getMessage(),
                 'file' => basename($e->getFile()) . ':' . $e->getLine(),
-                'db' => config('database.default'), 'log' => $log,
+                'db' => config('database.default'),
+                'log' => $log,
             ], 500);
         }
     });
