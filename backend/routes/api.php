@@ -48,29 +48,42 @@ Route::prefix('v1')->group(function (): void {
     Route::get('setup-admin', function () {
         $log = [];
         try {
+            // 1. Test connection
             $log[] = 'DB: ' . config('database.default');
-            DB::statement('SELECT 1');
+            \Illuminate\Support\Facades\DB::statement('SELECT 1');
             $log[] = 'Connection: OK';
 
-            // Run migrations first
-            \Artisan::call('migrate', ['--force' => true]);
-            $log[] = 'Migrate: ' . trim(\Artisan::output() ?: 'done');
+            // 2. Run migrations
+            \Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true]);
+            $log[] = 'Migrate: done';
 
-            // Seed roles and admin
-            \Artisan::call('db:seed', ['--class' => 'RolesAndPermissionsSeeder', '--force' => true]);
-            $log[] = 'RolesSeeder: done';
+            // 3. Create roles directly
+            $roles = ['super_admin', 'shop_admin', 'inventory_manager', 'order_manager', 'customer'];
+            foreach ($roles as $r) {
+                \Illuminate\Support\Facades\DB::table('roles')->insertOrIgnore([
+                    'name' => $r, 'guard_name' => 'web',
+                    'created_at' => now(), 'updated_at' => now(),
+                ]);
+            }
+            $log[] = 'Roles: OK';
 
-            \Artisan::call('db:seed', ['--class' => 'AdminUserSeeder', '--force' => true]);
-            $log[] = 'AdminSeeder: done';
+            // 4. Create admin user
+            $pw = \Illuminate\Support\Facades\Hash::make('store168');
+            $existing = \Illuminate\Support\Facades\DB::table('users')
+                ->where('email', 'adminstore@clothingshop.com')->first();
 
-            // Verify admin exists
-            $admin = DB::table('users')->where('email', 'adminstore@clothingshop.com')->first();
-            if ($admin) {
-                $log[] = 'Admin exists: ID=' . $admin->id;
+            if ($existing) {
+                \Illuminate\Support\Facades\DB::table('users')
+                    ->where('email', 'adminstore@clothingshop.com')
+                    ->update([
+                        'name' => 'AdminStore', 'password' => $pw,
+                        'is_active' => true, 'deleted_at' => null,
+                        'email_verified_at' => now(), 'updated_at' => now(),
+                    ]);
+                $adminId = $existing->id;
+                $log[] = 'Admin: updated ID=' . $adminId;
             } else {
-                $log[] = 'Admin NOT found — inserting manually';
-                $pw = Hash::make('store168');
-                $adminId = DB::table('users')->insertGetId([
+                $adminId = \Illuminate\Support\Facades\DB::table('users')->insertGetId([
                     'name' => 'AdminStore',
                     'email' => 'adminstore@clothingshop.com',
                     'password' => $pw,
@@ -83,15 +96,19 @@ Route::prefix('v1')->group(function (): void {
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
-                $role = DB::table('roles')->where('name', 'super_admin')->where('guard_name', 'web')->first();
-                if ($role) {
-                    DB::table('model_has_roles')->insertOrIgnore([
-                        'role_id' => $role->id,
-                        'model_type' => 'App\Models\User',
-                        'model_id' => $adminId,
-                    ]);
-                }
-                $log[] = 'Admin manually created: ID=' . $adminId;
+                $log[] = 'Admin: created ID=' . $adminId;
+            }
+
+            // 5. Assign super_admin role
+            $role = \Illuminate\Support\Facades\DB::table('roles')
+                ->where('name', 'super_admin')->where('guard_name', 'web')->first();
+            if ($role) {
+                \Illuminate\Support\Facades\DB::table('model_has_roles')->insertOrIgnore([
+                    'role_id' => $role->id,
+                    'model_type' => 'App\Models\User',
+                    'model_id' => $adminId,
+                ]);
+                $log[] = 'Role super_admin: assigned';
             }
 
             return response()->json([

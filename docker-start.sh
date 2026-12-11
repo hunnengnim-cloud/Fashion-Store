@@ -37,9 +37,9 @@ ENVEOF
 
 # Append dynamic values safely
 printf 'APP_KEY=%s\n' "$APP_KEY" >> "$ENV_FILE"
-printf 'APP_URL=%s\n' "${APP_URL:-https://fashion-store-558a.onrender.com}" >> "$ENV_FILE"
-printf 'FRONTEND_URL=%s\n' "${APP_URL:-https://fashion-store-558a.onrender.com}" >> "$ENV_FILE"
-printf 'SANCTUM_STATEFUL_DOMAINS=fashion-store-558a.onrender.com\n' >> "$ENV_FILE"
+printf 'APP_URL=%s\n' "${APP_URL:-https://fashion-store1234.onrender.com}" >> "$ENV_FILE"
+printf 'FRONTEND_URL=%s\n' "${APP_URL:-https://fashion-store1234.onrender.com}" >> "$ENV_FILE"
+printf 'SANCTUM_STATEFUL_DOMAINS=fashion-store1234.onrender.com\n' >> "$ENV_FILE"
 printf 'GOOGLE_CLIENT_ID=%s\n' "${GOOGLE_CLIENT_ID:-412750580225-apke00777tp5t6g2e3q1f8223jevkfeq.apps.googleusercontent.com}" >> "$ENV_FILE"
 printf 'TELEGRAM_BOT_TOKEN=%s\n' "${TELEGRAM_BOT_TOKEN:-8914044934:AAHYn5I5loQlw7L0CQv-TNbU5I8GdIkq2w8}" >> "$ENV_FILE"
 printf 'TELEGRAM_CHAT_ID=%s\n' "${TELEGRAM_CHAT_ID:-8039165243}" >> "$ENV_FILE"
