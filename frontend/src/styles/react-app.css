@@ -10256,54 +10256,136 @@ body {
     top: auto !important;
     width: auto !important;
     max-width: 100% !important;
-    border-radius: 24px !important;
-    box-shadow: 0 -8px 40px rgba(0,0,0,0.22), 0 0 0 1px rgba(0,0,0,0.06) !important;
-    animation: mobileDropdownUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    border-radius: 28px !important;
+    box-shadow: 0 -4px 60px rgba(0,0,0,0.18), 0 0 0 1px rgba(0,0,0,0.06) !important;
+    animation: mobileDropdownUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) !important;
     transform-origin: bottom center !important;
     z-index: 1200 !important;
-    padding: 14px !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    background: var(--card-bg, #fff) !important;
   }
 
   @keyframes mobileDropdownUp {
-    from { opacity: 0; transform: translateY(16px) scale(0.97); }
+    from { opacity: 0; transform: translateY(20px) scale(0.96); }
     to   { opacity: 1; transform: translateY(0)   scale(1);    }
   }
 
-  /* Bigger tap targets in mobile dropdown */
+  /* Beautiful header with gradient */
+  .mobile-user-dropdown-menu .user-dropdown-header {
+    padding: 22px 20px 18px !important;
+    background: linear-gradient(135deg, rgba(212,175,55,0.08) 0%, rgba(212,175,55,0.02) 100%) !important;
+    border-bottom: 1px solid rgba(212,175,55,0.15) !important;
+    gap: 14px !important;
+    align-items: center !important;
+  }
+
+  .mobile-user-dropdown-menu .user-dropdown-header img,
+  .mobile-user-dropdown-menu .user-dropdown-header .user-dropdown-avatar {
+    width: 54px !important;
+    height: 54px !important;
+    min-width: 54px !important;
+    border-radius: 50% !important;
+    border: 2.5px solid var(--accent, #c5a059) !important;
+    box-shadow: 0 4px 14px rgba(212,175,55,0.3) !important;
+  }
+
+  .mobile-user-dropdown-menu .user-dropdown-name {
+    font-size: 16px !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.01em !important;
+  }
+
+  .mobile-user-dropdown-menu .user-dropdown-email {
+    font-size: 12.5px !important;
+    margin-top: 2px !important;
+  }
+
+  .mobile-user-dropdown-menu .user-dropdown-badge {
+    margin-top: 6px !important;
+    font-size: 10px !important;
+    padding: 4px 10px !important;
+  }
+
+  /* Items section */
+  .mobile-user-dropdown-menu .user-dropdown-items {
+    padding: 10px 12px 14px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+  }
+
+  .mobile-user-dropdown-menu .user-dropdown-divider {
+    margin: 6px 12px !important;
+  }
+
+  /* Bigger tap targets */
   .mobile-user-dropdown-menu .user-dropdown-item {
-    padding: 14px 12px !important;
-    border-radius: 14px !important;
-    font-size: 14px !important;
-    min-height: 50px !important;
+    padding: 14px 16px !important;
+    border-radius: 16px !important;
+    font-size: 14.5px !important;
+    font-weight: 600 !important;
+    min-height: 54px !important;
+    background: rgba(0,0,0,0.025) !important;
+    margin: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    border: 1px solid transparent !important;
+    transition: background 0.15s ease !important;
+  }
+
+  .mobile-user-dropdown-menu .user-dropdown-item:active {
+    background: rgba(212,175,55,0.1) !important;
+    transform: scale(0.98) !important;
+  }
+
+  [data-theme="dark"] .mobile-user-dropdown-menu .user-dropdown-item {
+    background: rgba(255,255,255,0.04) !important;
   }
 
   .mobile-user-dropdown-menu .user-dropdown-item-icon {
+    width: 36px !important;
+    height: 36px !important;
+    border-radius: 10px !important;
+    background: rgba(212,175,55,0.1) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
     font-size: 18px !important;
-    width: 32px !important;
-    height: 32px !important;
+    flex-shrink: 0 !important;
   }
 
-  /* Logout button — large, red, full-width on mobile */
+  .mobile-user-dropdown-menu .user-dropdown-item-left {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+  }
+
+  /* Logout button — large red full-width */
   .mobile-user-dropdown-menu .user-dropdown-item.is-logout {
-    margin-top: 6px !important;
-    padding: 16px 14px !important;
-    border-radius: 16px !important;
-    background: rgba(239, 68, 68, 0.1) !important;
-    border: 1.5px solid rgba(239, 68, 68, 0.3) !important;
-    min-height: 54px !important;
-    font-size: 14.5px !important;
+    background: rgba(239,68,68,0.07) !important;
+    border-color: rgba(239,68,68,0.2) !important;
+    color: #dc2626 !important;
     font-weight: 700 !important;
-    color: #ef4444 !important;
+    font-size: 15px !important;
+    min-height: 58px !important;
   }
 
   .mobile-user-dropdown-menu .user-dropdown-item.is-logout:active {
-    background: rgba(239, 68, 68, 0.2) !important;
+    background: rgba(239,68,68,0.15) !important;
     transform: scale(0.97) !important;
   }
 
   .mobile-user-dropdown-menu .user-dropdown-item.is-logout .user-dropdown-item-icon {
+    background: rgba(239,68,68,0.12) !important;
     font-size: 20px !important;
-    color: #ef4444 !important;
+  }
+
+  [data-theme="dark"] .mobile-user-dropdown-menu .user-dropdown-item.is-logout {
+    background: rgba(239,68,68,0.1) !important;
+    border-color: rgba(239,68,68,0.25) !important;
   }
 
   /* Full-bleed, edge-to-edge Hero section on Mobile */

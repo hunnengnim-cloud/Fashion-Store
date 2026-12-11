@@ -1868,23 +1868,6 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
                     className="user-dropdown-item"
                     onClick={() => {
                       setUserMenuOpen(false);
-                      setOrdersOpen(true);
-                    }}
-                  >
-                    <span className="user-dropdown-item-left">
-                      <span className="user-dropdown-item-icon">📦</span>
-                      <span>{t.nav.ordersBtn}</span>
-                    </span>
-                    {orders.length > 0 && (
-                      <span className="user-dropdown-item-count">{orders.length}</span>
-                    )}
-                  </button>
-
-                  <button
-                    type="button"
-                    className="user-dropdown-item"
-                    onClick={() => {
-                      setUserMenuOpen(false);
                       setWishlistOpen(true);
                     }}
                   >
