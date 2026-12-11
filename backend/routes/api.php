@@ -44,6 +44,49 @@ Route::prefix('v1')->group(function (): void {
         'time' => now()->toIso8601String(),
     ]));
 
+    // ── One-time setup: seed admin + roles into fresh PostgreSQL ──
+    Route::get('setup-admin', function (): JsonResponse {
+        try {
+            // 1. Ensure roles exist
+            $roles = ['super_admin', 'shop_admin', 'inventory_manager', 'order_manager', 'customer'];
+            foreach ($roles as $role) {
+                \Spatie\Permission\Models\Role::firstOrCreate(['name' => $role, 'guard_name' => 'web']);
+            }
+
+            // 2. Create AdminStore
+            $admin = User::firstOrCreate(
+                ['email' => 'adminstore@clothingshop.com'],
+                [
+                    'name' => 'AdminStore',
+                    'password' => \Illuminate\Support\Facades\Hash::make('store168'),
+                    'phone' => '+85512345678',
+                    'avatar' => '/avatars/admin_avatar.jpg',
+                    'is_active' => true,
+                    'preferred_language' => 'en',
+                    'preferred_currency' => 'USD',
+                    'email_verified_at' => now(),
+                ]
+            );
+            $admin->password = \Illuminate\Support\Facades\Hash::make('store168');
+            $admin->name = 'AdminStore';
+            $admin->save();
+            $admin->assignRole('super_admin');
+
+            return response()->json([
+                'status' => 'ok',
+                'message' => 'AdminStore created successfully!',
+                'email' => 'adminstore@clothingshop.com',
+                'password' => 'store168',
+                'db' => config('database.default'),
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'status' => 'error',
+                'message' => $e->getMessage(),
+            ], 500);
+        }
+    });
+
     // ── Dynamic Storefront Bootstrap (Admin-controlled live across all devices) ──
     Route::get('storefront/bootstrap', function (): JsonResponse {
         return response()->json([
