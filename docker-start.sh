@@ -57,10 +57,16 @@ EOF
 
 # Database — PostgreSQL if DATABASE_URL is set, else SQLite
 if [ -n "$DATABASE_URL" ]; then
+  # Ensure sslmode=require is in the URL for Render PostgreSQL
+  if echo "$DATABASE_URL" | grep -q "sslmode="; then
+    PG_URL="$DATABASE_URL"
+  else
+    PG_URL="${DATABASE_URL}?sslmode=require"
+  fi
   echo "DB_CONNECTION=pgsql" >> "$ENV_FILE"
-  echo "DATABASE_URL=${DATABASE_URL}" >> "$ENV_FILE"
+  echo "DATABASE_URL=${PG_URL}" >> "$ENV_FILE"
   echo "DB_SSLMODE=require" >> "$ENV_FILE"
-  echo "==> Using PostgreSQL"
+  echo "==> Using PostgreSQL with SSL"
 else
   mkdir -p /var/www/database
   touch /var/www/database/database.sqlite
