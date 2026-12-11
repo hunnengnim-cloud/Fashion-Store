@@ -48,102 +48,77 @@ Route::prefix('v1')->group(function (): void {
     Route::get('setup-admin', function (): JsonResponse {
         $log = [];
         try {
-            $log[] = 'DB: ' . config('database.default');
+            $log[] = 'DB driver: ' . config('database.default');
+            $log[] = 'DB host: ' . config('database.connections.pgsql.host');
 
-            // Check if tables exist
-            $hasMigrations = Schema::hasTable('migrations');
-            $hasUsers = Schema::hasTable('users');
-            $hasRoles = Schema::hasTable('roles');
-            $hasModelHasRoles = Schema::hasTable('model_has_roles');
-            $hasPersonalAccessTokens = Schema::hasTable('personal_access_tokens');
+            // Test raw connection first
+            DB::statement('SELECT 1');
+            $log[] = 'DB connection: OK';
 
-            $log[] = "Tables: migrations=$hasMigrations users=$hasUsers roles=$hasRoles model_has_roles=$hasModelHasRoles";
+            // Run all pending migrations
+            \Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true]);
+            $log[] = 'Migrations: ' . trim(\Illuminate\Support\Facades\Artisan::output());
 
-            // Run migrations if needed
-            if (!$hasUsers) {
-                $log[] = 'Running migrations...';
-                \Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true]);
-                $log[] = 'Migrations done: ' . \Illuminate\Support\Facades\Artisan::output();
-                $hasUsers = Schema::hasTable('users');
-                $hasRoles = Schema::hasTable('roles');
-                $hasModelHasRoles = Schema::hasTable('model_has_roles');
-            }
-
-            // Create roles if table exists
-            if ($hasRoles) {
-                foreach (['super_admin', 'shop_admin', 'inventory_manager', 'order_manager', 'customer'] as $r) {
-                    DB::table('roles')->insertOrIgnore([
-                        'name' => $r, 'guard_name' => 'web',
-                        'created_at' => now(), 'updated_at' => now(),
-                    ]);
-                }
-                $log[] = 'Roles created';
-            }
-
-            // Create admin user
-            if ($hasUsers) {
-                $existing = User::withTrashed()->where('email', 'adminstore@clothingshop.com')->first();
-                if ($existing) {
-                    $existing->restore();
-                    $existing->forceFill([
-                        'name' => 'AdminStore',
-                        'password' => Hash::make('store168'),
-                        'is_active' => true,
-                        'email_verified_at' => now(),
-                        'deleted_at' => null,
-                    ])->save();
-                    $admin = $existing;
-                    $log[] = 'Admin updated: ID ' . $admin->id;
-                } else {
-                    $admin = User::forceCreate([
-                        'name' => 'AdminStore',
-                        'email' => 'adminstore@clothingshop.com',
-                        'password' => Hash::make('store168'),
-                        'phone' => '+85512345678',
-                        'avatar' => '/avatars/admin_avatar.jpg',
-                        'is_active' => true,
-                        'preferred_language' => 'en',
-                        'preferred_currency' => 'USD',
-                        'email_verified_at' => now(),
-                    ]);
-                    $log[] = 'Admin created: ID ' . $admin->id;
-                }
-
-                // Assign super_admin role
-                if ($hasRoles && $hasModelHasRoles) {
-                    $role = DB::table('roles')->where('name', 'super_admin')->where('guard_name', 'web')->first();
-                    if ($role) {
-                        DB::table('model_has_roles')->insertOrIgnore([
-                            'role_id' => $role->id,
-                            'model_type' => 'App\\Models\\User',
-                            'model_id' => $admin->id,
-                        ]);
-                        $log[] = 'Role assigned: super_admin';
-                    }
-                }
-
-                // Create Sanctum token for immediate use
-                $token = $admin->createToken('setup')->plainTextToken;
-
-                return response()->json([
-                    'status' => 'ok',
-                    'message' => 'AdminStore ready!',
-                    'email' => 'adminstore@clothingshop.com',
-                    'password' => 'store168',
-                    'db' => config('database.default'),
-                    'admin_id' => $admin->id,
-                    'log' => $log,
+            // Create roles
+            foreach (['super_admin', 'shop_admin', 'inventory_manager', 'order_manager', 'customer'] as $r) {
+                DB::table('roles')->insertOrIgnore([
+                    'name' => $r, 'guard_name' => 'web',
+                    'created_at' => now(), 'updated_at' => now(),
                 ]);
             }
+            $log[] = 'Roles: OK';
 
-            return response()->json(['status' => 'error', 'message' => 'users table missing', 'log' => $log], 500);
+            // Upsert AdminStore
+            $existing = User::withTrashed()->where('email', 'adminstore@clothingshop.com')->first();
+            if ($existing) {
+                $existing->deleted_at = null;
+                $existing->name = 'AdminStore';
+                $existing->password = Hash::make('store168');
+                $existing->is_active = true;
+                $existing->email_verified_at = now();
+                $existing->save();
+                $admin = $existing;
+                $log[] = 'Admin: updated ID=' . $admin->id;
+            } else {
+                $admin = new User();
+                $admin->name = 'AdminStore';
+                $admin->email = 'adminstore@clothingshop.com';
+                $admin->password = Hash::make('store168');
+                $admin->phone = '+85512345678';
+                $admin->avatar = '/avatars/admin_avatar.jpg';
+                $admin->is_active = true;
+                $admin->preferred_language = 'en';
+                $admin->preferred_currency = 'USD';
+                $admin->email_verified_at = now();
+                $admin->save();
+                $log[] = 'Admin: created ID=' . $admin->id;
+            }
+
+            // Assign role via direct insert
+            $role = DB::table('roles')->where('name', 'super_admin')->where('guard_name', 'web')->first();
+            if ($role) {
+                DB::table('model_has_roles')->insertOrIgnore([
+                    'role_id' => $role->id,
+                    'model_type' => 'App\\Models\\User',
+                    'model_id' => $admin->id,
+                ]);
+                $log[] = 'Role super_admin: assigned';
+            }
+
+            return response()->json([
+                'status' => 'ok',
+                'message' => 'AdminStore is ready! Login now.',
+                'email' => 'adminstore@clothingshop.com',
+                'password' => 'store168',
+                'db' => config('database.default'),
+                'log' => $log,
+            ]);
 
         } catch (\Throwable $e) {
             return response()->json([
                 'status' => 'error',
                 'message' => $e->getMessage(),
-                'file' => basename($e->getFile()) . ':' . $e->getLine(),
-                'db' => config('database.default'),
+                'line' => basename($e->getFile()) . ':' . $e->getLine(),
                 'log' => $log,
             ], 500);
         }
