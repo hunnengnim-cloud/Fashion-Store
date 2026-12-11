@@ -45,84 +45,60 @@ Route::prefix('v1')->group(function (): void {
     ]));
 
     // ── One-time setup: seed admin + roles into fresh PostgreSQL ──
-    Route::get('setup-admin', function (): JsonResponse {
+    Route::get('setup-admin', function () {
         $log = [];
         try {
-            $log[] = 'DB driver: ' . config('database.default');
-            $log[] = 'DB host: ' . config('database.connections.pgsql.host');
-
-            // Test raw connection first
+            $log[] = 'DB: ' . config('database.default');
             DB::statement('SELECT 1');
-            $log[] = 'DB connection: OK';
+            $log[] = 'Connection: OK';
 
-            // Run all pending migrations
-            \Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true]);
-            $log[] = 'Migrations: ' . trim(\Illuminate\Support\Facades\Artisan::output());
-
-            // Create roles
             foreach (['super_admin', 'shop_admin', 'inventory_manager', 'order_manager', 'customer'] as $r) {
-                DB::table('roles')->insertOrIgnore([
-                    'name' => $r, 'guard_name' => 'web',
-                    'created_at' => now(), 'updated_at' => now(),
-                ]);
+                DB::table('roles')->insertOrIgnore(['name' => $r, 'guard_name' => 'web', 'created_at' => now(), 'updated_at' => now()]);
             }
             $log[] = 'Roles: OK';
 
-            // Upsert AdminStore
-            $existing = User::withTrashed()->where('email', 'adminstore@clothingshop.com')->first();
+            $pw = Hash::make('store168');
+            $existing = DB::table('users')->where('email', 'adminstore@clothingshop.com')->first();
             if ($existing) {
-                $existing->deleted_at = null;
-                $existing->name = 'AdminStore';
-                $existing->password = Hash::make('store168');
-                $existing->is_active = true;
-                $existing->email_verified_at = now();
-                $existing->save();
-                $admin = $existing;
-                $log[] = 'Admin: updated ID=' . $admin->id;
+                DB::table('users')->where('email', 'adminstore@clothingshop.com')->update([
+                    'name' => 'AdminStore', 'password' => $pw, 'is_active' => true,
+                    'email_verified_at' => now(), 'deleted_at' => null, 'updated_at' => now(),
+                ]);
+                $adminId = $existing->id;
+                $log[] = 'Admin: updated ID=' . $adminId;
             } else {
-                $admin = new User();
-                $admin->name = 'AdminStore';
-                $admin->email = 'adminstore@clothingshop.com';
-                $admin->password = Hash::make('store168');
-                $admin->phone = '+85512345678';
-                $admin->avatar = '/avatars/admin_avatar.jpg';
-                $admin->is_active = true;
-                $admin->preferred_language = 'en';
-                $admin->preferred_currency = 'USD';
-                $admin->email_verified_at = now();
-                $admin->save();
-                $log[] = 'Admin: created ID=' . $admin->id;
+                $adminId = DB::table('users')->insertGetId([
+                    'name' => 'AdminStore', 'email' => 'adminstore@clothingshop.com',
+                    'password' => $pw, 'phone' => '+85512345678',
+                    'avatar' => '/avatars/admin_avatar.jpg', 'is_active' => true,
+                    'preferred_language' => 'en', 'preferred_currency' => 'USD',
+                    'email_verified_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+                ]);
+                $log[] = 'Admin: created ID=' . $adminId;
             }
 
-            // Assign role via direct insert
             $role = DB::table('roles')->where('name', 'super_admin')->where('guard_name', 'web')->first();
             if ($role) {
                 DB::table('model_has_roles')->insertOrIgnore([
-                    'role_id' => $role->id,
-                    'model_type' => 'App\\Models\\User',
-                    'model_id' => $admin->id,
+                    'role_id' => $role->id, 'model_type' => 'App\\Models\\User', 'model_id' => $adminId,
                 ]);
-                $log[] = 'Role super_admin: assigned';
+                $log[] = 'Role: assigned';
             }
 
             return response()->json([
-                'status' => 'ok',
-                'message' => 'AdminStore is ready! Login now.',
-                'email' => 'adminstore@clothingshop.com',
-                'password' => 'store168',
-                'db' => config('database.default'),
-                'log' => $log,
+                'status' => 'ok', 'message' => 'AdminStore ready! Login now.',
+                'email' => 'adminstore@clothingshop.com', 'password' => 'store168',
+                'db' => config('database.default'), 'log' => $log,
             ]);
-
         } catch (\Throwable $e) {
             return response()->json([
-                'status' => 'error',
-                'message' => $e->getMessage(),
-                'line' => basename($e->getFile()) . ':' . $e->getLine(),
-                'log' => $log,
+                'status' => 'error', 'message' => $e->getMessage(),
+                'file' => basename($e->getFile()) . ':' . $e->getLine(),
+                'db' => config('database.default'), 'log' => $log,
             ], 500);
         }
     });
+
 
     // ── Dynamic Storefront Bootstrap (Admin-controlled live across all devices) ──
     Route::get('storefront/bootstrap', function (): JsonResponse {
