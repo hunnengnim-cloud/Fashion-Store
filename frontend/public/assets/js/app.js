@@ -683,7 +683,10 @@ const TelegramReceipt = {
   BOT_USERNAME: 'ClothingOnlineShop_bot',
 
   async sendOrder(orderData) {
+    // Guard: only send if there's a real order with name, total, and items
     if (!orderData) return false;
+    if (!orderData.name || !orderData.total || orderData.total <= 0) return false;
+    if (!orderData.items || !Array.isArray(orderData.items) || orderData.items.length === 0) return false;
 
     // 1. Try sending via Backend API first
     try {
@@ -701,6 +704,7 @@ const TelegramReceipt = {
     // 2. Direct fallback to Telegram Bot API
     try {
       const text = this.formatReceipt(orderData);
+      if (!text || text.trim() === '.') return false; // Safety: never send empty message
       const url = `https://api.telegram.org/bot${this.BOT_TOKEN}/sendMessage`;
       const res = await fetch(url, {
         method: 'POST',

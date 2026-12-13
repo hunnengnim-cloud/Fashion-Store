@@ -205,6 +205,19 @@ Route::prefix('v1')->group(function (): void {
             'tracking_number' => 'nullable|string',
         ]);
 
+        // Guard: only send if there is a real order with a customer name and total amount
+        $hasName = ! empty(trim($validated['name'] ?? ''));
+        $hasTotal = ! empty($validated['total']) && floatval($validated['total']) > 0;
+        $hasItems = ! empty($validated['items']) && is_array($validated['items']) && count($validated['items']) > 0;
+
+        if (! $hasName || ! $hasTotal || ! $hasItems) {
+            return response()->json([
+                'ok' => false,
+                'skipped' => true,
+                'message' => 'Skipped: missing customer name, total amount, or order items.',
+            ]);
+        }
+
         $orderData = $validated;
         $orderData['id'] = $validated['id'] ?? $validated['order_id'] ?? 'CS-'.date('YmdHis');
 
