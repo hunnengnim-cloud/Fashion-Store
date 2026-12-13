@@ -1019,19 +1019,71 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
         setLocationConfirmed(true);
 
         try {
-          const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=18&addressdetails=1`);
-          const data = await res.json();
-          if (data && data.display_name) {
-            let fullAddr = data.display_name;
-            if (!fullAddr.toLowerCase().includes('cambodia') && !fullAddr.includes('កម្ពុជា')) {
-              fullAddr = `${fullAddr}, Cambodia`;
+          let addressSet = false;
+
+          // Method 1: BigDataCloud — free, no API key, very accurate for Cambodia
+          try {
+            const res = await fetch(
+              `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`
+            );
+            const data = await res.json();
+            if (data?.locality || data?.city) {
+              const parts = [
+                data.locality || '',
+                data.principalSubdivision || '',
+                data.city || data.countryName || 'Cambodia',
+              ].filter(Boolean);
+              // Try to get street-level detail from Nominatim too
+              let streetDetail = '';
+              try {
+                const nomRes = await fetch(
+                  `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=18&addressdetails=1&accept-language=en`,
+                  { headers: { 'User-Agent': 'FashionStoreKH/1.0' } }
+                );
+                const nomData = await nomRes.json();
+                if (nomData?.address) {
+                  const a = nomData.address;
+                  streetDetail = [
+                    a.house_number ? `#${a.house_number}` : '',
+                    a.road || a.street || a.pedestrian || '',
+                    a.suburb || a.neighbourhood || '',
+                  ].filter(Boolean).join(', ');
+                }
+              } catch { /* ignore */ }
+
+              const fullAddr = streetDetail
+                ? `${streetDetail}, ${parts.join(', ')}`
+                : parts.join(', ');
+              setAddress(fullAddr.endsWith('Cambodia') ? fullAddr : `${fullAddr}, Cambodia`);
+              addressSet = true;
             }
-            setAddress(fullAddr);
-          } else {
-            setAddress(`Current Location (${latitude.toFixed(5)}, ${longitude.toFixed(5)}), Phnom Penh, Cambodia`);
+          } catch { /* fall through */ }
+
+          // Method 2: Nominatim fallback with better address building
+          if (!addressSet) {
+            const res = await fetch(
+              `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=18&addressdetails=1&accept-language=en`,
+              { headers: { 'User-Agent': 'FashionStoreKH/1.0' } }
+            );
+            const data = await res.json();
+            if (data?.address) {
+              const a = data.address;
+              const parts = [
+                a.house_number ? `#${a.house_number}` : '',
+                a.road || a.street || a.pedestrian || '',
+                a.suburb || a.neighbourhood || a.quarter || '',
+                a.city_district || a.county || '',
+                a.city || a.town || a.village || 'Phnom Penh',
+                a.postcode || '',
+                'Cambodia',
+              ].filter(Boolean);
+              setAddress(parts.join(', '));
+            } else {
+              setAddress(`${latitude.toFixed(6)}, ${longitude.toFixed(6)}, Phnom Penh, Cambodia`);
+            }
           }
         } catch {
-          setAddress(`Current Location (${latitude.toFixed(5)}, ${longitude.toFixed(5)}), Phnom Penh, Cambodia`);
+          setAddress(`${latitude.toFixed(6)}, ${longitude.toFixed(6)}, Phnom Penh, Cambodia`);
         }
         setGpsLoading(false);
         setShowMap(true);
@@ -1055,7 +1107,7 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
         setLocationError(msg);
         notify(msg, 'error', 4500);
       },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
     );
   };
 
