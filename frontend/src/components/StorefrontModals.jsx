@@ -1889,27 +1889,86 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
               </div>
 
               <div style={{ marginBottom: 16 }}>
-                <label className="form-label" style={{ fontWeight: 700, marginBottom: 8, display: 'block' }}>{t.paymentMethodTitle} *</label>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                <label className="form-label" style={{ fontWeight: 700, marginBottom: 10, display: 'block', fontSize: 13 }}>{t.paymentMethodTitle} *</label>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                  {/* COD Button */}
                   <button
                     type="button"
-                    className={`btn ${paymentMethod === 'cod' ? 'btn-primary' : 'btn-outline'}`}
                     onClick={() => setPaymentMethod('cod')}
-                    style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '12px 10px', height: 'auto', gap: 4 }}
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      padding: '18px 12px',
+                      height: 100,
+                      gap: 6,
+                      borderRadius: 18,
+                      border: paymentMethod === 'cod' ? '2.5px solid var(--accent, #c5a059)' : '2px solid var(--border, #e5e7eb)',
+                      background: paymentMethod === 'cod'
+                        ? 'linear-gradient(135deg, rgba(212,175,55,0.15) 0%, rgba(212,175,55,0.05) 100%)'
+                        : 'var(--card-bg, #fff)',
+                      boxShadow: paymentMethod === 'cod'
+                        ? '0 4px 20px rgba(212,175,55,0.25)'
+                        : '0 2px 8px rgba(0,0,0,0.06)',
+                      cursor: 'pointer',
+                      transition: 'all 0.2s ease',
+                      position: 'relative',
+                      overflow: 'hidden',
+                    }}
                   >
-                    <span style={{ fontSize: 20 }}>💵</span>
-                    <span style={{ fontWeight: 700, fontSize: 13 }}>{t.methodCodTitle}</span>
-                    <span style={{ fontSize: 10.5, opacity: 0.85 }}>{t.methodCodSub}</span>
+                    {paymentMethod === 'cod' && (
+                      <span style={{
+                        position: 'absolute', top: 8, right: 8,
+                        width: 18, height: 18, borderRadius: '50%',
+                        background: 'var(--accent, #c5a059)',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        fontSize: 10, color: '#000', fontWeight: 900,
+                      }}>✓</span>
+                    )}
+                    <span style={{ fontSize: 26, lineHeight: 1 }}>💵</span>
+                    <span style={{ fontWeight: 800, fontSize: 12.5, color: paymentMethod === 'cod' ? 'var(--accent, #c5a059)' : 'var(--text-primary)', textAlign: 'center', lineHeight: 1.3 }}>{t.methodCodTitle}</span>
+                    <span style={{ fontSize: 10, opacity: 0.7, textAlign: 'center', lineHeight: 1.3, color: 'var(--text-secondary)' }}>{t.methodCodSub}</span>
                   </button>
+
+                  {/* KHQR Button */}
                   <button
                     type="button"
-                    className={`btn ${paymentMethod === 'khqr' ? 'btn-primary' : 'btn-outline'}`}
                     onClick={() => setPaymentMethod('khqr')}
-                    style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '12px 10px', height: 'auto', gap: 4 }}
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      padding: '18px 12px',
+                      height: 100,
+                      gap: 6,
+                      borderRadius: 18,
+                      border: paymentMethod === 'khqr' ? '2.5px solid var(--accent, #c5a059)' : '2px solid var(--border, #e5e7eb)',
+                      background: paymentMethod === 'khqr'
+                        ? 'linear-gradient(135deg, rgba(212,175,55,0.15) 0%, rgba(212,175,55,0.05) 100%)'
+                        : 'var(--card-bg, #fff)',
+                      boxShadow: paymentMethod === 'khqr'
+                        ? '0 4px 20px rgba(212,175,55,0.25)'
+                        : '0 2px 8px rgba(0,0,0,0.06)',
+                      cursor: 'pointer',
+                      transition: 'all 0.2s ease',
+                      position: 'relative',
+                      overflow: 'hidden',
+                    }}
                   >
-                    <span style={{ fontSize: 20 }}>🇰🇭</span>
-                    <span style={{ fontWeight: 700, fontSize: 13 }}>{t.methodKhqrTitle}</span>
-                    <span style={{ fontSize: 10.5, opacity: 0.85 }}>{t.methodKhqrSub}</span>
+                    {paymentMethod === 'khqr' && (
+                      <span style={{
+                        position: 'absolute', top: 8, right: 8,
+                        width: 18, height: 18, borderRadius: '50%',
+                        background: 'var(--accent, #c5a059)',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        fontSize: 10, color: '#000', fontWeight: 900,
+                      }}>✓</span>
+                    )}
+                    <span style={{ fontSize: 26, lineHeight: 1 }}>🇰🇭</span>
+                    <span style={{ fontWeight: 800, fontSize: 12.5, color: paymentMethod === 'khqr' ? 'var(--accent, #c5a059)' : 'var(--text-primary)', textAlign: 'center', lineHeight: 1.3 }}>{t.methodKhqrTitle}</span>
+                    <span style={{ fontSize: 10, opacity: 0.7, textAlign: 'center', lineHeight: 1.3, color: 'var(--text-secondary)' }}>{t.methodKhqrSub}</span>
                   </button>
                 </div>
 
