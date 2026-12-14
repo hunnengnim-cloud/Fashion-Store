@@ -22,6 +22,7 @@ use App\Services\EmailVerificationService;
 use App\Services\TelegramService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -49,18 +50,18 @@ Route::prefix('v1')->group(function (): void {
         $log = [];
         try {
             // 1. Test connection
-            $log[] = 'DB: ' . config('database.default');
-            \Illuminate\Support\Facades\DB::statement('SELECT 1');
+            $log[] = 'DB: '.config('database.default');
+            DB::statement('SELECT 1');
             $log[] = 'Connection: OK';
 
             // 2. Run migrations
-            \Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true]);
+            Artisan::call('migrate', ['--force' => true]);
             $log[] = 'Migrate: done';
 
             // 3. Create roles directly
             $roles = ['super_admin', 'shop_admin', 'inventory_manager', 'order_manager', 'customer'];
             foreach ($roles as $r) {
-                \Illuminate\Support\Facades\DB::table('roles')->insertOrIgnore([
+                DB::table('roles')->insertOrIgnore([
                     'name' => $r, 'guard_name' => 'web',
                     'created_at' => now(), 'updated_at' => now(),
                 ]);
@@ -68,12 +69,12 @@ Route::prefix('v1')->group(function (): void {
             $log[] = 'Roles: OK';
 
             // 4. Create admin user
-            $pw = \Illuminate\Support\Facades\Hash::make('store168');
-            $existing = \Illuminate\Support\Facades\DB::table('users')
+            $pw = Hash::make('store168');
+            $existing = DB::table('users')
                 ->where('email', 'adminstore@clothingshop.com')->first();
 
             if ($existing) {
-                \Illuminate\Support\Facades\DB::table('users')
+                DB::table('users')
                     ->where('email', 'adminstore@clothingshop.com')
                     ->update([
                         'name' => 'AdminStore', 'password' => $pw,
@@ -81,9 +82,9 @@ Route::prefix('v1')->group(function (): void {
                         'email_verified_at' => now(), 'updated_at' => now(),
                     ]);
                 $adminId = $existing->id;
-                $log[] = 'Admin: updated ID=' . $adminId;
+                $log[] = 'Admin: updated ID='.$adminId;
             } else {
-                $adminId = \Illuminate\Support\Facades\DB::table('users')->insertGetId([
+                $adminId = DB::table('users')->insertGetId([
                     'name' => 'AdminStore',
                     'email' => 'adminstore@clothingshop.com',
                     'password' => $pw,
@@ -96,14 +97,14 @@ Route::prefix('v1')->group(function (): void {
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
-                $log[] = 'Admin: created ID=' . $adminId;
+                $log[] = 'Admin: created ID='.$adminId;
             }
 
             // 5. Assign super_admin role
-            $role = \Illuminate\Support\Facades\DB::table('roles')
+            $role = DB::table('roles')
                 ->where('name', 'super_admin')->where('guard_name', 'web')->first();
             if ($role) {
-                \Illuminate\Support\Facades\DB::table('model_has_roles')->insertOrIgnore([
+                DB::table('model_has_roles')->insertOrIgnore([
                     'role_id' => $role->id,
                     'model_type' => 'App\Models\User',
                     'model_id' => $adminId,
@@ -120,17 +121,16 @@ Route::prefix('v1')->group(function (): void {
                 'log' => $log,
             ]);
 
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             return response()->json([
                 'status' => 'error',
                 'message' => $e->getMessage(),
-                'file' => basename($e->getFile()) . ':' . $e->getLine(),
+                'file' => basename($e->getFile()).':'.$e->getLine(),
                 'db' => config('database.default'),
                 'log' => $log,
             ], 500);
         }
     });
-
 
     // ── Dynamic Storefront Bootstrap (Admin-controlled live across all devices) ──
     Route::get('storefront/bootstrap', function (): JsonResponse {
@@ -205,16 +205,38 @@ Route::prefix('v1')->group(function (): void {
             'tracking_number' => 'nullable|string',
         ]);
 
-        // Guard: only send if there is a real order with a customer name and total amount
-        $hasName = ! empty(trim($validated['name'] ?? ''));
+        // ── Guard: trim + real-content checks ────────────────────
+        // 1. Name must exist and have actual characters after trim() (not empty or just ".")
+        $name = trim((string) ($validated['name'] ?? ''));
+        $nameChars = preg_replace('/[\s.\-_*~•·]+/u', '', $name);
+        $hasName = $name !== '' && $name !== '.' && $name !== '-' && mb_strlen((string) $nameChars) >= 2;
+
+        // 2. Total must be a real positive number
         $hasTotal = ! empty($validated['total']) && floatval($validated['total']) > 0;
-        $hasItems = ! empty($validated['items']) && is_array($validated['items']) && count($validated['items']) > 0;
+
+        // 3. Items must exist and have at least one real item with actual characters (not just ".")
+        $items = $validated['items'] ?? [];
+        $hasItems = is_array($items) && count($items) > 0;
+        if ($hasItems) {
+            $realItems = array_filter($items, function ($item) {
+                $itemName = trim(is_array($item) ? (string) ($item['name'] ?? '') : (string) $item);
+                $itemChars = preg_replace('/[\s.\-_*~•·]+/u', '', $itemName);
+
+                return $itemName !== '' && $itemName !== '.' && $itemChars !== null && $itemChars !== '';
+            });
+            $hasItems = count($realItems) > 0;
+        }
 
         if (! $hasName || ! $hasTotal || ! $hasItems) {
             return response()->json([
                 'ok' => false,
                 'skipped' => true,
-                'message' => 'Skipped: missing customer name, total amount, or order items.',
+                'reason' => [
+                    'has_name' => $hasName,
+                    'has_total' => $hasTotal,
+                    'has_items' => $hasItems,
+                ],
+                'message' => 'Skipped: data is empty, dot-only, or missing required order fields.',
             ]);
         }
 

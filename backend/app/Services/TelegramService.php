@@ -21,10 +21,50 @@ class TelegramService
     }
 
     /**
+     * Check whether a value has actual meaningful characters (not empty, whitespace-only, or just ".").
+     */
+    protected function hasActualCharacters(mixed $value): bool
+    {
+        $trimmed = trim((string) ($value ?? ''));
+        if ($trimmed === '' || $trimmed === '.' || $trimmed === '-') {
+            return false;
+        }
+
+        $meaningful = preg_replace('/[\s.\-_*~•·]+/u', '', $trimmed);
+
+        return $meaningful !== null && $meaningful !== '';
+    }
+
+    /**
      * Send an order receipt to the configured Telegram chat.
      */
     public function sendOrderReceipt(array $order): array
     {
+        // ── Trim + real-content guard ────────────────────────────
+        // Remove spaces with trim() and verify actual characters exist (not empty or just ".")
+        $name = trim((string) ($order['name'] ?? ''));
+        $total = floatval($order['total'] ?? 0);
+        $items = $order['items'] ?? [];
+
+        if (! $this->hasActualCharacters($name) || mb_strlen(preg_replace('/[\s.\-_*~•·]+/u', '', $name)) < 2) {
+            return ['ok' => false, 'skipped' => true, 'message' => 'Skipped: customer name is empty, spaces, or just a dot (.).'];
+        }
+        if ($total <= 0) {
+            return ['ok' => false, 'skipped' => true, 'message' => 'Skipped: order total is zero.'];
+        }
+        if (! is_array($items) || count($items) === 0) {
+            return ['ok' => false, 'skipped' => true, 'message' => 'Skipped: no order items.'];
+        }
+
+        $validItems = array_filter($items, function ($item) {
+            $itemName = trim(is_array($item) ? (string) ($item['name'] ?? '') : (string) $item);
+
+            return $this->hasActualCharacters($itemName);
+        });
+        if (count($validItems) === 0) {
+            return ['ok' => false, 'skipped' => true, 'message' => 'Skipped: order items are empty or only contain dots (.).'];
+        }
+
         $chatId = $this->resolveChatId();
 
         if (! $chatId) {
@@ -36,7 +76,17 @@ class TelegramService
             ];
         }
 
-        $message = $this->buildReceiptMessage($order);
+        $message = trim($this->buildReceiptMessage($order));
+        $plainText = trim(strip_tags($message));
+        if (! $this->hasActualCharacters($plainText)) {
+            Log::info('Telegram: Skipped sending empty or dot-only message.');
+
+            return [
+                'ok' => false,
+                'skipped' => true,
+                'message' => 'Skipped: Telegram message is empty or only contains a dot (.).',
+            ];
+        }
 
         try {
             $response = Http::timeout(10)->post("https://api.telegram.org/bot{$this->botToken}/sendMessage", [

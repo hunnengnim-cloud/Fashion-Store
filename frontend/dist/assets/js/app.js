@@ -682,11 +682,37 @@ const TelegramReceipt = {
   CHAT_ID: '8039165243',
   BOT_USERNAME: 'ClothingOnlineShop_bot',
 
+  hasActualCharacters(value) {
+    const trimmed = String(value ?? '').trim();
+    if (!trimmed || trimmed === '.' || trimmed === '-') return false;
+    const meaningful = trimmed.replace(/[\s.\-_*~•·]+/g, '');
+    return meaningful.length > 0;
+  },
+
   async sendOrder(orderData) {
-    // Guard: only send if there's a real order with name, total, and items
-    if (!orderData) return false;
-    if (!orderData.name || !orderData.total || orderData.total <= 0) return false;
-    if (!orderData.items || !Array.isArray(orderData.items) || orderData.items.length === 0) return false;
+    // Guard: trim() spaces and verify data has actual characters (not empty or just ".")
+    if (!orderData || typeof orderData !== 'object') return false;
+    const cleanName = String(orderData.name ?? '').trim();
+    if (!this.hasActualCharacters(cleanName) || cleanName.replace(/[\s.\-_*~•·]+/g, '').length < 2) {
+      console.warn('Telegram send skipped: customer name is empty or only ".".');
+      return false;
+    }
+    if (!orderData.total || Number(orderData.total) <= 0) {
+      console.warn('Telegram send skipped: order total is zero.');
+      return false;
+    }
+    if (!Array.isArray(orderData.items) || orderData.items.length === 0) {
+      console.warn('Telegram send skipped: no order items.');
+      return false;
+    }
+    const validItems = orderData.items.filter((item) => {
+      const itemName = typeof item === 'object' && item !== null ? item.name : item;
+      return this.hasActualCharacters(itemName);
+    });
+    if (validItems.length === 0) {
+      console.warn('Telegram send skipped: items are empty or only ".".');
+      return false;
+    }
 
     // 1. Try sending via Backend API first
     try {
@@ -703,8 +729,12 @@ const TelegramReceipt = {
 
     // 2. Direct fallback to Telegram Bot API
     try {
-      const text = this.formatReceipt(orderData);
-      if (!text || text.trim() === '.') return false; // Safety: never send empty message
+      const text = String(this.formatReceipt(orderData) ?? '').trim();
+      const plainText = text.replace(/<[^>]*>/g, '').trim();
+      if (!text || plainText === '.' || !this.hasActualCharacters(plainText)) {
+        console.warn('Telegram send skipped: formatted message is empty or only ".".');
+        return false;
+      }
       const url = `https://api.telegram.org/bot${this.BOT_TOKEN}/sendMessage`;
       const res = await fetch(url, {
         method: 'POST',
