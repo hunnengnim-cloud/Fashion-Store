@@ -187,6 +187,9 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
   const [craftCms, setCraftCms] = useState(() => getSiteCms()?.craft || {});
   const [savingCraft, setSavingCraft] = useState(false);
 
+  const [contactCms, setContactCms] = useState(() => getSiteCms()?.contact || {});
+  const [savingContact, setSavingContact] = useState(false);
+
   const [heroCms, setHeroCms] = useState(() => getSiteCms()?.hero || {});
   const [savingHero, setSavingHero] = useState(false);
 
@@ -1868,6 +1871,22 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
       }, 300);
     } catch {
       setSavingCraft(false);
+      notify(lang === 'km' ? 'មិនអាចរក្សាទុកបានទេ។' : 'Could not save.', 'error');
+    }
+  };
+
+  const handleSaveContact = (e) => {
+    e.preventDefault();
+    setSavingContact(true);
+    try {
+      const currentCms = getSiteCms();
+      saveSiteCms({ ...currentCms, contact: contactCms });
+      setTimeout(() => {
+        setSavingContact(false);
+        notify(lang === 'km' ? 'បានរក្សាទុកព័ត៌មានទំនាក់ទំនងដោយជោគជ័យ! 🎉' : 'Contact info saved! 🎉', 'success');
+      }, 300);
+    } catch {
+      setSavingContact(false);
       notify(lang === 'km' ? 'មិនអាចរក្សាទុកបានទេ។' : 'Could not save.', 'error');
     }
   };
@@ -4951,6 +4970,130 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                   <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
                     <button type="submit" disabled={savingCraft} className="btn btn-primary" style={{ padding: '14px 36px', borderRadius: 999, fontSize: 14, fontWeight: 800, background: 'linear-gradient(135deg, #d4af37 0%, #b8860b 100%)', borderColor: '#d4af37', color: '#0b0f19', boxShadow: '0 4px 18px rgba(212,175,55,0.35)', cursor: savingCraft ? 'not-allowed' : 'pointer' }}>
                       {savingCraft ? (lang === 'km' ? '⏳ កំពុងរក្សាតុក…' : '⏳ Saving…') : (lang === 'km' ? '✓ រក្សាតុក Art of Fashion' : '✓ Save Art of Fashion Section')}
+                    </button>
+                  </div>
+
+                </form>
+              </div>
+
+              {/* ── Contact Section Editor ── */}
+              <div style={{ marginTop: 40 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 22, padding: '20px 24px', background: 'linear-gradient(135deg, rgba(16,185,129,0.08) 0%, rgba(16,185,129,0.02) 100%)', border: '1px solid rgba(16,185,129,0.2)', borderRadius: 18 }}>
+                  <div style={{ fontSize: 34 }}>📍</div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: 10, fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.18em', color: '#10b981', marginBottom: 4 }}>
+                      {lang === 'km' ? 'ការកែប្រែព័ត៌មានទំនាក់ទំនង' : 'Contact Info Editor'}
+                    </div>
+                    <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>
+                      {lang === 'km' ? 'ព័ត៌មានទំនាក់ទំនង' : 'Contact Information'}
+                    </h3>
+                    <p style={{ margin: '3px 0 0', color: 'var(--text-secondary)', fontSize: 12.5 }}>
+                      {lang === 'km' ? 'កែប្រែអាសយដ្ឋាន លេខទូរស័ព្ទ និងអ៊ីមែលហាង' : 'Edit store address, phone numbers and email addresses'}
+                    </p>
+                  </div>
+                  <div style={{ fontSize: 11, fontWeight: 700, padding: '5px 12px', background: 'rgba(16,185,129,0.12)', color: '#10b981', borderRadius: 20, border: '1px solid rgba(16,185,129,0.25)', whiteSpace: 'nowrap' }}>
+                    {lang === 'km' ? 'ផ្ទាំងមុខហាង' : 'Live Storefront'}
+                  </div>
+                </div>
+
+                <form onSubmit={handleSaveContact} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+
+                  {/* Address Card */}
+                  <div style={{ background: 'var(--card-bg)', border: '1px solid var(--border)', borderRadius: 18, overflow: 'hidden' }}>
+                    <div style={{ padding: '12px 20px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(255,255,255,0.025)' }}>
+                      <span style={{ fontSize: 15 }}>📍</span>
+                      <span style={{ fontWeight: 800, fontSize: 13.5 }}>{lang === 'km' ? 'អាសយដ្ឋានហាង' : 'Store Address'}</span>
+                    </div>
+                    <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+                      <div className="form-group">
+                        <label className="form-label" style={{ fontSize: 12, fontWeight: 700, marginBottom: 5, display: 'block' }}>
+                          {lang === 'km' ? 'អាសយដ្ឋាន' : 'Full Address'}
+                        </label>
+                        <input className="form-control" style={{ borderRadius: 10, fontSize: 13 }} value={contactCms.address || ''} onChange={(e) => setContactCms({ ...contactCms, address: e.target.value })} placeholder="123 Preah Norodom Blvd, Phnom Penh 12302" />
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                        <div className="form-group">
+                          <label className="form-label" style={{ fontSize: 12, fontWeight: 700, marginBottom: 5, display: 'flex', alignItems: 'center', gap: 5 }}>
+                            <span style={{ background: 'var(--accent)', color: '#000', fontSize: 9, fontWeight: 900, padding: '2px 7px', borderRadius: 4 }}>EN</span>
+                            {lang === 'km' ? 'តំបន់/ស្រុក' : 'District / Area'}
+                          </label>
+                          <input className="form-control" style={{ borderRadius: 10, fontSize: 13 }} value={contactCms.district || ''} onChange={(e) => setContactCms({ ...contactCms, district: e.target.value })} placeholder="BKK1 Fashion District" />
+                        </div>
+                        <div className="form-group">
+                          <label className="form-label" style={{ fontSize: 12, fontWeight: 700, marginBottom: 5, display: 'flex', alignItems: 'center', gap: 5 }}>
+                            <span style={{ background: '#1a56db', color: '#fff', fontSize: 9, fontWeight: 900, padding: '2px 7px', borderRadius: 4 }}>KM</span>
+                            {lang === 'km' ? 'តំបន់/ស្រុក' : 'District / Area'}
+                          </label>
+                          <input className="form-control" style={{ borderRadius: 10, fontSize: 13 }} value={contactCms.districtKm || ''} onChange={(e) => setContactCms({ ...contactCms, districtKm: e.target.value })} placeholder="តំបន់ម៉ូដ BKK1 ភ្នំពេញ" />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Phone Card */}
+                  <div style={{ background: 'var(--card-bg)', border: '1px solid var(--border)', borderRadius: 18, overflow: 'hidden' }}>
+                    <div style={{ padding: '12px 20px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(255,255,255,0.025)' }}>
+                      <span style={{ fontSize: 15 }}>📞</span>
+                      <span style={{ fontWeight: 800, fontSize: 13.5 }}>{lang === 'km' ? 'លេខទូរស័ព្ទ' : 'Phone Numbers'}</span>
+                    </div>
+                    <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                        <div className="form-group">
+                          <label className="form-label" style={{ fontSize: 12, fontWeight: 700, marginBottom: 5, display: 'block' }}>
+                            {lang === 'km' ? 'លេខទូទៅ (Main)' : 'Main Phone'}
+                          </label>
+                          <input className="form-control" style={{ borderRadius: 10, fontSize: 13 }} value={contactCms.phone1 || ''} onChange={(e) => setContactCms({ ...contactCms, phone1: e.target.value })} placeholder="+855 02 123 4567" />
+                        </div>
+                        <div className="form-group">
+                          <label className="form-label" style={{ fontSize: 12, fontWeight: 700, marginBottom: 5, display: 'block' }}>
+                            {lang === 'km' ? 'លេខសេវាកម្ម (Support)' : 'Support Phone'}
+                          </label>
+                          <input className="form-control" style={{ borderRadius: 10, fontSize: 13 }} value={contactCms.phone2 || ''} onChange={(e) => setContactCms({ ...contactCms, phone2: e.target.value })} placeholder="+855 02 123 4568" />
+                        </div>
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                        <div className="form-group">
+                          <label className="form-label" style={{ fontSize: 12, fontWeight: 700, marginBottom: 5, display: 'flex', alignItems: 'center', gap: 5 }}>
+                            <span style={{ background: 'var(--accent)', color: '#000', fontSize: 9, fontWeight: 900, padding: '2px 7px', borderRadius: 4 }}>EN</span>
+                            {lang === 'km' ? 'ម៉ោងធ្វើការ' : 'Business Hours'}
+                          </label>
+                          <input className="form-control" style={{ borderRadius: 10, fontSize: 13 }} value={contactCms.hours || ''} onChange={(e) => setContactCms({ ...contactCms, hours: e.target.value })} placeholder="Mon-Fri, 9AM-6PM ICT" />
+                        </div>
+                        <div className="form-group">
+                          <label className="form-label" style={{ fontSize: 12, fontWeight: 700, marginBottom: 5, display: 'flex', alignItems: 'center', gap: 5 }}>
+                            <span style={{ background: '#1a56db', color: '#fff', fontSize: 9, fontWeight: 900, padding: '2px 7px', borderRadius: 4 }}>KM</span>
+                            {lang === 'km' ? 'ម៉ោងធ្វើការ' : 'Business Hours'}
+                          </label>
+                          <input className="form-control" style={{ borderRadius: 10, fontSize: 13 }} value={contactCms.hoursKm || ''} onChange={(e) => setContactCms({ ...contactCms, hoursKm: e.target.value })} placeholder="ច័ន្ទ-សុក្រ ៩ព្រឹក-៦ល្ងាច" />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Email Card */}
+                  <div style={{ background: 'var(--card-bg)', border: '1px solid var(--border)', borderRadius: 18, overflow: 'hidden' }}>
+                    <div style={{ padding: '12px 20px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(255,255,255,0.025)' }}>
+                      <span style={{ fontSize: 15 }}>✉️</span>
+                      <span style={{ fontWeight: 800, fontSize: 13.5 }}>{lang === 'km' ? 'អ៊ីមែល' : 'Email Addresses'}</span>
+                    </div>
+                    <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+                      {[
+                        { key: 'emailGeneral', label: lang === 'km' ? 'អ៊ីមែលទូទៅ (General)' : 'General Email', placeholder: 'hello@noir.fashion' },
+                        { key: 'emailSupport', label: lang === 'km' ? 'អ៊ីមែលសេវាកម្ម (Support)' : 'Support Email', placeholder: 'support@noir.fashion' },
+                        { key: 'emailPress', label: lang === 'km' ? 'អ៊ីមែល Press' : 'Press Email', placeholder: 'press@noir.fashion' },
+                      ].map((f) => (
+                        <div key={f.key} className="form-group">
+                          <label className="form-label" style={{ fontSize: 12, fontWeight: 700, marginBottom: 5, display: 'block' }}>{f.label}</label>
+                          <input type="email" className="form-control" style={{ borderRadius: 10, fontSize: 13 }} value={contactCms[f.key] || ''} onChange={(e) => setContactCms({ ...contactCms, [f.key]: e.target.value })} placeholder={f.placeholder} />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Save Button */}
+                  <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                    <button type="submit" disabled={savingContact} className="btn btn-primary" style={{ padding: '14px 36px', borderRadius: 999, fontSize: 14, fontWeight: 800, background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', borderColor: '#10b981', color: '#fff', boxShadow: '0 4px 18px rgba(16,185,129,0.35)', cursor: savingContact ? 'not-allowed' : 'pointer' }}>
+                      {savingContact ? (lang === 'km' ? '⏳ កំពុងរក្សាទុក…' : '⏳ Saving…') : (lang === 'km' ? '✓ រក្សាទុកព័ត៌មានទំនាក់ទំនង' : '✓ Save Contact Info')}
                     </button>
                   </div>
 

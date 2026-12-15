@@ -160,6 +160,7 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
   const [layout, setLayout] = useState(() => getStorefrontLayout());
   const [footerCms, setFooterCms] = useState(() => getSiteCms()?.footer || {});
   const [craftCms, setCraftCms] = useState(() => getSiteCms()?.craft || {});
+  const [contactCms, setContactCms] = useState(() => getSiteCms()?.contact || {});
   const [cart, setCart] = useState(() => getCart());
   const [wishlist, setWishlist] = useState(() => getWishlist());
   const [orders, setOrders] = useState(() => getOrders());
@@ -257,6 +258,7 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
       setAllCategories(getCategories());
       setFooterCms(getSiteCms()?.footer || {});
       setCraftCms(getSiteCms()?.craft || {});
+      setContactCms(getSiteCms()?.contact || {});
     };
 
     const onStorage = (e) => {
@@ -1573,9 +1575,8 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
                 </div>
                 <div className="contact-info-content">
                   <h4>{lang === 'km' ? 'អញ្ជើញមកកាន់ហាងផ្ទាល់' : 'VISIT OUR FLAGSHIP STORE'}</h4>
-                  <p>123 Preah Norodom Blvd</p>
-                  <p>Phnom Penh, Cambodia 12302</p>
-                  <p className="contact-info-sub">{lang === 'km' ? 'តំបន់ម៉ូដ BKK1 ភ្នំពេញ' : 'BKK1 Fashion District'}</p>
+                  <p>{contactCms.address || '123 Preah Norodom Blvd, Phnom Penh 12302'}</p>
+                  <p className="contact-info-sub">{lang === 'km' ? (contactCms.districtKm || 'តំបន់ម៉ូដ BKK1 ភ្នំពេញ') : (contactCms.district || 'BKK1 Fashion District')}</p>
                 </div>
               </div>
 
@@ -1585,9 +1586,9 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
                 </div>
                 <div className="contact-info-content">
                   <h4>{lang === 'km' ? 'ទូរស័ព្ទមកកាន់យើងខ្ញុំ' : 'CALL US'}</h4>
-                  <p>{lang === 'km' ? 'ទូទៅ' : 'Main'}: <a href="tel:+85523888999" className="contact-touch-link">+855 02 123 4567</a></p>
-                  <p>{lang === 'km' ? 'សេវាកម្ម' : 'Support'}: <a href="tel:+855967776655" className="contact-touch-link">+855 02 123 4568</a></p>
-                  <p className="contact-info-sub">{lang === 'km' ? 'ច័ន្ទ-សុក្រ ៩ព្រឹក-៦ល្ងាច' : 'Mon-Fri, 9AM-6PM ICT'}</p>
+                  <p>{lang === 'km' ? 'ទូទៅ' : 'Main'}: <a href={`tel:${contactCms.phone1 || '+85502123456​7'}`} className="contact-touch-link">{contactCms.phone1 || '+855 02 123 4567'}</a></p>
+                  <p>{lang === 'km' ? 'សេវាកម្ម' : 'Support'}: <a href={`tel:${contactCms.phone2 || '+85502123456​8'}`} className="contact-touch-link">{contactCms.phone2 || '+855 02 123 4568'}</a></p>
+                  <p className="contact-info-sub">{lang === 'km' ? (contactCms.hoursKm || 'ច័ន្ទ-សុក្រ ៩ព្រឹក-៦ល្ងាច') : (contactCms.hours || 'Mon-Fri, 9AM-6PM ICT')}</p>
                 </div>
               </div>
 
@@ -1597,9 +1598,9 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
                 </div>
                 <div className="contact-info-content">
                   <h4>{lang === 'km' ? 'ផ្ញើអ៊ីមែល' : 'EMAIL US'}</h4>
-                  <p>{lang === 'km' ? 'ទូទៅ' : 'General'}: <a href="mailto:hello@fashionstore.kh" className="contact-touch-link">hello@noir.fashion</a></p>
-                  <p>{lang === 'km' ? 'សេវាកម្ម' : 'Support'}: <a href="mailto:support@fashionstore.kh" className="contact-touch-link">support@noir.fashion</a></p>
-                  <p>Press: <a href="mailto:press@fashionstore.kh" className="contact-touch-link">press@noir.fashion</a></p>
+                  <p>{lang === 'km' ? 'ទូទៅ' : 'General'}: <a href={`mailto:${contactCms.emailGeneral || 'hello@noir.fashion'}`} className="contact-touch-link">{contactCms.emailGeneral || 'hello@noir.fashion'}</a></p>
+                  <p>{lang === 'km' ? 'សេវាកម្ម' : 'Support'}: <a href={`mailto:${contactCms.emailSupport || 'support@noir.fashion'}`} className="contact-touch-link">{contactCms.emailSupport || 'support@noir.fashion'}</a></p>
+                  <p>Press: <a href={`mailto:${contactCms.emailPress || 'press@noir.fashion'}`} className="contact-touch-link">{contactCms.emailPress || 'press@noir.fashion'}</a></p>
                 </div>
               </div>
             </div>
