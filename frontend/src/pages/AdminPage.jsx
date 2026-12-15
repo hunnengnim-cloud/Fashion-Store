@@ -3190,357 +3190,160 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
 
           {/* ── 3. ORDERS ── */}
           {activeTab === 'orders' && (
-            <div className="react-card">
-              {/* Order Status Filter Pills */}
-              <div className="admin-category-chips">
-                {['all', 'pending', 'confirmed', 'processing', 'shipped', 'delivered'].map((st) => (
-                  <button
-                    key={st}
-                    type="button"
-                    className={`admin-cat-chip ${orderStatusFilter === st ? 'is-active' : ''}`}
-                    onClick={() => setOrderStatusFilter(st)}
-                  >
-                    <span>
-                      {st === 'all'
-                        ? t.orders.filterAll
-                        : st === 'pending'
-                        ? t.orders.filterPending
-                        : st === 'confirmed'
-                        ? t.orders.filterConfirmed
-                        : st === 'processing'
-                        ? t.orders.filterProcessing
-                        : st === 'shipped'
-                        ? t.orders.filterShipped
-                        : t.orders.filterDelivered}
-                    </span>
-                    <span style={{ opacity: 0.65, fontSize: 11, marginLeft: 4 }}>
-                      ({st === 'all' ? orders.length : orderCounts[st] || 0})
-                    </span>
-                  </button>
-                ))}
+            <div>
+              {/* Filter Pills */}
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 20 }}>
+                {[
+                  { id: 'all',        icon: '📋', color: null },
+                  { id: 'pending',    icon: '⏳', color: '#f59e0b' },
+                  { id: 'confirmed',  icon: '✅', color: '#3b82f6' },
+                  { id: 'processing', icon: '📦', color: '#8b5cf6' },
+                  { id: 'shipped',    icon: '🚚', color: '#0ea5e9' },
+                  { id: 'delivered',  icon: '🎉', color: '#10b981' },
+                ].map(({ id, icon, color }) => {
+                  const isActive = orderStatusFilter === id;
+                  const count = id === 'all' ? orders.length : (orderCounts[id] || 0);
+                  const label = id === 'all' ? t.orders.filterAll : id === 'pending' ? t.orders.filterPending : id === 'confirmed' ? t.orders.filterConfirmed : id === 'processing' ? t.orders.filterProcessing : id === 'shipped' ? t.orders.filterShipped : t.orders.filterDelivered;
+                  return (
+                    <button key={id} type="button" onClick={() => setOrderStatusFilter(id)} style={{
+                      display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 16px',
+                      borderRadius: 999, fontSize: 12.5, fontWeight: 700, cursor: 'pointer',
+                      border: isActive ? 'none' : '1.5px solid var(--border)',
+                      background: isActive ? (color ? `linear-gradient(135deg,${color}dd,${color}99)` : 'linear-gradient(135deg,#d4af37,#b8860b)') : 'var(--card-bg)',
+                      color: isActive ? '#fff' : 'var(--text-secondary)',
+                      boxShadow: isActive ? `0 4px 14px ${color||'#d4af37'}44` : '0 1px 4px rgba(0,0,0,0.04)',
+                      transition: 'all 0.2s ease',
+                    }}>
+                      <span>{icon}</span><span>{label}</span>
+                      <span style={{ background: isActive ? 'rgba(255,255,255,0.25)' : 'rgba(0,0,0,0.06)', borderRadius: 999, padding: '1px 7px', fontSize: 11 }}>{count}</span>
+                    </button>
+                  );
+                })}
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
-                <h3 style={{ margin: 0, fontWeight: 800, fontSize: 16, color: 'var(--text-primary)' }}>
-                  {t.orders.customerOrders} ({filteredOrders.length})
-                </h3>
+              {/* Toolbar */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 20, padding: '14px 18px', background: 'var(--card-bg)', border: '1px solid var(--border)', borderRadius: 16 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <span style={{ fontSize: 20 }}>📦</span>
+                  <div>
+                    <div style={{ fontWeight: 800, fontSize: 15 }}>{t.orders.customerOrders}</div>
+                    <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{filteredOrders.length} {lang === 'km' ? 'ការបញ្ជាទិញ' : 'orders'}</div>
+                  </div>
+                </div>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                  <input
-                    className="form-control luxury-search-pill"
-                    placeholder={t.orders.searchPlaceholder}
-                    value={orderSearch}
+                  <input className="form-control" placeholder={t.orders.searchPlaceholder} value={orderSearch}
                     onChange={(e) => setOrderSearch(e.target.value)}
-                    style={{ width: 250, height: 38, borderRadius: 999, padding: '0 16px', fontSize: 12.5 }}
-                  />
-                  <select
-                    className="sort-select luxury-select-pill"
-                    value={orderStatusFilter}
-                    onChange={(e) => setOrderStatusFilter(e.target.value)}
-                    style={{ height: 38, borderRadius: 999, padding: '0 14px', fontSize: 12.5 }}
-                  >
-                    <option value="all">{t.orders.allStatuses}</option>
-                    <option value="pending">{t.orders.filterPending}</option>
-                    <option value="confirmed">{t.orders.filterConfirmed}</option>
-                    <option value="processing">{t.orders.filterProcessing}</option>
-                    <option value="shipped">{t.orders.filterShipped}</option>
-                    <option value="delivered">{t.orders.filterDelivered}</option>
-                  </select>
+                    style={{ width: 220, height: 36, borderRadius: 999, padding: '0 16px', fontSize: 12.5, border: '1.5px solid var(--border)' }} />
                   {orders.length > 0 && (
-                    <button
-                      type="button"
-                      className="btn btn-outline-danger btn-sm"
-                      style={{
-                        height: 38,
-                        borderRadius: 999,
-                        padding: '0 14px',
-                        fontSize: 12,
-                        fontWeight: 700,
-                        color: '#ef4444',
-                        border: '1.5px solid rgba(239, 68, 68, 0.4)',
-                        background: 'rgba(239, 68, 68, 0.06)',
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 6,
-                      }}
-                      onClick={handleClearAllOrders}
-                      title={lang === 'km' ? 'លុបការបញ្ជាទិញទាំងអស់' : 'Delete All Orders'}
-                    >
-                      <span>🗑️</span>
-                      <span>{lang === 'km' ? 'លុបទាំងអស់' : 'Delete All'}</span>
+                    <button type="button" onClick={handleClearAllOrders} style={{
+                      height: 36, borderRadius: 999, padding: '0 14px', fontSize: 12, fontWeight: 700,
+                      color: '#ef4444', border: '1.5px solid rgba(239,68,68,0.35)', background: 'rgba(239,68,68,0.06)',
+                      cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6,
+                    }}>
+                      🗑️ <span>{lang === 'km' ? 'លុបទាំងអស់' : 'DELETE ALL'}</span>
                     </button>
                   )}
                 </div>
               </div>
 
-              <div style={{ overflowX: 'auto' }}>
-                <table className="react-table">
-                  <thead>
-                    <tr>
-                      <th>{t.orders.colOrderNum}</th>
-                      <th>{t.orders.colCustomer}</th>
-                      <th>{t.orders.colDate}</th>
-                      <th>{t.orders.colPayment}</th>
-                      <th>{t.orders.colCourier}</th>
-                      <th>{t.orders.colTotal}</th>
-                      <th>{t.orders.colStatusAction}</th>
-                      <th>{t.orders.colActions}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredOrders.length === 0 ? (
-                      <tr>
-                        <td colSpan={8} style={{ textAlign: 'center', padding: '36px 16px', color: 'var(--text-muted)' }}>
-                          {t.orders.noOrders}
-                        </td>
-                      </tr>
-                    ) : filteredOrders.map((o) => {
-                      const isCod = (o.payment_method === 'cod') || String(o.payment || '').toLowerCase().includes('cash');
-                      const isDelivered = String(o.status || '').toLowerCase() === 'delivered';
-                      const isPaid = (o.payment_status === 'paid') || isDelivered;
-                      const trackingCode = o.tracking_number && o.tracking_number !== 'PENDING' ? o.tracking_number : null;
-                      const courierName = o.courier && o.courier !== 'Pending Assignment' ? o.courier : 'J&T Express 🚚';
+              {/* Order Cards */}
+              {filteredOrders.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '48px 16px', color: 'var(--text-muted)', background: 'var(--card-bg)', borderRadius: 16, border: '1px dashed var(--border)' }}>
+                  <div style={{ fontSize: 40, marginBottom: 12 }}>📭</div>
+                  <div style={{ fontWeight: 700, fontSize: 15 }}>{t.orders.noOrders}</div>
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                  {filteredOrders.map((o) => {
+                    const isCod = (o.payment_method === 'cod') || String(o.payment || '').toLowerCase().includes('cash');
+                    const isDelivered = String(o.status || '').toLowerCase() === 'delivered';
+                    const isShipped   = String(o.status || '').toLowerCase() === 'shipped';
+                    const isProcessing= String(o.status || '').toLowerCase() === 'processing';
+                    const isPending   = !o.status || o.status === 'pending';
+                    const isPaid      = (o.payment_status === 'paid') || isDelivered;
+                    const trackingCode= o.tracking_number && o.tracking_number !== 'PENDING' ? o.tracking_number : null;
+                    const courierName = o.courier && o.courier !== 'Pending Assignment' ? o.courier : 'J&T Express 🚚';
+                    const statusColor = isDelivered ? '#10b981' : isShipped ? '#0ea5e9' : isProcessing ? '#8b5cf6' : '#f59e0b';
+                    const statusBg    = isDelivered ? 'rgba(16,185,129,0.1)' : isShipped ? 'rgba(14,165,233,0.1)' : isProcessing ? 'rgba(139,92,246,0.1)' : 'rgba(245,158,11,0.1)';
+                    const statusIcon  = isDelivered ? '🎉' : isShipped ? '🚚' : isProcessing ? '📦' : '⏳';
+                    return (
+                      <div key={o.num} style={{ background: 'var(--card-bg)', border: '1px solid var(--border)', borderRadius: 20, overflow: 'hidden', boxShadow: '0 2px 12px rgba(0,0,0,0.05)' }}>
+                        {/* Card Header */}
+                        <div style={{ padding: '14px 20px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, background: 'rgba(255,255,255,0.02)' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                            <div style={{ background: 'linear-gradient(135deg,#d4af37,#b8860b)', borderRadius: 10, padding: '8px 12px', color: '#0b0f19', minWidth: 68 }}>
+                              <div style={{ fontSize: 9, fontWeight: 900, letterSpacing: '0.08em', opacity: 0.7 }}>ORDER</div>
+                              <div style={{ fontSize: 11, fontWeight: 900, lineHeight: 1.2 }}>{o.num?.replace('ORD-','') || o.num}</div>
+                            </div>
+                            <div>
+                              <div style={{ fontWeight: 800, fontSize: 14 }}>{o.customer?.name}</div>
+                              <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{o.customer?.phone} · {o.date}</div>
+                            </div>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '5px 14px', borderRadius: 999, fontSize: 12, fontWeight: 800, background: statusBg, color: statusColor, border: `1.5px solid ${statusColor}44` }}>
+                              {statusIcon} {o.status ? o.status.charAt(0).toUpperCase()+o.status.slice(1) : 'Pending'}
+                            </span>
+                            <div style={{ textAlign: 'right' }}>
+                              <div style={{ fontSize: 16, fontWeight: 900, color: 'var(--accent)' }}>{formatUSD(o.total)}</div>
+                              <div style={{ fontSize: 11, color: '#059669', fontWeight: 600 }}>{formatKHR(o.total)}</div>
+                            </div>
+                          </div>
+                        </div>
 
-                      return (
-                        <tr key={o.num}>
-                          <td>
-                            <strong>{o.num}</strong>
-                            <div style={{ marginTop: 5 }}>
-                              <button
-                                type="button"
-                                className="btn-5stage-pill"
-                                onClick={() => setLifecycleOrder(o)}
-                              >
-                                {t.orders.btn5StageFlow}
-                              </button>
-                            </div>
-                          </td>
-                          <td>
-                            <div style={{ fontWeight: 600 }}>{o.customer?.name}</div>
-                            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{o.customer?.phone}</div>
-                            <div style={{ fontSize: 10.5, color: 'var(--text-secondary)', maxWidth: 190, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                              📍 {o.customer?.address}
-                            </div>
-                          </td>
-                          <td style={{ fontSize: 12 }}>{o.date}</td>
-                          <td>
-                            {isCod ? (
-                              <div>
-                                <span
-                                  className="badge"
-                                  style={{
-                                    background: isPaid ? 'rgba(16, 185, 129, 0.12)' : 'rgba(245, 158, 11, 0.15)',
-                                    color: isPaid ? '#059669' : '#b45309',
-                                    border: isPaid ? '1px solid rgba(16, 185, 129, 0.35)' : '1px solid rgba(245, 158, 11, 0.35)',
-                                    fontWeight: 700,
-                                    fontSize: 11,
-                                    padding: '4px 10px',
-                                    borderRadius: 999,
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: 4,
-                                  }}
-                                >
-                                  {isPaid ? t.orders.badgeCodPaid : t.orders.badgeCodUnpaid}
-                                </span>
-                                <div style={{ fontSize: 10.5, color: 'var(--text-muted)', marginTop: 3 }}>
-                                  {isPaid ? (lang === 'km' ? 'ប្រគល់ប្រាក់រួច' : 'Paid in Cash') : (lang === 'km' ? 'ទូទាត់ពេលដឹកដល់' : 'Pay on Delivery')}
-                                </div>
-                              </div>
-                            ) : (
-                              <div>
-                                <span
-                                  className="badge badge-green"
-                                  style={{
-                                    fontSize: 11,
-                                    padding: '4px 10px',
-                                    borderRadius: 999,
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: 4,
-                                  }}
-                                >
-                                  {t.orders.badgeKhqrPaid}
-                                </span>
-                              </div>
-                            )}
-                          </td>
-                          <td>
-                            <div style={{ fontSize: 12, fontWeight: 600 }}>{courierName}</div>
-                            {trackingCode ? (
-                              <code
-                                style={{
-                                  fontSize: 11,
-                                  color: '#0284c7',
-                                  background: 'rgba(2, 132, 199, 0.08)',
-                                  border: '1px solid rgba(2, 132, 199, 0.25)',
-                                  padding: '2px 9px',
-                                  borderRadius: 999,
-                                  fontWeight: 700,
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: 4,
-                                  marginTop: 3,
-                                }}
-                              >
-                                {trackingCode}
-                              </code>
-                            ) : (
-                              <span style={{ fontSize: 10.5, color: 'var(--text-muted)', marginTop: 3, display: 'inline-block' }}>
-                                {lang === 'km' ? 'មិនទាន់មាន Tracking' : 'No tracking yet'}
-                              </span>
-                            )}
-                          </td>
-                          <td>
-                            <strong>{formatUSD(o.total)}</strong>
-                            <div style={{ fontSize: 11, color: '#059669', fontWeight: 600 }}>{formatKHR(o.total)}</div>
-                          </td>
-                          <td style={{ minWidth: 165 }}>
-                            <select
-                              className="sort-select luxury-select-pill"
-                              value={o.status || 'pending'}
-                              onChange={(e) => updateOrderStatus(o.num, e.target.value)}
-                              style={{ height: 34, fontSize: 12, width: '100%', marginBottom: 6, padding: '0 10px' }}
-                            >
+                        {/* Card Body */}
+                        <div style={{ padding: '16px 20px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(170px,1fr))', gap: 16 }}>
+                          <div>
+                            <div style={{ fontSize: 10, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text-muted)', marginBottom: 5 }}>📍 {lang==='km'?'អាសយដ្ឋាន':'Address'}</div>
+                            <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.5 }}>{o.customer?.address||'—'}</div>
+                          </div>
+                          <div>
+                            <div style={{ fontSize: 10, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text-muted)', marginBottom: 5 }}>💳 {lang==='km'?'ការទូទាត់':'Payment'}</div>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 10px', borderRadius: 999, fontSize: 11.5, fontWeight: 700, background: isPaid?'rgba(16,185,129,0.1)':'rgba(245,158,11,0.1)', color: isPaid?'#059669':'#b45309', border: `1px solid ${isPaid?'rgba(16,185,129,0.3)':'rgba(245,158,11,0.3)'}` }}>
+                              {isCod?(isPaid?'✅ COD · Paid':'⏳ COD · Unpaid'):'🇰🇭 KHQR · Paid'}
+                            </span>
+                          </div>
+                          <div>
+                            <div style={{ fontSize: 10, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text-muted)', marginBottom: 5 }}>🚚 {lang==='km'?'ដឹកជញ្ជូន':'Courier'}</div>
+                            <div style={{ fontSize: 12.5, fontWeight: 600 }}>{courierName}</div>
+                            {trackingCode
+                              ? <code style={{ fontSize: 11, color: '#0284c7', background: 'rgba(2,132,199,0.08)', border: '1px solid rgba(2,132,199,0.25)', padding: '2px 9px', borderRadius: 999, fontWeight: 700, display: 'inline-block', marginTop: 4 }}>{trackingCode}</code>
+                              : <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 3 }}>{lang==='km'?'មិនទាន់មាន Tracking':'No tracking yet'}</div>}
+                          </div>
+                          <div>
+                            <div style={{ fontSize: 10, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text-muted)', marginBottom: 5 }}>⚙️ {lang==='km'?'ស្ថានភាព':'Update Status'}</div>
+                            <select className="sort-select luxury-select-pill" value={o.status||'pending'} onChange={(e)=>updateOrderStatus(o.num,e.target.value)}
+                              style={{ height: 32, fontSize: 12, width: '100%', padding: '0 10px', borderRadius: 10 }}>
                               <option value="pending">{t.orders.statusPending}</option>
                               <option value="processing">{t.orders.statusProcessing}</option>
                               <option value="shipped">{t.orders.statusShipped}</option>
                               <option value="delivered">{t.orders.statusDelivered}</option>
                             </select>
+                          </div>
+                        </div>
 
-                            {/* Quick Next Stage Action Button */}
-                            {(!o.status || o.status === 'pending') && (
-                              <button
-                                type="button"
-                                className="table-action-pill is-edit"
-                                style={{
-                                  fontSize: 11,
-                                  height: 28,
-                                  width: '100%',
-                                  color: '#b45309',
-                                  background: 'rgba(245, 158, 11, 0.08)',
-                                  border: '1px solid rgba(245, 158, 11, 0.3)',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  gap: 4,
-                                }}
-                                onClick={() => updateOrderStatus(o.num, 'processing')}
-                              >
-                                <span>📦</span>
-                                <span>{t.orders.btnStartPackaging}</span>
-                              </button>
-                            )}
-                            {o.status === 'processing' && (
-                              <button
-                                type="button"
-                                className="table-action-pill"
-                                style={{
-                                  fontSize: 11,
-                                  height: 28,
-                                  width: '100%',
-                                  background: 'linear-gradient(135deg, #c5a059 0%, #b38938 100%)',
-                                  color: '#ffffff',
-                                  border: 'none',
-                                  boxShadow: '0 2px 8px rgba(197, 160, 89, 0.35)',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  gap: 4,
-                                }}
-                                onClick={() => {
-                                  setDispatchOrder(o);
-                                  setDispatchCourier(o.courier && o.courier !== 'Pending Assignment' ? o.courier : 'J&T Express 🚚');
-                                  setDispatchTracking(o.tracking_number && o.tracking_number !== 'PENDING' ? o.tracking_number : `JT-${Math.floor(100000 + Math.random() * 900000)}KH`);
-                                }}
-                              >
-                                <span>🚚</span>
-                                <span>{t.orders.btnDispatchCourier}</span>
-                              </button>
-                            )}
-                            {o.status === 'shipped' && (
-                              <div style={{ textAlign: 'center' }}>
-                                <span
-                                  className="badge"
-                                  style={{
-                                    fontSize: 11,
-                                    height: 26,
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    padding: '0 12px',
-                                    background: 'rgba(245, 158, 11, 0.1)',
-                                    color: '#b45309',
-                                    border: '1px solid rgba(245, 158, 11, 0.3)',
-                                    borderRadius: 999,
-                                    fontWeight: 700,
-                                  }}
-                                  title={lang === 'km' ? 'អតិថិជនទទួលទំនិញ និងប្រគល់ប្រាក់ រួចចូលមកបញ្ជាក់លើ Website' : 'Customer receives goods and pays cash, then confirms on website'}
-                                >
-                                  {t.orders.btnAwaitingCustomer}
-                                </span>
-                                <span style={{ fontSize: 9.5, color: 'var(--text-muted)', marginTop: 3, display: 'block' }}>
-                                  {t.orders.customerControlled}
-                                </span>
-                              </div>
-                            )}
-                            {o.status === 'delivered' && (
-                              <div style={{ textAlign: 'center' }}>
-                                <span
-                                  className="badge"
-                                  style={{
-                                    fontSize: 11,
-                                    height: 26,
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    padding: '0 12px',
-                                    background: 'rgba(16, 185, 129, 0.1)',
-                                    color: '#059669',
-                                    border: '1px solid rgba(16, 185, 129, 0.3)',
-                                    borderRadius: 999,
-                                    fontWeight: 700,
-                                  }}
-                                >
-                                  {t.orders.btnDeliveredPaid}
-                                </span>
-                              </div>
-                            )}
-                          </td>
-                          <td>
-                            <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                              <button
-                                type="button"
-                                className="table-action-pill is-receipt"
-                                onClick={() => setReceiptOrder(o)}
-                              >
-                                {t.orders.btnReceipt}
-                              </button>
-                              <button
-                                type="button"
-                                className="table-action-pill is-delete"
-                                style={{
-                                  color: '#ef4444',
-                                  borderColor: 'rgba(239, 68, 68, 0.3)',
-                                  background: 'rgba(239, 68, 68, 0.08)',
-                                  fontSize: 11,
-                                }}
-                                onClick={() => handleDeleteOrder(o.num)}
-                                title={lang === 'km' ? 'លុបការបញ្ជាទិញ' : 'Delete Order'}
-                              >
-                                🗑️
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                        {/* Card Footer */}
+                        <div style={{ padding: '12px 20px', borderTop: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, background: 'rgba(0,0,0,0.015)' }}>
+                          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                            <button type="button" className="btn-5stage-pill" onClick={()=>setLifecycleOrder(o)}>{t.orders.btn5StageFlow}</button>
+                            {isPending&&<button type="button" onClick={()=>updateOrderStatus(o.num,'processing')} style={{ display:'inline-flex',alignItems:'center',gap:5,height:28,padding:'0 12px',borderRadius:999,fontSize:11.5,fontWeight:700,background:'rgba(139,92,246,0.1)',color:'#7c3aed',border:'1px solid rgba(139,92,246,0.3)',cursor:'pointer' }}>📦 {t.orders.btnStartPackaging}</button>}
+                            {isProcessing&&<button type="button" onClick={()=>{setDispatchOrder(o);setDispatchCourier(o.courier&&o.courier!=='Pending Assignment'?o.courier:'J&T Express 🚚');setDispatchTracking(o.tracking_number&&o.tracking_number!=='PENDING'?o.tracking_number:`JT-${Math.floor(100000+Math.random()*900000)}KH`);}} style={{ display:'inline-flex',alignItems:'center',gap:5,height:28,padding:'0 12px',borderRadius:999,fontSize:11.5,fontWeight:700,background:'linear-gradient(135deg,#d4af37,#b8860b)',color:'#0b0f19',border:'none',cursor:'pointer',boxShadow:'0 2px 8px rgba(212,175,55,0.35)' }}>🚚 {t.orders.btnDispatchCourier}</button>}
+                            {isShipped&&<span style={{ display:'inline-flex',alignItems:'center',gap:4,height:28,padding:'0 12px',borderRadius:999,fontSize:11.5,fontWeight:700,background:'rgba(14,165,233,0.1)',color:'#0284c7',border:'1px solid rgba(14,165,233,0.3)' }}>⏳ {t.orders.btnAwaitingCustomer}</span>}
+                            {isDelivered&&<span style={{ display:'inline-flex',alignItems:'center',gap:4,height:28,padding:'0 12px',borderRadius:999,fontSize:11.5,fontWeight:700,background:'rgba(16,185,129,0.1)',color:'#059669',border:'1px solid rgba(16,185,129,0.3)' }}>✅ {t.orders.btnDeliveredPaid}</span>}
+                          </div>
+                          <div style={{ display:'flex',gap:8 }}>
+                            <button type="button" className="table-action-pill is-receipt" onClick={()=>setReceiptOrder(o)} style={{ height:32,fontSize:12 }}>🧾 {t.orders.btnReceipt}</button>
+                            <button type="button" onClick={()=>handleDeleteOrder(o.num)} title={lang==='km'?'លុបការបញ្ជាទិញ':'Delete Order'}
+                              style={{ display:'inline-flex',alignItems:'center',justifyContent:'center',width:32,height:32,borderRadius:10,fontSize:14,background:'rgba(239,68,68,0.08)',color:'#ef4444',border:'1.5px solid rgba(239,68,68,0.25)',cursor:'pointer' }}>🗑️</button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
-
 
           {/* ── 4. INVENTORY ── */}
           {activeTab === 'inventory' && (
