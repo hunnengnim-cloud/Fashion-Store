@@ -2390,7 +2390,6 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
           )}
 
 
-
           {/* ── 2. PRODUCTS & STOREFRONT GRID BOXES ── */}
           {activeTab === 'products' && (
             <div>
@@ -2815,7 +2814,6 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
           )}
 
 
-
           {/* ── 2.5. CATEGORIES MANAGEMENT ── */}
           {activeTab === 'categories' && (
             <div>
@@ -3190,7 +3188,6 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
           )}
 
 
-
           {/* ── 3. ORDERS ── */}
           {activeTab === 'orders' && (
             <div className="react-card">
@@ -3543,7 +3540,6 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
               </div>
             </div>
           )}
-
 
 
           {/* ── 4. INVENTORY ── */}
@@ -4130,7 +4126,6 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
           )}
 
 
-
           {/* ── 5. USERS & CUSTOMERS ── */}
           {activeTab === 'users' && (() => {
             const adminCount = users.filter((u) => u.roles?.includes('super_admin') || String(u.email || '').toLowerCase().includes('adminstore')).length;
@@ -4443,7 +4438,6 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
           })()}
 
 
-
           {/* ── 6. REPORTS ── */}
           {activeTab === 'reports' && (
             <div className="react-card">
@@ -4671,7 +4665,6 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
 
                 </form>
               </div>
-
 
 
               {/* ── Art of Fashion Section Editor — Beautiful ── */}
@@ -5490,94 +5483,6 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                     </div>
                   )}
 
-                  {/* ── Footer Editor Card ── */}
-                  <div
-                    className="settings-card"
-                    style={{ marginTop: 24, background: 'var(--card-bg)', border: '1px solid var(--border)', borderRadius: 18, overflow: 'hidden' }}
-                  >
-                    <div
-                      className="settings-card-header"
-                      style={{ padding: '18px 22px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 12 }}
-                    >
-                      <div className="settings-card-icon" style={{ fontSize: 24 }}>🦶</div>
-                      <div>
-                        <h4 style={{ margin: 0, fontSize: 15, fontWeight: 800 }}>
-                          <span>{lang === 'km' ? 'កែប្រែ Footer' : 'Edit Footer'}</span>
-                        </h4>
-                        <div className="settings-card-subtitle" style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3 }}>
-                          {lang === 'km' ? 'ផ្លាស់ប្ដូរអត្ថបទ ការពិពណ៌នា និងសិទ្ធិអ្នកនិពន្ធក្នុង Footer' : 'Edit description, tagline, and copyright text shown in the footer'}
-                        </div>
-                      </div>
-                    </div>
-
-                    <form onSubmit={handleSaveFooter} style={{ padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: 16 }}>
-                      <div className="form-group">
-                        <label className="form-label" style={{ fontSize: 12.5, fontWeight: 700 }}>
-                          {lang === 'km' ? 'ការពិពណ៌នា (អង់គ្លេស)' : 'Footer Description (English)'}
-                        </label>
-                        <textarea
-                          className="form-control"
-                          rows={3}
-                          style={{ borderRadius: 10, lineHeight: 1.6, resize: 'vertical' }}
-                          value={footerCms.desc || ''}
-                          onChange={(e) => setFooterCms({ ...footerCms, desc: e.target.value })}
-                          placeholder="Curated wardrobe staples, seasonal capsules..."
-                        />
-                      </div>
-
-                      <div className="form-group">
-                        <label className="form-label" style={{ fontSize: 12.5, fontWeight: 700 }}>
-                          {lang === 'km' ? 'ការពិពណ៌នា (ខ្មែរ)' : 'Footer Description (Khmer)'}
-                        </label>
-                        <textarea
-                          className="form-control"
-                          rows={3}
-                          style={{ borderRadius: 10, lineHeight: 1.6, resize: 'vertical' }}
-                          value={footerCms.descKm || ''}
-                          onChange={(e) => setFooterCms({ ...footerCms, descKm: e.target.value })}
-                          placeholder="បណ្តុំសម្លៀកបំពាក់ទាន់សម័យ..."
-                        />
-                      </div>
-
-                      <div className="form-group">
-                        <label className="form-label" style={{ fontSize: 12.5, fontWeight: 700 }}>
-                          {lang === 'km' ? 'អត្ថបទសិទ្ធិអ្នកនិពន្ធ (Copyright)' : 'Copyright Text'}
-                        </label>
-                        <div className="settings-input-wrap">
-                          <span className="settings-input-icon">©</span>
-                          <input
-                            className="settings-input"
-                            value={footerCms.copyright || ''}
-                            onChange={(e) => setFooterCms({ ...footerCms, copyright: e.target.value })}
-                            placeholder="© 2026 Fashion Store. All rights reserved."
-                          />
-                        </div>
-                      </div>
-
-                      <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: 14, borderTop: '1px solid var(--border)' }}>
-                        <button
-                          type="submit"
-                          disabled={savingFooter}
-                          className="btn btn-primary"
-                          style={{
-                            padding: '12px 28px',
-                            borderRadius: 999,
-                            fontSize: 14,
-                            fontWeight: 800,
-                            background: 'linear-gradient(135deg, #d4af37 0%, #b8860b 100%)',
-                            borderColor: '#d4af37',
-                            color: '#0b0f19',
-                            boxShadow: '0 4px 14px rgba(212, 175, 55, 0.3)',
-                            cursor: 'pointer',
-                          }}
-                        >
-                          {savingFooter
-                            ? (lang === 'km' ? 'កំពុងរក្សាទុក…' : 'Saving…')
-                            : `✓ ${lang === 'km' ? 'រក្សាទុក Footer' : 'Save Footer'}`}
-                        </button>
-                      </div>
-                    </form>
-                  </div>
                 </div>
               </div>
 
