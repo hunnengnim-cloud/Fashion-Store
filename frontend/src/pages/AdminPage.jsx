@@ -3332,6 +3332,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                             {isDelivered&&<span style={{ display:'inline-flex',alignItems:'center',gap:4,height:28,padding:'0 12px',borderRadius:999,fontSize:11.5,fontWeight:700,background:'rgba(16,185,129,0.1)',color:'#059669',border:'1px solid rgba(16,185,129,0.3)' }}>✅ {t.orders.btnDeliveredPaid}</span>}
                           </div>
                           <div style={{ display:'flex',gap:8 }}>
+                            <button type="button" className="table-action-pill is-receipt" onClick={()=>setReceiptOrder(o)} style={{ height:32,fontSize:12 }}>🧾 {t.orders.btnReceipt}</button>
                             <button type="button" onClick={()=>handleDeleteOrder(o.num)} title={lang==='km'?'លុបការបញ្ជាទិញ':'Delete Order'}
                               style={{ display:'inline-flex',alignItems:'center',justifyContent:'center',width:32,height:32,borderRadius:10,fontSize:14,background:'rgba(239,68,68,0.08)',color:'#ef4444',border:'1.5px solid rgba(239,68,68,0.25)',cursor:'pointer' }}>🗑️</button>
                           </div>
