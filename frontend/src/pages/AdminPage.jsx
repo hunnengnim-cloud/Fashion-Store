@@ -4965,6 +4965,84 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
 
                 </form>
               </div>
+
+              {/* ── Footer Editor ── */}
+              <div style={{ marginTop: 40 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 22, padding: '20px 24px', background: 'linear-gradient(135deg, rgba(212,175,55,0.1) 0%, rgba(212,175,55,0.03) 100%)', border: '1px solid rgba(212,175,55,0.25)', borderRadius: 18 }}>
+                  <div style={{ fontSize: 34 }}>🦶</div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: 10, fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.18em', color: 'var(--accent)', marginBottom: 4 }}>
+                      {lang === 'km' ? 'ការកែប្រែ Footer' : 'Footer Editor'}
+                    </div>
+                    <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>
+                      {lang === 'km' ? 'ការកែប្រែ Footer របស់ហាង' : 'Edit Store Footer'}
+                    </h3>
+                    <p style={{ margin: '3px 0 0', color: 'var(--text-secondary)', fontSize: 12.5 }}>
+                      {lang === 'km' ? 'ផ្លាស់ប្ដូរអត្ថបទ ការពិពណ៌នា និងសិទ្ធិអ្នកនិពន្ធ' : 'Change the description and copyright text shown at the bottom of the storefront.'}
+                    </p>
+                  </div>
+                </div>
+
+                <form onSubmit={handleSaveFooter} style={{ background: 'var(--card-bg)', border: '1px solid var(--border)', borderRadius: 18, padding: '24px 26px', display: 'flex', flexDirection: 'column', gap: 20 }}>
+
+                  {/* Description English */}
+                  <div className="form-group">
+                    <label className="form-label" style={{ fontSize: 13, fontWeight: 700, marginBottom: 6, display: 'flex', alignItems: 'center', gap: 5 }}>
+                      <span style={{ background: 'var(--accent)', color: '#000', fontSize: 9, fontWeight: 900, padding: '2px 7px', borderRadius: 4 }}>EN</span>
+                      {lang === 'km' ? 'ការពិពណ៌នា Footer — អង់គ្លេស' : 'Footer Description — English'}
+                    </label>
+                    <textarea className="form-control" rows={3} style={{ borderRadius: 10, fontSize: 13, lineHeight: 1.6, resize: 'vertical' }}
+                      value={footerCms.desc || ''} onChange={(e) => setFooterCms({ ...footerCms, desc: e.target.value })}
+                      placeholder="Curated wardrobe staples, seasonal capsules..." />
+                  </div>
+
+                  {/* Description Khmer */}
+                  <div className="form-group">
+                    <label className="form-label" style={{ fontSize: 13, fontWeight: 700, marginBottom: 6, display: 'flex', alignItems: 'center', gap: 5 }}>
+                      <span style={{ background: '#1a56db', color: '#fff', fontSize: 9, fontWeight: 900, padding: '2px 7px', borderRadius: 4 }}>KM</span>
+                      {lang === 'km' ? 'ការពិពណ៌នា Footer — ខ្មែរ' : 'Footer Description — Khmer'}
+                    </label>
+                    <textarea className="form-control" rows={3} style={{ borderRadius: 10, fontSize: 13, lineHeight: 1.6, resize: 'vertical' }}
+                      value={footerCms.descKm || ''} onChange={(e) => setFooterCms({ ...footerCms, descKm: e.target.value })}
+                      placeholder="បណ្តុំសម្លៀកបំពាក់ទាន់សម័យ..." />
+                  </div>
+
+                  {/* Copyright */}
+                  <div className="form-group">
+                    <label className="form-label" style={{ fontSize: 13, fontWeight: 700, marginBottom: 6, display: 'block' }}>
+                      © {lang === 'km' ? 'អត្ថបទ Copyright' : 'Copyright Text'}
+                    </label>
+                    <div className="settings-input-wrap">
+                      <span className="settings-input-icon">©</span>
+                      <input className="settings-input" value={footerCms.copyright || ''}
+                        onChange={(e) => setFooterCms({ ...footerCms, copyright: e.target.value })}
+                        placeholder="© 2026 Fashion Store. All rights reserved." />
+                    </div>
+                  </div>
+
+                  {/* Live Preview */}
+                  <div style={{ padding: '16px 20px', background: 'rgba(0,0,0,0.15)', border: '1px dashed var(--border)', borderRadius: 12 }}>
+                    <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text-muted)', marginBottom: 8 }}>
+                      👁 {lang === 'km' ? 'មើលជាមុន' : 'Preview'}
+                    </div>
+                    <div style={{ fontSize: 15, fontWeight: 800, marginBottom: 3 }}>Fashion Store<span style={{ color: 'var(--accent)' }}>.</span></div>
+                    <div style={{ fontSize: 11, color: 'var(--accent)', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 8 }}>Editorial Style · Phnom Penh</div>
+                    <p style={{ fontSize: 12.5, color: 'var(--text-secondary)', margin: '0 0 10px', lineHeight: 1.6 }}>
+                      {lang === 'km' ? (footerCms.descKm || footerCms.desc || '—') : (footerCms.desc || '—')}
+                    </p>
+                    <div style={{ fontSize: 11.5, color: 'var(--text-muted)', borderTop: '1px solid var(--border)', paddingTop: 8 }}>
+                      {footerCms.copyright || '© 2026 Fashion Store. All rights reserved.'}
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                    <button type="submit" disabled={savingFooter} className="btn btn-primary" style={{ padding: '14px 36px', borderRadius: 999, fontSize: 14, fontWeight: 800, background: 'linear-gradient(135deg, #d4af37 0%, #b8860b 100%)', borderColor: '#d4af37', color: '#0b0f19', boxShadow: '0 4px 18px rgba(212,175,55,0.35)', cursor: savingFooter ? 'not-allowed' : 'pointer' }}>
+                      {savingFooter ? (lang === 'km' ? '⏳ កំពុងរក្សាទុក…' : '⏳ Saving…') : (lang === 'km' ? '✓ រក្សាទុក Footer' : '✓ Save Footer')}
+                    </button>
+                  </div>
+
+                </form>
+              </div>
             </div>
           )}
 
