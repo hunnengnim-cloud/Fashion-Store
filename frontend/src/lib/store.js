@@ -702,6 +702,8 @@ export function saveOrders(list) {
     const validList = Array.isArray(list) ? list : [];
     localStorage.setItem(KEYS.ORDERS, JSON.stringify(validList));
     window.dispatchEvent(new Event('fashionstore:orders'));
+    // Sync to server so all devices (admin on other computers) can see orders
+    syncStorefrontToServer({ orders: validList });
   } catch {
     // ignore
   }

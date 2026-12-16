@@ -1300,6 +1300,32 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
 
     const existingOrders = getOrders();
     saveOrders([newOrder, ...existingOrders]);
+
+    // Sync this order to server so admin can see it on ALL computers
+    try {
+      await api.post('/orders/place', {
+        num: newOrder.num,
+        date: newOrder.date,
+        name: newOrder.customer?.name,
+        phone: newOrder.customer?.phone,
+        address: newOrder.customer?.address,
+        google_maps_url: newOrder.customer?.google_maps_url || null,
+        items: newOrder.products || [],
+        subtotal: newOrder.subtotal,
+        shipping: newOrder.shipping || 0,
+        total: newOrder.total,
+        khr_total: newOrder.khrTotal,
+        payment: newOrder.payment,
+        status: 'pending',
+        paymentStatus: newOrder.payment_method === 'khqr' ? 'paid' : 'unpaid',
+        deliveryStage: 1,
+        user_email: newOrder.customer?.email || null,
+        courier: newOrder.courier || 'J&T Express 🚚',
+        tracking_number: newOrder.tracking_number || null,
+      }, false);
+    } catch {
+      // If server sync fails, order is still in localStorage
+    }
     
     // Rich product items with actual purchase prices and subtotals
     const receiptItems = newOrder.products.map((p) => {

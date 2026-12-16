@@ -239,6 +239,35 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
     return () => window.removeEventListener('storage', syncStorage);
   }, []);
 
+  // ── Load orders from server so ALL computers see ALL orders ──
+  useEffect(() => {
+    if (!adminAuthorized) return;
+    const loadServerOrders = async () => {
+      try {
+        const res = await api.get('/admin/orders');
+        if (res.ok && Array.isArray(res.data?.data) && res.data.data.length > 0) {
+          // Merge server orders with localStorage orders (server is source of truth)
+          const serverOrders = res.data.data;
+          const localOrders  = getOrders();
+          // Build a merged list: server orders first, add any local-only orders not on server
+          const serverNums = new Set(serverOrders.map((o) => o.num));
+          const localOnly  = localOrders.filter((o) => o.num && !serverNums.has(o.num));
+          const merged = [...serverOrders, ...localOnly];
+          // Push local-only orders to server
+          for (const o of localOnly) {
+            try { await api.post('/orders/place', o, false); } catch { /* ignore */ }
+          }
+          setOrders(merged);
+          try { localStorage.setItem(KEYS.ORDERS, JSON.stringify(merged)); } catch { /* ignore */ }
+          notify(lang === 'km' ? `បានទាញការបញ្ជាទិញ ${merged.length} ពីម៉ាស៊ីនមេ` : `Loaded ${merged.length} orders from server`, 'default', 2000);
+        }
+      } catch {
+        // Server unavailable — fall back to localStorage only
+      }
+    };
+    loadServerOrders();
+  }, [adminAuthorized]);
+
   const fetchUsers = async () => {
     if (!adminAuthorized) return;
     setUsersLoading(true);
@@ -3243,6 +3272,23 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                       🗑️ <span>{lang === 'km' ? 'លុបទាំងអស់' : 'DELETE ALL'}</span>
                     </button>
                   )}
+                  <button type="button" onClick={async () => {
+                    try {
+                      const res = await api.get('/admin/orders');
+                      if (res.ok && Array.isArray(res.data?.data)) {
+                        const serverOrders = res.data.data;
+                        setOrders(serverOrders);
+                        try { localStorage.setItem(KEYS.ORDERS, JSON.stringify(serverOrders)); } catch {}
+                        notify(lang === 'km' ? `បានធ្វើបច្ចុប្បន្នភាព ${serverOrders.length} ការបញ្ជាទិញ` : `Refreshed ${serverOrders.length} orders from server`, 'success', 2000);
+                      }
+                    } catch { notify('Could not refresh from server', 'error'); }
+                  }} style={{
+                    height: 36, borderRadius: 999, padding: '0 14px', fontSize: 12, fontWeight: 700,
+                    color: 'var(--accent)', border: '1.5px solid rgba(212,175,55,0.35)', background: 'rgba(212,175,55,0.06)',
+                    cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6,
+                  }}>
+                    🔄 <span>{lang === 'km' ? 'ធ្វើបច្ចុប្បន្នភាព' : 'Refresh'}</span>
+                  </button>
                 </div>
               </div>
 
