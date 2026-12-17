@@ -34,6 +34,7 @@ import {
 import {
   CATEGORY_HEROES,
   clearAuth,
+  fetchStorefrontBootstrap,
   getCart,
   getCategories,
   getCategoryHero,
@@ -277,6 +278,12 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
     window.addEventListener('fashionstore:auth', () => setUser(getUser()));
     window.addEventListener('storage', onStorage);
     window.addEventListener('focus', syncAll);
+
+    // ── Bootstrap from server on first load so all devices see latest products/prices ──
+    fetchStorefrontBootstrap().then((data) => {
+      if (data) syncAll();
+    });
+
     return () => {
       window.removeEventListener('catalogUpdated', syncAll);
       window.removeEventListener('storefrontLayoutUpdated', syncAll);

@@ -11,6 +11,7 @@ import {
   api,
   clearAuth,
   DEFAULT_LAYOUT,
+  fetchStorefrontBootstrap,
   formatKHR,
   formatUSD,
   getCategories,
@@ -242,30 +243,33 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
   // ── Load orders from server so ALL computers see ALL orders ──
   useEffect(() => {
     if (!adminAuthorized) return;
-    const loadServerOrders = async () => {
+    const loadServerData = async () => {
+      // Load products from server (source of truth for price changes etc.)
+      try {
+        const bootstrap = await fetchStorefrontBootstrap();
+        if (bootstrap?.products && Array.isArray(bootstrap.products) && bootstrap.products.length > 0) {
+          setProducts(getProducts()); // fetchStorefrontBootstrap already wrote to localStorage + dispatched event
+        }
+      } catch { /* ignore */ }
+
+      // Load orders from server
       try {
         const res = await api.get('/admin/orders');
         if (res.ok && Array.isArray(res.data?.data) && res.data.data.length > 0) {
-          // Merge server orders with localStorage orders (server is source of truth)
           const serverOrders = res.data.data;
           const localOrders  = getOrders();
-          // Build a merged list: server orders first, add any local-only orders not on server
-          const serverNums = new Set(serverOrders.map((o) => o.num));
-          const localOnly  = localOrders.filter((o) => o.num && !serverNums.has(o.num));
-          const merged = [...serverOrders, ...localOnly];
-          // Push local-only orders to server
+          const serverNums   = new Set(serverOrders.map((o) => o.num));
+          const localOnly    = localOrders.filter((o) => o.num && !serverNums.has(o.num));
+          const merged       = [...serverOrders, ...localOnly];
           for (const o of localOnly) {
             try { await api.post('/orders/place', o, false); } catch { /* ignore */ }
           }
           setOrders(merged);
           try { localStorage.setItem(KEYS.ORDERS, JSON.stringify(merged)); } catch { /* ignore */ }
-          notify(lang === 'km' ? `បានទាញការបញ្ជាទិញ ${merged.length} ពីម៉ាស៊ីនមេ` : `Loaded ${merged.length} orders from server`, 'default', 2000);
         }
-      } catch {
-        // Server unavailable — fall back to localStorage only
-      }
+      } catch { /* ignore */ }
     };
-    loadServerOrders();
+    loadServerData();
   }, [adminAuthorized]);
 
   const fetchUsers = async () => {
