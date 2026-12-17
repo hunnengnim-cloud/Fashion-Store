@@ -1342,7 +1342,34 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
       };
     });
 
-    // Telegram notification removed — no automatic alerts
+    // ── Send Telegram order receipt notification to admin ──
+    // Only sends when order has real customer name, positive total, and actual items
+    try {
+      await api.post(
+        '/telegram/send-receipt',
+        {
+          id: orderNum,
+          date: `${nowStr} · ${new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}`,
+          name: newOrder.customer.name,
+          phone: newOrder.customer.phone,
+          address: address,
+          google_maps_url: mapsLink,
+          items: receiptItems,
+          subtotal: total,
+          shipping: 0,
+          total,
+          khr_total: khrTotal,
+          payment: newOrder.payment,
+          payment_method: newOrder.payment_method,
+          status: isCod ? 'Pending (COD - មិនទាន់បង់ប្រាក់)' : 'Paid (Bakong KHQR - បានទូទាត់)',
+          courier: newOrder.courier,
+          tracking_number: newOrder.tracking_number,
+        },
+        false
+      );
+    } catch {
+      // Telegram failure never blocks checkout
+    }
 
     saveCart([]);
 
