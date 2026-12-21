@@ -26,6 +26,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 
@@ -44,6 +45,49 @@ Route::prefix('v1')->group(function (): void {
         'db' => config('database.default'),
         'time' => now()->toIso8601String(),
     ]));
+
+    // ── Contact Form — sends email to store owner ─────────────────
+    Route::post('contact', function (Request $request): JsonResponse {
+        $validated = $request->validate([
+            'first_name' => 'nullable|string|max:100',
+            'last_name' => 'nullable|string|max:100',
+            'email' => 'required|email|max:255',
+            'subject' => 'nullable|string|max:255',
+            'message' => 'required|string|max:5000',
+        ]);
+
+        $firstName = trim((string) ($validated['first_name'] ?? ''));
+        $lastName = trim((string) ($validated['last_name'] ?? ''));
+        $fullName = trim("{$firstName} {$lastName}") ?: 'Anonymous';
+        $email = trim((string) $validated['email']);
+        $subject = trim((string) ($validated['subject'] ?? '')) ?: 'New Message from Fashion Store Contact Form';
+        $body = trim((string) $validated['message']);
+
+        if ($body === '') {
+            return response()->json(['ok' => false, 'message' => 'Message cannot be empty.'], 422);
+        }
+
+        try {
+            Mail::raw(
+                "New contact form message from Fashion Store\n\n"
+                ."From:    {$fullName}\n"
+                ."Email:   {$email}\n"
+                ."Subject: {$subject}\n\n"
+                ."Message:\n{$body}\n",
+                function ($mail) use ($fullName, $email, $subject): void {
+                    $mail->to('hunnengnim@gmail.com')
+                        ->replyTo($email, $fullName)
+                        ->subject("[Fashion Store Contact] {$subject}");
+                }
+            );
+
+            return response()->json(['ok' => true, 'message' => 'Message sent successfully.']);
+        } catch (Throwable $e) {
+            Log::error('Contact form mail error: '.$e->getMessage());
+
+            return response()->json(['ok' => false, 'message' => 'Failed to send email.'], 500);
+        }
+    })->name('contact.send');
 
     // ── One-time setup: seed admin + roles into fresh PostgreSQL ──
     Route::get('setup-admin', function () {

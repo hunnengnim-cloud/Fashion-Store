@@ -33,6 +33,7 @@ import {
 } from '../components/StorefrontModals';
 import {
   CATEGORY_HEROES,
+  api,
   clearAuth,
   fetchStorefrontBootstrap,
   getCart,
@@ -215,18 +216,40 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
   });
   const [contactSending, setContactSending] = useState(false);
 
-  const handleContactSubmit = (e) => {
+  const handleContactSubmit = async (e) => {
     e.preventDefault();
-    if (!contactForm.email || !contactForm.message) {
-      notify('Please enter your email and message.', 'error');
+    if (!contactForm.email.trim() || !contactForm.message.trim()) {
+      notify(lang === 'km' ? 'សូមបញ្ចូលអ៊ីមែល និងសាររបស់អ្នក។' : 'Please enter your email and message.', 'error');
       return;
     }
     setContactSending(true);
-    setTimeout(() => {
+    try {
+      const res = await api.post('/contact', {
+        first_name: contactForm.firstName.trim(),
+        last_name: contactForm.lastName.trim(),
+        email: contactForm.email.trim(),
+        subject: contactForm.subject.trim(),
+        message: contactForm.message.trim(),
+      }, false);
       setContactSending(false);
-      setContactForm({ firstName: '', lastName: '', email: '', subject: '', message: '' });
-      notify('Thank you! Your message has been sent to our flagship team.', 'success');
-    }, 600);
+      if (res && res.ok) {
+        setContactForm({ firstName: '', lastName: '', email: '', subject: '', message: '' });
+        notify(
+          lang === 'km'
+            ? 'សូមអរគុណ! សាររបស់អ្នកត្រូវបានផ្ញើទៅកាន់អ៊ីមែលរួចរាល់ហើយ!'
+            : 'Thank you! Your message has been sent successfully!',
+          'success'
+        );
+      } else {
+        const errMsg = res?.data?.errors
+          ? Object.values(res.data.errors).flat()[0]
+          : res?.data?.message;
+        notify(errMsg || (lang === 'km' ? 'មិនអាចផ្ញើសារបានទេ! សូមព្យាយាមម្ដងទៀត។' : 'Could not send message. Please try again.'), 'error');
+      }
+    } catch {
+      setContactSending(false);
+      notify(lang === 'km' ? 'មានបញ្ហា! សូមព្យាយាមម្ដងទៀត។' : 'Something went wrong. Please try again.', 'error');
+    }
   };
 
   const [canScrollPrev, setCanScrollPrev] = useState(false);
@@ -1513,7 +1536,7 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
                     <input
                       id="touch-first-name"
                       type="text"
-                      placeholder={lang === 'km' ? 'សុខា' : 'John'}
+                      placeholder={lang === 'km' ? 'បញ្ចូលនាមខ្លួន' : 'Enter first name'}
                       value={contactForm.firstName}
                       onChange={(e) => setContactForm({ ...contactForm, firstName: e.target.value })}
                       required
@@ -1524,7 +1547,7 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
                     <input
                       id="touch-last-name"
                       type="text"
-                      placeholder={lang === 'km' ? 'ចាន់' : 'Doe'}
+                      placeholder={lang === 'km' ? 'បញ្ចូលនាមត្រកូល' : 'Enter last name'}
                       value={contactForm.lastName}
                       onChange={(e) => setContactForm({ ...contactForm, lastName: e.target.value })}
                     />
@@ -1536,7 +1559,7 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
                   <input
                     id="touch-email"
                     type="email"
-                    placeholder="john@example.com"
+                    placeholder={lang === 'km' ? 'បញ្ចូលអ៊ីមែល' : 'Enter email'}
                     value={contactForm.email}
                     onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
                     required
