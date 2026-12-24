@@ -5647,7 +5647,19 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
         const receipt = normalizeOrder(receiptOrder);
         const receiptCustomer = receipt.customer || {};
         const receiptItems = receipt.products || [];
-        const receiptMapsUrl = isSafeGoogleMapsUrl(receiptCustomer.google_maps_url) ? receiptCustomer.google_maps_url : null;
+        const receiptCoords = receiptCustomer.coords && typeof receiptCustomer.coords === 'object'
+          ? receiptCustomer.coords
+          : null;
+        const receiptMapsUrl = isSafeGoogleMapsUrl(receiptCustomer.google_maps_url)
+          ? receiptCustomer.google_maps_url
+          : (receiptCoords?.lat && receiptCoords?.lng
+            ? `https://www.google.com/maps?q=${receiptCoords.lat},${receiptCoords.lng}`
+            : (receiptCustomer.address
+              ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(receiptCustomer.address)}`
+              : null));
+        const receiptLocationLabel = receiptCustomer.location_source === 'gps'
+          ? (lang === 'km' ? 'ទីតាំង GPS បច្ចុប្បន្ន' : 'Current GPS Location')
+          : (lang === 'km' ? 'ទីតាំងដឹកជញ្ជូន' : 'Delivery Location');
         const receiptPaid = receipt.payment_status === 'paid' || receipt.status === 'delivered';
         const receiptStatusLabel = receipt.status
           ? receipt.status.charAt(0).toUpperCase() + receipt.status.slice(1)
@@ -5716,14 +5728,24 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                       </div>
                     )}
                     {receiptMapsUrl && (
-                      <a
-                        href={receiptMapsUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="pos-receipt-map-link"
-                      >
-                        📍 {lang === 'km' ? 'មើលទីតាំងលើ Google Maps' : 'Open Delivery Location in Google Maps'}
-                      </a>
+                      <div className="pos-receipt-location-block">
+                        <div className="pos-receipt-location-label">
+                          📍 {receiptLocationLabel}
+                        </div>
+                        {receiptCoords?.lat && receiptCoords?.lng && (
+                          <div className="pos-receipt-location-coords">
+                            {receiptCoords.lat}, {receiptCoords.lng}
+                          </div>
+                        )}
+                        <a
+                          href={receiptMapsUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="pos-receipt-map-link"
+                        >
+                          {lang === 'km' ? 'បើកទីតាំងបច្ចុប្បន្នលើ Google Maps' : 'Open Current Location in Google Maps'}
+                        </a>
+                      </div>
                     )}
                   </div>
 
