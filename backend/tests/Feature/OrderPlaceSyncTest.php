@@ -44,6 +44,8 @@ class OrderPlaceSyncTest extends TestCase
         $this->assertSame('0882187550', $storedOrder['customer']['phone']);
         $this->assertSame('Street 907, Phnom Penh', $storedOrder['customer']['address']);
         $this->assertSame('Silk Shirt', $storedOrder['products'][0]['name']);
+        $this->assertSame(1, $storedOrder['products'][0]['qty']);
+        $this->assertSame(79.99, $storedOrder['products'][0]['price']);
         $this->assertSame('cod', $storedOrder['payment_method']);
         $this->assertSame('JT-519177KH', $storedOrder['tracking_number']);
     }
