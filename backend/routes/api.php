@@ -207,7 +207,27 @@ Route::prefix('v1')->group(function (): void {
             'deliveryStage' => 'nullable|integer',
             'user_id' => 'nullable',
             'user_email' => 'nullable|string',
+            'customer' => 'nullable|array',
+            'products' => 'nullable|array',
+            'payment_method' => 'nullable|string',
+            'payment_status' => 'nullable|string',
+            'courier' => 'nullable|string',
+            'tracking_number' => 'nullable|string',
+            'created_at' => 'nullable|string',
         ]);
+
+        $customer = is_array($payload['customer'] ?? null) ? $payload['customer'] : [];
+        $payload['customer'] = array_merge([
+            'name' => $payload['name'] ?? null,
+            'phone' => $payload['phone'] ?? null,
+            'address' => $payload['address'] ?? null,
+            'email' => $payload['user_email'] ?? null,
+            'google_maps_url' => $payload['google_maps_url'] ?? null,
+        ], array_filter($customer, fn ($value) => $value !== null && $value !== ''));
+        $payload['products'] = $payload['products'] ?? $payload['items'] ?? [];
+        $payload['payment_status'] = $payload['payment_status'] ?? $payload['paymentStatus'] ?? null;
+        $payload['payment_method'] = $payload['payment_method']
+            ?? (str_contains(strtolower((string) ($payload['payment'] ?? '')), 'cash') ? 'cod' : null);
 
         $orders = SiteContent::getValue('store_orders', []);
         if (! is_array($orders)) {
@@ -301,6 +321,7 @@ Route::prefix('v1')->group(function (): void {
                 if (($item['num'] ?? null) === $order || (string) ($item['id'] ?? '') === $order) {
                     $item['status'] = 'delivered';
                     $item['paymentStatus'] = 'paid';
+                    $item['payment_status'] = 'paid';
                     $item['deliveryStage'] = 5;
                     $changed = true;
                 }
@@ -500,12 +521,14 @@ Route::prefix('v1')->group(function (): void {
                                 }
                                 if (isset($validated['payment_status'])) {
                                     $item['paymentStatus'] = $validated['payment_status'];
+                                    $item['payment_status'] = $validated['payment_status'];
                                 }
                                 if (isset($validated['shipping_provider'])) {
                                     $item['courier'] = $validated['shipping_provider'];
                                 }
                                 if (isset($validated['tracking_number'])) {
                                     $item['trackingNumber'] = $validated['tracking_number'];
+                                    $item['tracking_number'] = $validated['tracking_number'];
                                 }
                                 $changed = true;
                             }

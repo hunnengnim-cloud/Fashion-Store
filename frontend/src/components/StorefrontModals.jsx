@@ -1322,6 +1322,11 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
         user_email: newOrder.customer?.email || null,
         courier: newOrder.courier || 'J&T Express 🚚',
         tracking_number: newOrder.tracking_number || null,
+        customer: newOrder.customer,
+        products: newOrder.products || [],
+        payment_method: newOrder.payment_method,
+        payment_status: newOrder.payment_status,
+        created_at: newOrder.created_at,
       }, false);
     } catch {
       // If server sync fails, order is still in localStorage

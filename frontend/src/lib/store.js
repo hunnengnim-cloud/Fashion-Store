@@ -688,13 +688,34 @@ export function getOrders() {
         if (cleaned.length !== parsed.length) {
           localStorage.setItem(KEYS.ORDERS, JSON.stringify(cleaned));
         }
-        return cleaned;
+        return cleaned.map(normalizeOrder);
       }
     }
   } catch {
     // fallback
   }
   return [];
+}
+
+export function normalizeOrder(order) {
+  if (!order || typeof order !== 'object') return order;
+  const customer = order.customer && typeof order.customer === 'object' ? order.customer : {};
+  const paymentText = String(order.payment || '').toLowerCase();
+  return {
+    ...order,
+    customer: {
+      ...customer,
+      name: customer.name || order.name || (typeof order.customer === 'string' ? order.customer : ''),
+      phone: customer.phone || order.phone || '',
+      email: customer.email || order.user_email || '',
+      address: customer.address || order.address || '',
+      google_maps_url: customer.google_maps_url || order.google_maps_url || '',
+    },
+    products: Array.isArray(order.products) && order.products.length ? order.products : (Array.isArray(order.items) ? order.items : []),
+    payment_method: order.payment_method || (paymentText.includes('cash') || paymentText.includes('cod') ? 'cod' : (order.payment ? 'khqr' : undefined)),
+    payment_status: order.payment_status || order.paymentStatus,
+    tracking_number: order.tracking_number || order.trackingNumber,
+  };
 }
 
 export function saveOrders(list) {

@@ -27,6 +27,7 @@ import {
   isInNormalGrid,
   isInScrollBox,
   KEYS,
+  normalizeOrder,
   notify,
   recordInventoryMovement,
   resetStorefrontLayout,
@@ -256,7 +257,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
       try {
         const res = await api.get('/admin/orders');
         if (res.ok && res.data?.data !== undefined) {
-          const serverOrders = Array.isArray(res.data.data) ? res.data.data : [];
+          const serverOrders = Array.isArray(res.data.data) ? res.data.data.map(normalizeOrder) : [];
           const localOrders  = getOrders();
 
           // Push any local-only orders up to server first
@@ -3284,7 +3285,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                     try {
                       const res = await api.get('/admin/orders');
                       if (res.ok && res.data?.data !== undefined) {
-                        const serverOrders = Array.isArray(res.data.data) ? res.data.data : [];
+                        const serverOrders = Array.isArray(res.data.data) ? res.data.data.map(normalizeOrder) : [];
                         const localOrders  = getOrders();
                         const serverNums   = new Set(serverOrders.map((o) => o.num));
                         const localOnly    = localOrders.filter((o) => o.num && !serverNums.has(o.num));
@@ -5751,7 +5752,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
       {/* POS Receipt Modal */}
       {receiptOrder && (
         <div className="admin-modal-overlay open" onClick={(e) => e.target === e.currentTarget && setReceiptOrder(null)}>
-          <div className="admin-modal" style={{ maxWidth: 440, padding: 0, overflow: 'hidden', borderRadius: 16 }}>
+          <div className="admin-modal pos-receipt-modal" style={{ maxWidth: 480, padding: 0, overflow: 'hidden', borderRadius: 16 }}>
             <div className="admin-modal-header" style={{ padding: '16px 20px', borderBottom: '1px solid var(--border)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span style={{ fontSize: 18 }}>🧾</span>
@@ -5764,7 +5765,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                 ✕
               </button>
             </div>
-            <div className="admin-modal-body" style={{ padding: '20px', maxHeight: '70vh', overflowY: 'auto' }}>
+            <div className="admin-modal-body pos-receipt-body" style={{ padding: '20px', maxHeight: '70vh', overflowY: 'auto' }}>
               <div className="pos-receipt-paper">
                 <div className="pos-receipt-header">
                   <div style={{ fontSize: 24, marginBottom: 4 }}>⚜️</div>
@@ -5780,7 +5781,27 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                   <div><strong>{t.orders.invoiceNumber}:</strong> #{receiptOrder.num}</div>
                   <div><strong>{t.orders.receiptDate}:</strong> {receiptOrder.date || (lang === 'km' ? 'ថ្ងៃនេះ' : 'Today')}</div>
                   <div><strong>Cashier:</strong> Super Admin</div>
-                  <div><strong>{t.orders.billTo}:</strong> {receiptOrder.customer?.name || receiptOrder.customer || (lang === 'km' ? 'អតិថិជនទូទៅ' : 'Walk-in Guest')}</div>
+                  <div><strong>{t.orders.billTo}:</strong> {receiptOrder.customer?.name || (lang === 'km' ? 'អតិថិជនទូទៅ' : 'Walk-in Guest')}</div>
+                </div>
+
+                <div className="pos-receipt-section">
+                  <div className="pos-receipt-section-title">👤 {lang === 'km' ? 'ព័ត៌មានអតិថិជន' : 'Customer Information'}</div>
+                  <div className="pos-receipt-info-row"><span>{lang === 'km' ? 'ឈ្មោះ' : 'Name'}</span><strong>{receiptOrder.customer?.name || '—'}</strong></div>
+                  <div className="pos-receipt-info-row"><span>{lang === 'km' ? 'ទូរស័ព្ទ' : 'Phone'}</span><strong>{receiptOrder.customer?.phone ? <a href={`tel:${String(receiptOrder.customer.phone).replace(/\s+/g, '')}`}>{receiptOrder.customer.phone}</a> : '—'}</strong></div>
+                  {receiptOrder.customer?.email && receiptOrder.customer.email !== 'customer@fashionstore.com' ? (
+                    <div className="pos-receipt-info-row"><span>{lang === 'km' ? 'អ៊ីមែល' : 'Email'}</span><strong>{receiptOrder.customer.email}</strong></div>
+                  ) : null}
+                  <div className="pos-receipt-info-row is-block"><span>{lang === 'km' ? 'អាសយដ្ឋាន' : 'Address'}</span><strong>{receiptOrder.customer?.address || '—'}</strong></div>
+                  {receiptOrder.customer?.google_maps_url ? (
+                    <a className="pos-receipt-map-link" href={receiptOrder.customer.google_maps_url} target="_blank" rel="noopener noreferrer">📍 {lang === 'km' ? 'មើលលើ Google Maps' : 'Open in Google Maps'}</a>
+                  ) : null}
+                </div>
+
+                <div className="pos-receipt-section">
+                  <div className="pos-receipt-section-title">🚚 {lang === 'km' ? 'ការដឹកជញ្ជូន' : 'Delivery'}</div>
+                  <div className="pos-receipt-info-row"><span>{lang === 'km' ? 'ស្ថានភាព' : 'Status'}</span><strong>{receiptOrder.status ? receiptOrder.status.charAt(0).toUpperCase() + receiptOrder.status.slice(1) : 'Pending'}</strong></div>
+                  <div className="pos-receipt-info-row"><span>{lang === 'km' ? 'ក្រុមហ៊ុនដឹក' : 'Courier'}</span><strong>{receiptOrder.courier && receiptOrder.courier !== 'Pending Assignment' ? receiptOrder.courier : 'J&T Express 🚚'}</strong></div>
+                  <div className="pos-receipt-info-row"><span>Tracking</span><strong>{receiptOrder.tracking_number && receiptOrder.tracking_number !== 'PENDING' ? receiptOrder.tracking_number : '—'}</strong></div>
                 </div>
 
                 <table className="pos-receipt-items-table">
@@ -5856,7 +5877,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                 </div>
               </div>
             </div>
-            <div className="admin-modal-footer" style={{ padding: '14px 20px', borderTop: '1px solid var(--border)', background: 'var(--surface)', display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+            <div className="admin-modal-footer pos-receipt-footer" style={{ padding: '14px 20px', borderTop: '1px solid var(--border)', background: 'var(--surface)', display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
               <button type="button" className="btn-luxury-action-pill is-outline" onClick={() => window.print()}>
                 {t.orders.printReceipt}
               </button>
