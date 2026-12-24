@@ -27,6 +27,7 @@ import {
   isInNormalGrid,
   isInScrollBox,
   KEYS,
+  normalizeOrder,
   notify,
   recordInventoryMovement,
   resetStorefrontLayout,
@@ -41,6 +42,21 @@ import {
   setAuth,
 } from '../lib/store';
 import { ADMIN_T } from '../lib/adminTranslations';
+
+function isSafeGoogleMapsUrl(url) {
+  if (typeof url !== 'string') return false;
+  try {
+    const parsed = new URL(url.trim());
+    if (parsed.protocol !== 'https:') return false;
+    if (parsed.hostname === 'maps.google.com') return true;
+    if (parsed.hostname === 'www.google.com' && (parsed.pathname === '/maps' || parsed.pathname.startsWith('/maps/'))) {
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
 
 export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
   const [lang, setLang] = useState(() => getLang());
@@ -240,7 +256,38 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
     return () => window.removeEventListener('storage', syncStorage);
   }, []);
 
-  // ── Load ALL data from server so ALL computers see the same data ──
+  const syncOrdersFromServer = async (showToast = false) => {
+    try {
+      const res = await api.get('/admin/orders');
+      if (res.ok && res.data?.data !== undefined) {
+        const serverOrders = (Array.isArray(res.data.data) ? res.data.data : []).map((o) => normalizeOrder(o));
+        const localOrders = getOrders().map((o) => normalizeOrder(o));
+
+        // Push any local-only orders up to server first
+        const serverNums = new Set(serverOrders.map((o) => o.num));
+        const localOnly = localOrders.filter((o) => o.num && !serverNums.has(o.num));
+        for (const o of localOnly) {
+          try { await api.post('/orders/place', o, false); } catch { /* ignore */ }
+        }
+
+        // Final merged list: server orders + any local-only ones just pushed
+        const merged = [...serverOrders, ...localOnly];
+        setOrders(merged);
+        try { localStorage.setItem(KEYS.ORDERS, JSON.stringify(merged)); } catch { /* ignore */ }
+        if (showToast) {
+          notify(lang === 'km' ? `បានធ្វើបច្ចុប្បន្នភាព ${merged.length} ការបញ្ជាទិញ` : `Refreshed — ${merged.length} orders loaded`, 'success', 2000);
+        }
+        return true;
+      }
+    } catch {
+      if (showToast) {
+        notify('Could not refresh from server', 'error');
+      }
+    }
+    return false;
+  };
+
+  // ── Load ALL data from server so ALL computers and phones see the same data ──
   useEffect(() => {
     if (!adminAuthorized) return;
     const loadServerData = async () => {
@@ -253,25 +300,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
       } catch { /* ignore */ }
 
       // 2. Load orders from server — always use server as source of truth
-      try {
-        const res = await api.get('/admin/orders');
-        if (res.ok && res.data?.data !== undefined) {
-          const serverOrders = Array.isArray(res.data.data) ? res.data.data : [];
-          const localOrders  = getOrders();
-
-          // Push any local-only orders up to server first
-          const serverNums = new Set(serverOrders.map((o) => o.num));
-          const localOnly  = localOrders.filter((o) => o.num && !serverNums.has(o.num));
-          for (const o of localOnly) {
-            try { await api.post('/orders/place', o, false); } catch { /* ignore */ }
-          }
-
-          // Final merged list: server orders + any local-only ones just pushed
-          const merged = [...serverOrders, ...localOnly];
-          setOrders(merged);
-          try { localStorage.setItem(KEYS.ORDERS, JSON.stringify(merged)); } catch { /* ignore */ }
-        }
-      } catch { /* ignore — fall back to localStorage */ }
+      await syncOrdersFromServer(false);
     };
     loadServerData();
   }, [adminAuthorized]);
@@ -325,6 +354,9 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
     if (adminAuthorized && activeTab === 'users') {
       fetchUsers();
     }
+    if (adminAuthorized && activeTab === 'orders') {
+      syncOrdersFromServer(false);
+    }
   }, [activeTab, adminAuthorized]);
 
   // Metrics
@@ -354,7 +386,12 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
   const filteredOrders = useMemo(() => {
     const q = orderSearch.trim().toLowerCase();
     return orders.filter((o) => {
-      const matchQ = !q || o.num?.toLowerCase().includes(q) || (o.customer?.name || '').toLowerCase().includes(q);
+      const matchQ =
+        !q ||
+        (o.num || '').toLowerCase().includes(q) ||
+        (o.customer?.name || o.name || '').toLowerCase().includes(q) ||
+        (o.customer?.phone || o.phone || '').toLowerCase().includes(q) ||
+        (o.tracking_number || '').toLowerCase().includes(q);
       const matchStatus = orderStatusFilter === 'all' || o.status === orderStatusFilter;
       return matchQ && matchStatus;
     });
@@ -3280,24 +3317,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                       🗑️ <span>{lang === 'km' ? 'លុបទាំងអស់' : 'DELETE ALL'}</span>
                     </button>
                   )}
-                  <button type="button" onClick={async () => {
-                    try {
-                      const res = await api.get('/admin/orders');
-                      if (res.ok && res.data?.data !== undefined) {
-                        const serverOrders = Array.isArray(res.data.data) ? res.data.data : [];
-                        const localOrders  = getOrders();
-                        const serverNums   = new Set(serverOrders.map((o) => o.num));
-                        const localOnly    = localOrders.filter((o) => o.num && !serverNums.has(o.num));
-                        for (const o of localOnly) {
-                          try { await api.post('/orders/place', o, false); } catch { /* ignore */ }
-                        }
-                        const merged = [...serverOrders, ...localOnly];
-                        setOrders(merged);
-                        try { localStorage.setItem(KEYS.ORDERS, JSON.stringify(merged)); } catch {}
-                        notify(lang === 'km' ? `បានធ្វើបច្ចុប្បន្នភាព ${merged.length} ការបញ្ជាទិញ` : `Refreshed — ${merged.length} orders loaded`, 'success', 2000);
-                      }
-                    } catch { notify('Could not refresh from server', 'error'); }
-                  }} style={{
+                  <button type="button" onClick={() => syncOrdersFromServer(true)} style={{
                     height: 36, borderRadius: 999, padding: '0 14px', fontSize: 12, fontWeight: 700,
                     color: 'var(--accent)', border: '1.5px solid rgba(212,175,55,0.35)', background: 'rgba(212,175,55,0.06)',
                     cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6,
@@ -5749,124 +5769,203 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
       />
 
       {/* POS Receipt Modal */}
-      {receiptOrder && (
-        <div className="admin-modal-overlay open" onClick={(e) => e.target === e.currentTarget && setReceiptOrder(null)}>
-          <div className="admin-modal" style={{ maxWidth: 440, padding: 0, overflow: 'hidden', borderRadius: 16 }}>
-            <div className="admin-modal-header" style={{ padding: '16px 20px', borderBottom: '1px solid var(--border)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ fontSize: 18 }}>🧾</span>
-                <div>
-                  <h3 className="admin-modal-title" style={{ fontSize: 15, margin: 0 }}>Boutique POS Receipt</h3>
-                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Order #{receiptOrder.num}</div>
-                </div>
-              </div>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setReceiptOrder(null)} aria-label="Close">
-                ✕
-              </button>
-            </div>
-            <div className="admin-modal-body" style={{ padding: '20px', maxHeight: '70vh', overflowY: 'auto' }}>
-              <div className="pos-receipt-paper">
-                <div className="pos-receipt-header">
-                  <div style={{ fontSize: 24, marginBottom: 4 }}>⚜️</div>
-                  <div className="pos-receipt-logo">FASHION STORE</div>
-                  <div style={{ fontSize: 11, letterSpacing: '0.06em', color: 'var(--text-muted)' }}>HAUTE COUTURE & READY-TO-WEAR</div>
-                  <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
-                    Preah Sihanouk Blvd, BKK1, Phnom Penh<br />
-                    Tel: +855 23 888 999 · VAT: KH10294812
+      {receiptOrder && (() => {
+        const receipt = normalizeOrder(receiptOrder);
+        const receiptCustomer = receipt.customer || {};
+        const receiptItems = receipt.products || [];
+        const receiptMapsUrl = isSafeGoogleMapsUrl(receiptCustomer.google_maps_url) ? receiptCustomer.google_maps_url : null;
+        const receiptPaid = receipt.payment_status === 'paid' || receipt.status === 'delivered';
+        const receiptStatusLabel = receipt.status
+          ? receipt.status.charAt(0).toUpperCase() + receipt.status.slice(1)
+          : 'Pending';
+
+        return (
+          <div className="admin-modal-overlay pos-receipt-modal-overlay open" onClick={(e) => e.target === e.currentTarget && setReceiptOrder(null)}>
+            <div className="admin-modal pos-receipt-modal" style={{ maxWidth: 460, padding: 0, overflow: 'hidden', borderRadius: 16 }}>
+              <div className="admin-modal-header" style={{ padding: '16px 20px', borderBottom: '1px solid var(--border)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span style={{ fontSize: 18 }}>🧾</span>
+                  <div>
+                    <h3 className="admin-modal-title" style={{ fontSize: 15, margin: 0 }}>Boutique POS Receipt</h3>
+                    <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Order #{receipt.num}</div>
                   </div>
                 </div>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setReceiptOrder(null)} aria-label="Close">
+                  ✕
+                </button>
+              </div>
+              <div className="admin-modal-body" style={{ padding: '20px', maxHeight: '72vh', overflowY: 'auto' }}>
+                <div className="pos-receipt-paper">
+                  <div className="pos-receipt-header">
+                    <div style={{ fontSize: 24, marginBottom: 4 }}>⚜️</div>
+                    <div className="pos-receipt-logo">FASHION STORE</div>
+                    <div style={{ fontSize: 11, letterSpacing: '0.06em', color: 'var(--text-muted)' }}>HAUTE COUTURE & READY-TO-WEAR</div>
+                    <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
+                      Preah Sihanouk Blvd, BKK1, Phnom Penh<br />
+                      Tel: +855 23 888 999 · VAT: KH10294812
+                    </div>
+                  </div>
 
-                <div className="pos-receipt-meta-grid">
-                  <div><strong>{t.orders.invoiceNumber}:</strong> #{receiptOrder.num}</div>
-                  <div><strong>{t.orders.receiptDate}:</strong> {receiptOrder.date || (lang === 'km' ? 'ថ្ងៃនេះ' : 'Today')}</div>
-                  <div><strong>Cashier:</strong> Super Admin</div>
-                  <div><strong>{t.orders.billTo}:</strong> {receiptOrder.customer?.name || receiptOrder.customer || (lang === 'km' ? 'អតិថិជនទូទៅ' : 'Walk-in Guest')}</div>
-                </div>
+                  <div className="pos-receipt-meta-grid">
+                    <div><strong>{t.orders.invoiceNumber}:</strong> #{receipt.num}</div>
+                    <div><strong>{t.orders.receiptDate}:</strong> {receipt.date || (lang === 'km' ? 'ថ្ងៃនេះ' : 'Today')}</div>
+                    <div><strong>Cashier:</strong> Super Admin</div>
+                    <div><strong>{t.orders.billTo}:</strong> {receiptCustomer.name || (lang === 'km' ? 'អតិថិជនទូទៅ' : 'Walk-in Guest')}</div>
+                  </div>
 
-                <table className="pos-receipt-items-table">
-                  <thead>
-                    <tr>
-                      <th style={{ width: '45%' }}>{t.orders.thItem}</th>
-                      <th style={{ textAlign: 'center', width: '15%' }}>{t.orders.thQty}</th>
-                      <th style={{ textAlign: 'right', width: '20%' }}>{t.orders.thPrice}</th>
-                      <th style={{ textAlign: 'right', width: '20%' }}>{t.orders.thTotal}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(receiptOrder.products || []).map((item, idx) => (
-                      <tr key={idx}>
-                        <td style={{ fontWeight: 600 }}>
-                          {item.name}
-                          {item.size ? <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>Size: {item.size}</div> : null}
-                        </td>
-                        <td style={{ textAlign: 'center' }}>×{item.qty}</td>
-                        <td style={{ textAlign: 'right' }}>{formatUSD(item.price)}</td>
-                        <td style={{ textAlign: 'right', fontWeight: 600 }}>{formatUSD(item.price * item.qty)}</td>
+                  <div className="pos-receipt-section-box">
+                    <div className="pos-receipt-section-title">
+                      👤 {lang === 'km' ? 'ព័ត៌មានអតិថិជន' : 'Customer Information'}
+                    </div>
+                    <div className="pos-receipt-info-row">
+                      <span style={{ color: 'var(--text-muted)' }}>{lang === 'km' ? 'ឈ្មោះ:' : 'Name:'}</span>
+                      <strong>{receiptCustomer.name || (lang === 'km' ? 'អតិថិជនទូទៅ' : 'Walk-in Guest')}</strong>
+                    </div>
+                    {receiptCustomer.phone && (
+                      <div className="pos-receipt-info-row">
+                        <span style={{ color: 'var(--text-muted)' }}>{t.orders.phone}:</span>
+                        <a href={`tel:${receiptCustomer.phone.replace(/\s+/g, '')}`} style={{ color: 'inherit', fontWeight: 700, textDecoration: 'none' }}>
+                          {receiptCustomer.phone}
+                        </a>
+                      </div>
+                    )}
+                    {receiptCustomer.email && (
+                      <div className="pos-receipt-info-row">
+                        <span style={{ color: 'var(--text-muted)' }}>Email:</span>
+                        <span style={{ fontWeight: 600 }}>{receiptCustomer.email}</span>
+                      </div>
+                    )}
+                    {receiptCustomer.address && (
+                      <div style={{ marginTop: 4 }}>
+                        <div style={{ color: 'var(--text-muted)', marginBottom: 2 }}>{t.orders.address}:</div>
+                        <div style={{ fontWeight: 600 }}>{receiptCustomer.address}</div>
+                      </div>
+                    )}
+                    {receiptMapsUrl && (
+                      <a
+                        href={receiptMapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="pos-receipt-map-link"
+                      >
+                        📍 {lang === 'km' ? 'មើលទីតាំងលើ Google Maps' : 'Open Delivery Location in Google Maps'}
+                      </a>
+                    )}
+                  </div>
+
+                  <div className="pos-receipt-section-box">
+                    <div className="pos-receipt-section-title">
+                      🚚 {lang === 'km' ? 'ព័ត៌មានដឹកជញ្ជូន' : 'Delivery & Courier'}
+                    </div>
+                    <div className="pos-receipt-info-row">
+                      <span style={{ color: 'var(--text-muted)' }}>{lang === 'km' ? 'ស្ថានភាព:' : 'Status:'}</span>
+                      <strong>{receiptStatusLabel}</strong>
+                    </div>
+                    <div className="pos-receipt-info-row">
+                      <span style={{ color: 'var(--text-muted)' }}>{lang === 'km' ? 'ក្រុមហ៊ុនដឹកជញ្ជូន:' : 'Courier:'}</span>
+                      <strong>{receipt.courier || 'J&T Express 🚚'}</strong>
+                    </div>
+                    {receipt.tracking_number && (
+                      <div className="pos-receipt-info-row">
+                        <span style={{ color: 'var(--text-muted)' }}>Tracking:</span>
+                        <code>{receipt.tracking_number}</code>
+                      </div>
+                    )}
+                  </div>
+
+                  <table className="pos-receipt-items-table">
+                    <thead>
+                      <tr>
+                        <th style={{ width: '45%' }}>{t.orders.thItem}</th>
+                        <th style={{ textAlign: 'center', width: '15%' }}>{t.orders.thQty}</th>
+                        <th style={{ textAlign: 'right', width: '20%' }}>{t.orders.thPrice}</th>
+                        <th style={{ textAlign: 'right', width: '20%' }}>{t.orders.thTotal}</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {receiptItems.length === 0 ? (
+                        <tr>
+                          <td colSpan={4} style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '10px 0' }}>
+                            {lang === 'km' ? 'មិនមានទិន្នន័យទំនិញ' : 'No item details recorded'}
+                          </td>
+                        </tr>
+                      ) : (
+                        receiptItems.map((item, idx) => (
+                          <tr key={idx}>
+                            <td style={{ fontWeight: 600 }}>
+                              {item.name}
+                              {item.size ? <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>Size: {item.size}</div> : null}
+                            </td>
+                            <td style={{ textAlign: 'center' }}>×{item.qty}</td>
+                            <td style={{ textAlign: 'right' }}>{formatUSD(item.price)}</td>
+                            <td style={{ textAlign: 'right', fontWeight: 600 }}>{formatUSD(item.price * item.qty)}</td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
 
-                <div className="pos-receipt-divider" />
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted)' }}>
-                    <span>{t.orders.subtotal}</span>
-                    <span>{formatUSD(receiptOrder.total)}</span>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted)' }}>
-                    <span>{t.orders.deliveryFee}</span>
-                    <span>$0.00 ({lang === 'km' ? 'ឥតគិតថ្លៃ' : 'Free'})</span>
-                  </div>
                   <div className="pos-receipt-divider" />
-                  <div className="pos-receipt-total-row">
-                    <span style={{ fontSize: 15 }}>{lang === 'km' ? 'ទឹកប្រាក់សរុប (USD):' : 'TOTAL USD:'}</span>
-                    <span style={{ fontSize: 18, color: 'var(--accent)' }}>{formatUSD(receiptOrder.total)}</span>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted)' }}>
+                      <span>{t.orders.subtotal}</span>
+                      <span>{formatUSD(receipt.subtotal ?? receipt.total)}</span>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted)' }}>
+                      <span>{t.orders.deliveryFee}</span>
+                      <span>{receipt.shipping > 0 ? formatUSD(receipt.shipping) : `$0.00 (${lang === 'km' ? 'ឥតគិតថ្លៃ' : 'Free'})`}</span>
+                    </div>
+                    <div className="pos-receipt-divider" />
+                    <div className="pos-receipt-total-row">
+                      <span style={{ fontSize: 15 }}>{lang === 'km' ? 'ទឹកប្រាក់សរុប (USD):' : 'TOTAL USD:'}</span>
+                      <span style={{ fontSize: 18, color: 'var(--accent)' }}>{formatUSD(receipt.total)}</span>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, fontWeight: 700, color: 'var(--text-muted)' }}>
+                      <span>{lang === 'km' ? 'ទឹកប្រាក់សរុប (KHR):' : 'TOTAL KHR:'}</span>
+                      <span>{formatKHR(receipt.total)}</span>
+                    </div>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, fontWeight: 700, color: 'var(--text-muted)' }}>
-                    <span>{lang === 'km' ? 'ទឹកប្រាក់សរុប (KHR):' : 'TOTAL KHR:'}</span>
-                    <span>{formatKHR(receiptOrder.total)}</span>
+
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 14, paddingTop: 10, borderTop: '1px dashed rgba(0,0,0,0.15)' }}>
+                    <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{t.orders.paymentMethod}: <strong>{receipt.payment || 'Cash on Delivery'}</strong></span>
+                    {receiptPaid ? (
+                      <span className="pos-paid-stamp">✓ {lang === 'km' ? 'ទូទាត់រួច' : 'PAID'}</span>
+                    ) : (
+                      <span className="pos-paid-stamp" style={{ borderColor: '#d97706', color: '#b45309' }}>⏳ COD {lang === 'km' ? 'មិនទាន់បង់' : 'UNPAID'}</span>
+                    )}
                   </div>
-                </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 14, paddingTop: 10, borderTop: '1px dashed rgba(0,0,0,0.15)' }}>
-                  <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{t.orders.paymentMethod}: <strong>{receiptOrder.payment || 'Cash on Delivery'}</strong></span>
-                  {receiptOrder.payment_status === 'paid' || receiptOrder.status === 'delivered' ? (
-                    <span className="pos-paid-stamp">✓ {lang === 'km' ? 'ទូទាត់រួច' : 'PAID'}</span>
-                  ) : (
-                    <span className="pos-paid-stamp" style={{ borderColor: '#d97706', color: '#b45309' }}>⏳ COD {lang === 'km' ? 'មិនទាន់បង់' : 'UNPAID'}</span>
-                  )}
-                </div>
+                  <div className="pos-receipt-barcode">
+                    {[3, 1, 2, 4, 1, 3, 2, 1, 3, 4, 2, 1, 2, 3, 1, 4, 2, 1, 3, 2, 4, 1, 2, 3, 1, 2].map((w, i) => (
+                      <div key={i} className="pos-barcode-bar" style={{ width: w }} />
+                    ))}
+                  </div>
+                  <div style={{ textAlign: 'center', fontSize: 10, color: 'var(--text-muted)' }}>
+                    * {receipt.num} *
+                  </div>
 
-                <div className="pos-receipt-barcode">
-                  {[3, 1, 2, 4, 1, 3, 2, 1, 3, 4, 2, 1, 2, 3, 1, 4, 2, 1, 3, 2, 4, 1, 2, 3, 1, 2].map((w, i) => (
-                    <div key={i} className="pos-barcode-bar" style={{ width: w }} />
-                  ))}
-                </div>
-                <div style={{ textAlign: 'center', fontSize: 10, color: 'var(--text-muted)' }}>
-                  * {receiptOrder.num} *
-                </div>
-
-                <div style={{ textAlign: 'center', marginTop: 14, fontSize: 11, color: 'var(--text-muted)' }}>
-                  {lang === 'km' ? (
-                    <>✦ អរគុណសម្រាប់ការទិញទំនិញនៅ Fashion Store! ✦<br />ទំនិញអាចប្ដូរបានក្នុងរយៈពេល ៧ ថ្ងៃដោយមានស្លាកសញ្ញាភ្ជាប់មកជាមួយ។</>
-                  ) : (
-                    <>✦ Thank you for shopping with Fashion Store! ✦<br />Items eligible for exchange within 7 days with tags attached.</>
-                  )}
+                  <div style={{ textAlign: 'center', marginTop: 14, fontSize: 11, color: 'var(--text-muted)' }}>
+                    {lang === 'km' ? (
+                      <>✦ អរគុណសម្រាប់ការទិញទំនិញនៅ Fashion Store! ✦<br />ទំនិញអាចប្ដូរបានក្នុងរយៈពេល ៧ ថ្ងៃដោយមានស្លាកសញ្ញាភ្ជាប់មកជាមួយ។</>
+                    ) : (
+                      <>✦ Thank you for shopping with Fashion Store! ✦<br />Items eligible for exchange within 7 days with tags attached.</>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
-            <div className="admin-modal-footer" style={{ padding: '14px 20px', borderTop: '1px solid var(--border)', background: 'var(--surface)', display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-              <button type="button" className="btn-luxury-action-pill is-outline" onClick={() => window.print()}>
-                {t.orders.printReceipt}
-              </button>
-              <button type="button" className="btn-luxury-action-pill is-primary" onClick={() => setReceiptOrder(null)}>
-                {t.orders.closeBtn}
-              </button>
+              <div className="admin-modal-footer" style={{ padding: '14px 20px', borderTop: '1px solid var(--border)', background: 'var(--surface)', display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+                <button type="button" className="btn-luxury-action-pill is-outline" onClick={() => window.print()}>
+                  {t.orders.printReceipt}
+                </button>
+                <button type="button" className="btn-luxury-action-pill is-primary" onClick={() => setReceiptOrder(null)}>
+                  {t.orders.closeBtn}
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Courier Dispatch Modal */}
       {dispatchOrder && (

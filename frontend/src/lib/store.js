@@ -668,6 +668,84 @@ export const DEFAULT_ORDERS = [];
 
 const CLEANED_ORDERS_MIGRATION_KEY = 'fs_cleaned_mock_orders_v2';
 
+export function normalizeOrder(raw) {
+  if (!raw || typeof raw !== 'object') return raw;
+
+  const customerObj = raw.customer && typeof raw.customer === 'object' ? raw.customer : {};
+  const customerStr = typeof raw.customer === 'string' ? raw.customer.trim() : '';
+  const str = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v).trim() : '');
+
+  const name = str(customerObj.name) || str(raw.name) || customerStr;
+  const phone = str(customerObj.phone) || str(raw.phone);
+  const address = str(customerObj.address) || str(raw.address);
+  const email = str(customerObj.email) || str(raw.user_email) || str(raw.email);
+  const googleMapsUrl = str(customerObj.google_maps_url) || str(raw.google_maps_url) || null;
+
+  const rawItems = Array.isArray(raw.products) && raw.products.length > 0
+    ? raw.products
+    : (Array.isArray(raw.items) ? raw.items : []);
+
+  const products = rawItems
+    .filter((item) => item && typeof item === 'object')
+    .map((item) => ({
+      name: str(item.name),
+      size: str(item.size) || 'M',
+      qty: Math.max(1, Number(item.qty || 1)),
+      price: Number(item.price ?? item.sale_price ?? 0),
+      image: str(item.image),
+    }));
+
+  const payment = str(raw.payment) || 'Cash on Delivery (COD)';
+  const paymentLower = payment.toLowerCase();
+  const paymentMethod = str(raw.payment_method) || (paymentLower.includes('cash') || paymentLower.includes('cod') ? 'cod' : 'khqr');
+  const status = str(raw.status) || 'pending';
+  const paymentStatus = str(raw.payment_status) || str(raw.paymentStatus) || (status === 'delivered' || paymentMethod === 'khqr' ? 'paid' : 'unpaid');
+  const trackingNumber = str(raw.tracking_number) || str(raw.trackingNumber) || null;
+  const courier = str(raw.courier) || 'J&T Express 🚚';
+  const total = Number(raw.total || 0);
+  const subtotal = raw.subtotal !== undefined && raw.subtotal !== null ? Number(raw.subtotal) : total;
+  const shipping = Number(raw.shipping || 0);
+  const khrTotal = raw.khr_total !== undefined && raw.khr_total !== null
+    ? Number(raw.khr_total)
+    : (raw.khrTotal !== undefined && raw.khrTotal !== null ? Number(raw.khrTotal) : Math.round(total * 4100));
+
+  return {
+    ...raw,
+    num: str(raw.num),
+    date: str(raw.date),
+    customer: {
+      ...customerObj,
+      name,
+      email,
+      phone,
+      address,
+      google_maps_url: googleMapsUrl,
+      avatar: str(customerObj.avatar),
+      coords: customerObj.coords || null,
+      location_source: str(customerObj.location_source),
+    },
+    name,
+    phone,
+    address,
+    google_maps_url: googleMapsUrl,
+    user_email: email || null,
+    products,
+    items: products,
+    subtotal,
+    shipping,
+    total,
+    khr_total: khrTotal,
+    payment,
+    payment_method: paymentMethod,
+    payment_status: paymentStatus,
+    paymentStatus,
+    status,
+    courier,
+    tracking_number: trackingNumber,
+    trackingNumber,
+  };
+}
+
 export function getOrders() {
   try {
     // One-time automatic cleanup of legacy mock orders from localStorage
@@ -682,9 +760,11 @@ export function getOrders() {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
         // Filter out legacy dummy mock orders if any slip through
-        const cleaned = parsed.filter(
-          (o) => o && o.num !== 'ORD-20261018-0001' && o.num !== 'ORD-20261018-0002' && o.num !== 'ORD-20261102-8821' && o.num !== 'ORD-20261102-9412'
-        );
+        const cleaned = parsed
+          .filter(
+            (o) => o && o.num !== 'ORD-20261018-0001' && o.num !== 'ORD-20261018-0002' && o.num !== 'ORD-20261102-8821' && o.num !== 'ORD-20261102-9412'
+          )
+          .map((o) => normalizeOrder(o));
         if (cleaned.length !== parsed.length) {
           localStorage.setItem(KEYS.ORDERS, JSON.stringify(cleaned));
         }
@@ -699,7 +779,7 @@ export function getOrders() {
 
 export function saveOrders(list) {
   try {
-    const validList = Array.isArray(list) ? list : [];
+    const validList = Array.isArray(list) ? list.map((o) => normalizeOrder(o)) : [];
     localStorage.setItem(KEYS.ORDERS, JSON.stringify(validList));
     window.dispatchEvent(new Event('fashionstore:orders'));
     // Sync to server so all devices (admin on other computers) can see orders

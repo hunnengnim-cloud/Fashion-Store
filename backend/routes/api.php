@@ -187,37 +187,175 @@ Route::prefix('v1')->group(function (): void {
         ]);
     })->name('storefront.bootstrap');
 
+    $normalizeStoreOrder = static function (array $raw): array {
+        $toString = static fn (mixed $value): string => is_scalar($value) ? trim((string) $value) : '';
+        $customerRaw = is_array($raw['customer'] ?? null) ? $raw['customer'] : [];
+
+        $customerName = $toString($customerRaw['name'] ?? null);
+        if ($customerName === '') {
+            $customerName = $toString($raw['name'] ?? null);
+        }
+        $customerPhone = $toString($customerRaw['phone'] ?? null);
+        if ($customerPhone === '') {
+            $customerPhone = $toString($raw['phone'] ?? null);
+        }
+        $customerAddress = $toString($customerRaw['address'] ?? null);
+        if ($customerAddress === '') {
+            $customerAddress = $toString($raw['address'] ?? null);
+        }
+        $customerEmail = $toString($customerRaw['email'] ?? null);
+        if ($customerEmail === '') {
+            $customerEmail = $toString($raw['user_email'] ?? null);
+        }
+        $customerMapsUrl = $toString($customerRaw['google_maps_url'] ?? null);
+        if ($customerMapsUrl === '') {
+            $customerMapsUrl = $toString($raw['google_maps_url'] ?? null);
+        }
+
+        $customer = [
+            'name' => $customerName,
+            'email' => $customerEmail,
+            'phone' => $customerPhone,
+            'address' => $customerAddress,
+            'google_maps_url' => $customerMapsUrl !== '' ? $customerMapsUrl : null,
+            'avatar' => $toString($customerRaw['avatar'] ?? null),
+            'coords' => is_array($customerRaw['coords'] ?? null) ? $customerRaw['coords'] : null,
+            'location_source' => $toString($customerRaw['location_source'] ?? null),
+        ];
+
+        $rawProducts = is_array($raw['products'] ?? null) && count($raw['products']) > 0
+            ? $raw['products']
+            : (is_array($raw['items'] ?? null) ? $raw['items'] : []);
+
+        $products = [];
+        foreach ($rawProducts as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+            $products[] = [
+                'name' => $toString($item['name'] ?? null),
+                'size' => $toString($item['size'] ?? null) ?: 'M',
+                'qty' => max(1, (int) ($item['qty'] ?? 1)),
+                'price' => (float) ($item['price'] ?? $item['sale_price'] ?? 0),
+                'image' => $toString($item['image'] ?? null),
+            ];
+        }
+
+        $payment = $toString($raw['payment'] ?? null) ?: 'Cash on Delivery (COD)';
+        $paymentLower = strtolower($payment);
+        $paymentMethod = $toString($raw['payment_method'] ?? null);
+        if ($paymentMethod === '') {
+            $paymentMethod = (str_contains($paymentLower, 'cash') || str_contains($paymentLower, 'cod')) ? 'cod' : 'khqr';
+        }
+
+        $status = $toString($raw['status'] ?? null) ?: 'pending';
+        $paymentStatus = $toString($raw['payment_status'] ?? null);
+        if ($paymentStatus === '') {
+            $paymentStatus = $toString($raw['paymentStatus'] ?? null);
+        }
+        if ($paymentStatus === '') {
+            $paymentStatus = ($status === 'delivered' || $paymentMethod === 'khqr') ? 'paid' : 'unpaid';
+        }
+
+        $courier = $toString($raw['courier'] ?? null) ?: 'J&T Express 🚚';
+        $trackingNumber = $toString($raw['tracking_number'] ?? null);
+        if ($trackingNumber === '') {
+            $trackingNumber = $toString($raw['trackingNumber'] ?? null);
+        }
+
+        $total = (float) ($raw['total'] ?? 0);
+        $subtotal = isset($raw['subtotal']) ? (float) $raw['subtotal'] : $total;
+        $shipping = (float) ($raw['shipping'] ?? 0);
+        $khrTotal = isset($raw['khr_total']) ? (float) $raw['khr_total'] : round($total * 4100);
+
+        return [
+            'num' => $toString($raw['num'] ?? null),
+            'date' => $toString($raw['date'] ?? null),
+            'customer' => $customer,
+            'name' => $customer['name'],
+            'phone' => $customer['phone'],
+            'address' => $customer['address'],
+            'google_maps_url' => $customer['google_maps_url'],
+            'user_email' => $customer['email'] !== '' ? $customer['email'] : null,
+            'products' => $products,
+            'items' => $products,
+            'subtotal' => $subtotal,
+            'shipping' => $shipping,
+            'total' => $total,
+            'khr_total' => $khrTotal,
+            'payment' => $payment,
+            'payment_method' => $paymentMethod,
+            'payment_status' => $paymentStatus,
+            'paymentStatus' => $paymentStatus,
+            'status' => $status,
+            'deliveryStage' => isset($raw['deliveryStage']) ? (int) $raw['deliveryStage'] : ($status === 'delivered' ? 5 : ($status === 'shipped' ? 4 : ($status === 'processing' ? 3 : 1))),
+            'courier' => $courier,
+            'tracking_number' => $trackingNumber !== '' ? $trackingNumber : null,
+            'trackingNumber' => $trackingNumber !== '' ? $trackingNumber : null,
+            'user_id' => $raw['user_id'] ?? null,
+            'created_at' => $toString($raw['created_at'] ?? null) ?: now()->toIso8601String(),
+        ];
+    };
+
     // ── Place Order Sync (persists storefront orders across all devices) ──
-    Route::post('orders/place', function (Request $request): JsonResponse {
+    Route::post('orders/place', function (Request $request) use ($normalizeStoreOrder): JsonResponse {
         $payload = $request->validate([
             'num' => 'required|string|max:120',
-            'date' => 'nullable|string',
-            'name' => 'nullable|string',
-            'phone' => 'nullable|string',
-            'address' => 'nullable|string',
-            'google_maps_url' => 'nullable|string',
+            'date' => 'nullable|string|max:120',
+            'name' => 'nullable|string|max:255',
+            'phone' => 'nullable|string|max:60',
+            'address' => 'nullable|string|max:1000',
+            'google_maps_url' => 'nullable|string|max:1000',
+            'customer' => 'nullable|array',
+            'customer.name' => 'nullable|string|max:255',
+            'customer.email' => 'nullable|string|max:255',
+            'customer.phone' => 'nullable|string|max:60',
+            'customer.address' => 'nullable|string|max:1000',
+            'customer.google_maps_url' => 'nullable|string|max:1000',
+            'customer.avatar' => 'nullable|string|max:1000',
+            'customer.location_source' => 'nullable|string|max:120',
+            'customer.coords' => 'nullable|array',
+            'products' => 'nullable|array',
+            'products.*.name' => 'nullable|string',
+            'products.*.size' => 'nullable|string|max:60',
+            'products.*.qty' => 'nullable|numeric|min:1',
+            'products.*.price' => 'nullable|numeric|min:0',
+            'products.*.image' => 'nullable|string|max:2000',
             'items' => 'nullable|array',
+            'items.*.name' => 'nullable|string',
+            'items.*.size' => 'nullable|string|max:60',
+            'items.*.qty' => 'nullable|numeric|min:1',
+            'items.*.price' => 'nullable|numeric|min:0',
+            'items.*.image' => 'nullable|string|max:2000',
             'subtotal' => 'nullable|numeric',
             'shipping' => 'nullable|numeric',
             'total' => 'nullable|numeric',
             'khr_total' => 'nullable|numeric',
-            'payment' => 'nullable|string',
-            'status' => 'nullable|string',
-            'paymentStatus' => 'nullable|string',
+            'payment' => 'nullable|string|max:120',
+            'payment_method' => 'nullable|string|max:60',
+            'payment_status' => 'nullable|string|max:60',
+            'paymentStatus' => 'nullable|string|max:60',
+            'status' => 'nullable|string|max:60',
             'deliveryStage' => 'nullable|integer',
+            'courier' => 'nullable|string|max:120',
+            'tracking_number' => 'nullable|string|max:120',
+            'trackingNumber' => 'nullable|string|max:120',
             'user_id' => 'nullable',
-            'user_email' => 'nullable|string',
+            'user_email' => 'nullable|string|max:255',
+            'created_at' => 'nullable|string|max:120',
         ]);
+
+        $normalized = $normalizeStoreOrder($payload);
 
         $orders = SiteContent::getValue('store_orders', []);
         if (! is_array($orders)) {
             $orders = [];
         }
-        $orders = array_values(array_filter($orders, fn ($o) => ($o['num'] ?? null) !== $payload['num']));
-        array_unshift($orders, $payload);
+        $orders = array_values(array_filter($orders, fn ($o) => ($o['num'] ?? null) !== $normalized['num']));
+        array_unshift($orders, $normalized);
         SiteContent::setValue('store_orders', $orders);
 
-        return response()->json(['ok' => true, 'order' => $payload]);
+        return response()->json(['ok' => true, 'order' => $normalized]);
     })->name('orders.place');
 
     // ── Bakong KHQR Payment Gateway ──────────────────────────────
@@ -300,6 +438,7 @@ Route::prefix('v1')->group(function (): void {
             foreach ($orders as &$item) {
                 if (($item['num'] ?? null) === $order || (string) ($item['id'] ?? '') === $order) {
                     $item['status'] = 'delivered';
+                    $item['payment_status'] = 'paid';
                     $item['paymentStatus'] = 'paid';
                     $item['deliveryStage'] = 5;
                     $changed = true;
@@ -344,7 +483,7 @@ Route::prefix('v1')->group(function (): void {
     });
 
     // ── Authenticated Routes (rate limited: 60/min per user) ──────
-    Route::middleware(['auth:sanctum', 'throttle:api'])->group(function (): void {
+    Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () use ($normalizeStoreOrder): void {
 
         // ── Auth ──────────────────────────────────────────────────
         Route::post('logout', LogoutController::class)->name('auth.logout');
@@ -405,7 +544,7 @@ Route::prefix('v1')->group(function (): void {
         Route::prefix('admin')
             ->name('admin.')
             ->middleware('role:super_admin|shop_admin|inventory_manager|order_manager')
-            ->group(function (): void {
+            ->group(function () use ($normalizeStoreOrder): void {
 
                 Route::get('dashboard', function (Request $request): JsonResponse {
                     $user = $request->user();
@@ -432,7 +571,7 @@ Route::prefix('v1')->group(function (): void {
                     ]);
                 })->name('storefront.sync.show');
 
-                Route::put('storefront/sync', function (Request $request): JsonResponse {
+                Route::put('storefront/sync', function (Request $request) use ($normalizeStoreOrder): JsonResponse {
                     $userId = $request->user()?->id;
                     $updatedKeys = [];
 
@@ -457,7 +596,14 @@ Route::prefix('v1')->group(function (): void {
                         $updatedKeys[] = 'inventory_movements';
                     }
                     if ($request->has('orders')) {
-                        SiteContent::setValue('store_orders', $request->input('orders'), $userId);
+                        $incomingOrders = $request->input('orders');
+                        if (is_array($incomingOrders)) {
+                            $incomingOrders = array_values(array_map(
+                                fn ($item) => is_array($item) ? $normalizeStoreOrder($item) : $item,
+                                array_filter($incomingOrders, fn ($item) => is_array($item))
+                            ));
+                        }
+                        SiteContent::setValue('store_orders', $incomingOrders, $userId);
                         $updatedKeys[] = 'orders';
                     }
 
@@ -474,9 +620,18 @@ Route::prefix('v1')->group(function (): void {
                 ]))->name('products.index');
 
                 // Orders API (Synced across all devices)
-                Route::get('orders', fn () => response()->json([
-                    'data' => SiteContent::getValue('store_orders', []),
-                ]))->name('orders.index');
+                Route::get('orders', function () use ($normalizeStoreOrder): JsonResponse {
+                    $orders = SiteContent::getValue('store_orders', []);
+                    if (! is_array($orders)) {
+                        $orders = [];
+                    }
+                    $normalized = array_values(array_map(
+                        fn ($item) => is_array($item) ? $normalizeStoreOrder($item) : $item,
+                        array_filter($orders, fn ($item) => is_array($item))
+                    ));
+
+                    return response()->json(['data' => $normalized]);
+                })->name('orders.index');
 
                 Route::patch('orders/{order}/status', function (Request $request, string $order): JsonResponse {
                     $validated = $request->validate([
@@ -494,17 +649,24 @@ Route::prefix('v1')->group(function (): void {
                             if (($item['num'] ?? null) === $order || (string) ($item['id'] ?? '') === $order) {
                                 if (isset($validated['status'])) {
                                     $item['status'] = $validated['status'];
+                                    if ($validated['status'] === 'delivered') {
+                                        $item['payment_status'] = 'paid';
+                                        $item['paymentStatus'] = 'paid';
+                                        $item['deliveryStage'] = 5;
+                                    }
                                 }
                                 if (isset($validated['delivery_stage'])) {
                                     $item['deliveryStage'] = $validated['delivery_stage'];
                                 }
                                 if (isset($validated['payment_status'])) {
+                                    $item['payment_status'] = $validated['payment_status'];
                                     $item['paymentStatus'] = $validated['payment_status'];
                                 }
                                 if (isset($validated['shipping_provider'])) {
                                     $item['courier'] = $validated['shipping_provider'];
                                 }
                                 if (isset($validated['tracking_number'])) {
+                                    $item['tracking_number'] = $validated['tracking_number'];
                                     $item['trackingNumber'] = $validated['tracking_number'];
                                 }
                                 $changed = true;

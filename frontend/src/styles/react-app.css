@@ -5886,6 +5886,87 @@ body {
   border-bottom-color: rgba(255, 255, 255, 0.15);
 }
 
+.pos-receipt-section-box {
+  background: rgba(0, 0, 0, 0.025);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+[data-theme="dark"] .pos-receipt-section-box {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.pos-receipt-section-title {
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.pos-receipt-info-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 3px;
+  word-break: break-word;
+}
+
+.pos-receipt-info-row:last-child {
+  margin-bottom: 0;
+}
+
+.pos-receipt-map-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #0284c7;
+  text-decoration: none;
+}
+
+.pos-receipt-map-link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 640px) {
+  .pos-receipt-modal-overlay {
+    align-items: flex-end !important;
+    padding: 0 !important;
+  }
+
+  .pos-receipt-modal {
+    width: 100% !important;
+    max-width: 100% !important;
+    border-radius: 20px 20px 0 0 !important;
+    max-height: 92vh !important;
+    margin: 0 !important;
+  }
+
+  .pos-receipt-modal .admin-modal-body {
+    padding: 14px !important;
+    max-height: 74vh !important;
+  }
+
+  .pos-receipt-paper {
+    padding: 16px 14px;
+    font-size: 11.5px;
+  }
+
+  .pos-receipt-meta-grid {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}
+
 .pos-receipt-items-table {
   width: 100%;
   border-collapse: collapse;
