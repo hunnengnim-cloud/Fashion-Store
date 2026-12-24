@@ -29,6 +29,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
 
 /*
 |--------------------------------------------------------------------------
@@ -234,6 +235,7 @@ Route::prefix('v1')->group(function (): void {
             }
             $products[] = [
                 'name' => $toString($item['name'] ?? null),
+                'sku' => $toString($item['sku'] ?? null),
                 'size' => $toString($item['size'] ?? null) ?: 'M',
                 'qty' => max(1, (int) ($item['qty'] ?? 1)),
                 'price' => (float) ($item['price'] ?? $item['sale_price'] ?? 0),
@@ -317,12 +319,14 @@ Route::prefix('v1')->group(function (): void {
             'customer.coords' => 'nullable|array',
             'products' => 'nullable|array',
             'products.*.name' => 'nullable|string',
+            'products.*.sku' => 'nullable|string|max:120',
             'products.*.size' => 'nullable|string|max:60',
             'products.*.qty' => 'nullable|numeric|min:1',
             'products.*.price' => 'nullable|numeric|min:0',
             'products.*.image' => 'nullable|string|max:2000',
             'items' => 'nullable|array',
             'items.*.name' => 'nullable|string',
+            'items.*.sku' => 'nullable|string|max:120',
             'items.*.size' => 'nullable|string|max:60',
             'items.*.qty' => 'nullable|numeric|min:1',
             'items.*.price' => 'nullable|numeric|min:0',
@@ -347,13 +351,82 @@ Route::prefix('v1')->group(function (): void {
 
         $normalized = $normalizeStoreOrder($payload);
 
-        $orders = SiteContent::getValue('store_orders', []);
-        if (! is_array($orders)) {
-            $orders = [];
-        }
-        $orders = array_values(array_filter($orders, fn ($o) => ($o['num'] ?? null) !== $normalized['num']));
-        array_unshift($orders, $normalized);
-        SiteContent::setValue('store_orders', $orders);
+        DB::transaction(function () use ($normalized): void {
+            $ordersRow = SiteContent::query()
+                ->where('key', 'store_orders')
+                ->lockForUpdate()
+                ->first();
+            $orders = $ordersRow ? json_decode($ordersRow->value, true) : [];
+            if (! is_array($orders)) {
+                $orders = [];
+            }
+
+            foreach ($orders as $existingOrder) {
+                if (is_array($existingOrder) && ($existingOrder['num'] ?? null) === $normalized['num']) {
+                    return;
+                }
+            }
+
+            $productsRow = SiteContent::query()
+                ->where('key', 'catalog_products')
+                ->lockForUpdate()
+                ->first();
+            $catalogProducts = $productsRow ? json_decode($productsRow->value, true) : [];
+            if (! is_array($catalogProducts)) {
+                $catalogProducts = [];
+            }
+
+            $requestedQuantities = [];
+            foreach ($normalized['products'] as $item) {
+                $sku = trim((string) ($item['sku'] ?? ''));
+                $name = trim((string) ($item['name'] ?? ''));
+                $key = $sku !== '' ? 'sku:'.$sku : 'name:'.mb_strtolower($name);
+                $requestedQuantities[$key] = ($requestedQuantities[$key] ?? 0) + (int) $item['qty'];
+            }
+
+            foreach ($requestedQuantities as $key => $quantity) {
+                $productIndex = null;
+                foreach ($catalogProducts as $index => $product) {
+                    if (! is_array($product)) {
+                        continue;
+                    }
+                    $sku = trim((string) ($product['sku'] ?? ''));
+                    $name = trim((string) ($product['name'] ?? ''));
+                    $matchesSku = str_starts_with($key, 'sku:')
+                        && $sku !== ''
+                        && $key === 'sku:'.$sku;
+                    $matchesName = str_starts_with($key, 'name:')
+                        && $name !== ''
+                        && $key === 'name:'.mb_strtolower($name);
+
+                    if ($matchesSku || $matchesName) {
+                        $productIndex = $index;
+                        break;
+                    }
+                }
+
+                if ($productIndex === null) {
+                    throw ValidationException::withMessages([
+                        'products' => ['One or more purchased products no longer exist in the catalog.'],
+                    ]);
+                }
+
+                $availableStock = max(0, (int) ($catalogProducts[$productIndex]['stock'] ?? 0));
+                if ($availableStock < $quantity) {
+                    throw ValidationException::withMessages([
+                        'products' => ['Insufficient stock for '.($catalogProducts[$productIndex]['name'] ?? 'a purchased product').'.'],
+                    ]);
+                }
+
+                $catalogProducts[$productIndex]['stock'] = $availableStock - $quantity;
+            }
+
+            SiteContent::setValue('catalog_products', $catalogProducts);
+
+            $orders = array_values(array_filter($orders, fn ($o) => ($o['num'] ?? null) !== $normalized['num']));
+            array_unshift($orders, $normalized);
+            SiteContent::setValue('store_orders', $orders);
+        });
 
         return response()->json(['ok' => true, 'order' => $normalized]);
     })->name('orders.place');

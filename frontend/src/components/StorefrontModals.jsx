@@ -1283,6 +1283,7 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
       },
       products: safeItems.map((i) => ({
         name: i.name,
+        sku: i.sku || '',
         size: i.size || 'M',
         qty: i.qty || 1,
         price: Number(i.sale_price || i.price || 0),
