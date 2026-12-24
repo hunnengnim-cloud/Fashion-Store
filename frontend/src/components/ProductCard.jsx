@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { formatKHR, formatUSD, getLang } from '../lib/store';
 import { getProductSizeGroups } from '../lib/productSizes';
+import { getProductCoverImage } from '../lib/productImages';
 import { HeartIcon } from './Icons';
 
 export default function ProductCard({
@@ -19,6 +20,7 @@ export default function ProductCard({
       : 0;
   const activePrice = product.sale_price || product.price;
   const sizeGroups = getProductSizeGroups(product);
+  const coverImage = getProductCoverImage(product);
 
   return (
     <div
@@ -27,7 +29,7 @@ export default function ProductCard({
     >
       <div className="product-card-img" onClick={() => onOpenQuickView(product)}>
         <img
-          src={product.image}
+          src={coverImage}
           alt={product.name}
           loading="lazy"
           onError={(e) => {

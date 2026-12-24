@@ -57,6 +57,7 @@ import {
   toggleWishlistItem,
 } from '../lib/store';
 import { STOREFRONT_T } from '../lib/storefrontTranslations';
+import { getProductCoverImage } from '../lib/productImages';
 
 const NAV_CATEGORIES = [
   { key: 'all', label: 'All' },
@@ -1341,7 +1342,7 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
                 return (
                   <article key={p.sku || p.id} className="popular-card" onClick={() => setQuickViewProduct(p)}>
                     <div className="popular-card-media">
-                      <img src={p.image} alt={p.name} loading="lazy" />
+                      <img src={getProductCoverImage(p)} alt={p.name} loading="lazy" />
                       <span className="popular-rank-pill">#{index + 1} {lang === 'km' ? 'លក់ដាច់បំផុត' : 'Best Seller'}</span>
                       <button
                         type="button"

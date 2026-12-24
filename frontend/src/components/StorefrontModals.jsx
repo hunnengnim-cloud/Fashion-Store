@@ -15,6 +15,7 @@ import {
 } from '../lib/store';
 import { STOREFRONT_T } from '../lib/storefrontTranslations';
 import { getProductSizeGroups } from '../lib/productSizes';
+import { getProductCoverImage, normalizeProductImages } from '../lib/productImages';
 import { BagIcon, HeartIcon } from './Icons';
 
 /* ── 1. Search Modal ─────────────────────────────────────── */
@@ -83,7 +84,7 @@ export function SearchModal({ open, products, onClose, onSelectProduct, lang: pr
                       onSelectProduct(p);
                     }}
                   >
-                    <img src={p.image} alt={p.name} className="search-result-img" />
+                    <img src={getProductCoverImage(p)} alt={p.name} className="search-result-img" />
                     <div className="search-result-info">
                       <div className="search-result-brand">
                         {p.brand || 'Fashion Store KH'} · {p.cat || p.category}
@@ -210,6 +211,7 @@ export function QuickViewModal({ product, isWishlisted, onToggleWishlist, onClos
   const [size, setSize] = useState('M');
   const [color, setColor] = useState('Default');
   const [qty, setQty] = useState(1);
+  const [activeImage, setActiveImage] = useState('');
 
   useEffect(() => {
     if (product) {
@@ -217,6 +219,7 @@ export function QuickViewModal({ product, isWishlisted, onToggleWishlist, onClos
       setSize(firstSize);
       setColor(product.colors?.[0] || 'Default');
       setQty(1);
+      setActiveImage(normalizeProductImages(product)[0]?.url || product.image || '');
     }
   }, [product]);
 
@@ -225,6 +228,7 @@ export function QuickViewModal({ product, isWishlisted, onToggleWishlist, onClos
   const activePrice = product.sale_price || product.price;
   const sizeGroups = getProductSizeGroups(product);
   const colors = product.colors?.length ? product.colors : ['Black', 'White', 'Beige'];
+  const productImages = normalizeProductImages(product);
 
   return (
     <div
@@ -253,7 +257,7 @@ export function QuickViewModal({ product, isWishlisted, onToggleWishlist, onClos
             {/* Left Image Showcase */}
             <div className="qv-gallery-col">
               <div className="qv-img-frame">
-                <img src={product.image} alt={product.name} className="qv-img-luxury" />
+                <img src={activeImage || product.image} alt={product.name} className="qv-img-luxury" />
                 {product.sale_price ? (
                   <span className="qv-sale-ribbon">
                     🔥 {lang === 'km' ? 'បញ្ចុះតម្លៃពិសេស' : 'SPECIAL SALE'}
@@ -263,6 +267,21 @@ export function QuickViewModal({ product, isWishlisted, onToggleWishlist, onClos
                   <span>SKU: {product.sku || 'CS-FSH-001'}</span>
                 </div>
               </div>
+              {productImages.length > 1 && (
+                <div className="qv-image-thumbnails">
+                  {productImages.map((image, index) => (
+                    <button
+                      key={`${image.url}-${index}`}
+                      type="button"
+                      className={activeImage === image.url ? 'is-active' : ''}
+                      onClick={() => setActiveImage(image.url)}
+                      aria-label={`${lang === 'km' ? 'រូបភាព' : 'Image'} ${index + 1}`}
+                    >
+                      <img src={image.url} alt="" />
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Right Details */}

@@ -2,6 +2,39 @@ import React, { useEffect, useState } from 'react';
 import { api, getCategories, getLang, isInNormalGrid, isInScrollBox, notify } from '../lib/store';
 import { ADMIN_T } from '../lib/adminTranslations';
 import { normalizeAvailableSizes, SIZE_GROUPS } from '../lib/productSizes';
+import { normalizeProductImages } from '../lib/productImages';
+
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const DEFAULT_PRODUCT_IMAGE = 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=600&q=80';
+
+const createGalleryId = () => `gallery-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+const createGalleryItem = (url, source, previewUrl = '') => ({
+  id: createGalleryId(),
+  url,
+  previewUrl,
+  source,
+  status: previewUrl ? 'loading' : 'loading',
+  error: '',
+});
+
+const isValidImageFile = (file) => {
+  const extension = file.name?.toLowerCase().split('.').pop();
+  return file.type
+    ? ALLOWED_IMAGE_TYPES.includes(file.type)
+    : ['jpg', 'jpeg', 'png', 'webp'].includes(extension);
+};
+
+const validateImageUrl = (value) => {
+  try {
+    const parsed = new URL(value);
+    if (!['http:', 'https:'].includes(parsed.protocol)) return false;
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 const CAT_MAP = {
   "Men's": 'men',
@@ -23,7 +56,13 @@ export default function AdminProductModal({ open, editingProduct, existingSkus, 
   const [salePrice, setSalePrice] = useState('');
   const [stock, setStock] = useState('');
   const [sales, setSales] = useState('');
-  const [image, setImage] = useState('');
+  const [gallery, setGallery] = useState([]);
+  const [urlDraft, setUrlDraft] = useState('');
+  const [urlError, setUrlError] = useState('');
+  const [imageError, setImageError] = useState('');
+  const [draggedImageId, setDraggedImageId] = useState('');
+  const [editingUrlId, setEditingUrlId] = useState('');
+  const [editingUrlDraft, setEditingUrlDraft] = useState('');
   const [desc, setDesc] = useState('');
   const [inScrollBox, setInScrollBox] = useState(false);
   const [inNormalGrid, setInNormalGrid] = useState(false);
@@ -52,7 +91,10 @@ export default function AdminProductModal({ open, editingProduct, existingSkus, 
       setSalePrice(editingProduct.sale_price != null ? String(editingProduct.sale_price) : '');
       setStock(editingProduct.stock !== undefined ? String(editingProduct.stock) : '');
       setSales(editingProduct.sales !== undefined ? String(editingProduct.sales) : '0');
-      setImage(editingProduct.image || '');
+      setGallery(normalizeProductImages(editingProduct).map((item) => ({
+        ...createGalleryItem(item.url, item.source),
+        sort_order: item.sort_order,
+      })));
       setDesc(editingProduct.description || editingProduct.desc || '');
       setInScrollBox(isInScrollBox(editingProduct));
       setInNormalGrid(isInNormalGrid(editingProduct));
@@ -72,7 +114,7 @@ export default function AdminProductModal({ open, editingProduct, existingSkus, 
       setSalePrice('');
       setStock('');
       setSales('');
-      setImage('');
+      setGallery([]);
       setDesc('');
       setInScrollBox(false);
       setInNormalGrid(false);
@@ -81,6 +123,11 @@ export default function AdminProductModal({ open, editingProduct, existingSkus, 
       setAvailableSizes([]);
       setActiveSizeGroup('men');
       setCustomShoeSize('');
+      setUrlDraft('');
+      setUrlError('');
+      setImageError('');
+      setEditingUrlId('');
+      setEditingUrlDraft('');
     }
   }, [open, editingProduct]);
 
@@ -101,30 +148,162 @@ export default function AdminProductModal({ open, editingProduct, existingSkus, 
     }
   };
 
-  const handleFileUpload = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    // Immediately display local preview so user sees the image right away
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') setImage(reader.result);
-    };
-    reader.readAsDataURL(file);
-
+  const uploadImageFile = async (file) => {
     const formData = new FormData();
     formData.append('image', file);
-    try {
-      const res = await api.upload('/admin/upload', formData);
-      if (res.ok && res.data?.url) {
-        setImage(res.data.url);
-        notify(currentLang === 'km' ? 'បានបង្ហោះរូបភាពដោយជោគជ័យ!' : 'Image uploaded to server storage.', 'success', 2000);
-      } else {
-        notify(res.data?.message || (currentLang === 'km' ? 'មិនអាចបង្ហោះរូបភាពបានទេ' : 'Upload failed.'), 'warning', 2500);
-      }
-    } catch {
-      notify(currentLang === 'km' ? 'កំហុសបណ្តាញពេលបង្ហោះ' : 'Upload error.', 'error', 2500);
+    const res = await api.upload('/admin/upload', formData);
+    if (!res.ok || !res.data?.url) {
+      throw new Error(res.data?.message || 'Upload failed.');
     }
+    return res.data.url;
+  };
+
+  const addFiles = async (files, replaceId = '') => {
+    const validFiles = Array.from(files || []).filter((file) => {
+      if (!isValidImageFile(file)) {
+        setImageError(currentLang === 'km' ? 'អនុញ្ញាតតែ JPG, JPEG, PNG ឬ WEBP ប៉ុណ្ណោះ។' : 'Only JPG, JPEG, PNG, or WEBP files are allowed.');
+        return false;
+      }
+      if (file.size > MAX_IMAGE_SIZE) {
+        setImageError(currentLang === 'km' ? 'ទំហំរូបភាពត្រូវតែតិចជាង 5MB។' : 'Each image must be 5MB or smaller.');
+        return false;
+      }
+      return true;
+    });
+
+    if (validFiles.length === 0) return;
+    setImageError('');
+
+    if (replaceId) {
+      const file = validFiles[0];
+      const previewUrl = URL.createObjectURL(file);
+      setGallery((current) => current.map((item) => item.id === replaceId
+        ? { ...item, previewUrl, status: 'uploading', error: '' }
+        : item));
+      try {
+        const serverUrl = await uploadImageFile(file);
+        setGallery((current) => current.map((item) => item.id === replaceId
+          ? { ...item, url: serverUrl, source: 'upload', status: 'loading', error: '' }
+          : item));
+      } catch (error) {
+        setGallery((current) => current.map((item) => item.id === replaceId
+          ? { ...item, status: 'error', error: error.message || 'Upload failed.' }
+          : item));
+      }
+      return;
+    }
+
+    const pendingItems = validFiles.map((file) => {
+      const previewUrl = URL.createObjectURL(file);
+      return { ...createGalleryItem(previewUrl, 'upload', previewUrl), status: 'uploading' };
+    });
+    setGallery((current) => [...current, ...pendingItems]);
+
+    await Promise.all(pendingItems.map(async (item, index) => {
+      try {
+        const serverUrl = await uploadImageFile(validFiles[index]);
+        setGallery((current) => current.map((currentItem) => currentItem.id === item.id
+          ? { ...currentItem, url: serverUrl, status: 'loading', error: '' }
+          : currentItem));
+      } catch (error) {
+        setGallery((current) => current.map((currentItem) => currentItem.id === item.id
+          ? { ...currentItem, status: 'error', error: error.message || 'Upload failed.' }
+          : currentItem));
+      }
+    }));
+  };
+
+  const addUrls = () => {
+    const lines = urlDraft.split(/\r?\n/).map((value) => value.trim()).filter(Boolean);
+    if (lines.length === 0) return;
+
+    const invalid = [];
+    const valid = [];
+    lines.forEach((url) => {
+      if (!validateImageUrl(url)) {
+        invalid.push(url);
+      } else if (gallery.some((item) => item.url === url)) {
+        invalid.push(url);
+      } else {
+        valid.push(url);
+      }
+    });
+
+    if (valid.length > 0) {
+      setGallery((current) => [
+        ...current,
+        ...valid.map((url) => createGalleryItem(url, 'url')),
+      ]);
+    }
+    setUrlDraft(invalid.join('\n'));
+    setUrlError(invalid.length > 0
+      ? currentLang === 'km'
+        ? 'URL មួយចំនួនមិនត្រឹមត្រូវ ឬមានរួចហើយ។'
+        : 'Some URLs are invalid or duplicates.'
+      : '');
+  };
+
+  const removeGalleryImage = (id) => {
+    setGallery((current) => {
+      const item = current.find((entry) => entry.id === id);
+      if (item?.previewUrl?.startsWith('blob:')) URL.revokeObjectURL(item.previewUrl);
+      return current.filter((entry) => entry.id !== id);
+    });
+  };
+
+  const promoteGalleryImage = (id) => {
+    setGallery((current) => {
+      const item = current.find((entry) => entry.id === id);
+      if (!item) return current;
+      return [item, ...current.filter((entry) => entry.id !== id)];
+    });
+  };
+
+  const reorderGalleryImage = (fromId, toId) => {
+    if (!fromId || fromId === toId) return;
+    setGallery((current) => {
+      const fromIndex = current.findIndex((item) => item.id === fromId);
+      const toIndex = current.findIndex((item) => item.id === toId);
+      if (fromIndex < 0 || toIndex < 0) return current;
+      const next = [...current];
+      const [moved] = next.splice(fromIndex, 1);
+      next.splice(toIndex, 0, moved);
+      return next;
+    });
+  };
+
+  const moveGalleryImage = (id, direction) => {
+    setGallery((current) => {
+      const index = current.findIndex((item) => item.id === id);
+      const target = index + direction;
+      if (index < 0 || target < 0 || target >= current.length) return current;
+      const next = [...current];
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
+  };
+
+  const startEditingUrl = (item) => {
+    setEditingUrlId(item.id);
+    setEditingUrlDraft(item.url);
+  };
+
+  const saveEditedUrl = (id) => {
+    const value = editingUrlDraft.trim();
+    if (!validateImageUrl(value)) {
+      setUrlError(currentLang === 'km' ? 'URL រូបភាពមិនត្រឹមត្រូវ។' : 'Enter a valid HTTP or HTTPS image URL.');
+      return;
+    }
+    if (gallery.some((item) => item.id !== id && item.url === value)) {
+      setUrlError(currentLang === 'km' ? 'URL នេះមានរួចហើយ។' : 'This URL already exists.');
+      return;
+    }
+    setGallery((current) => current.map((item) => item.id === id
+      ? { ...item, url: value, previewUrl: '', status: 'loading', error: '' }
+      : item));
+    setEditingUrlId('');
+    setEditingUrlDraft('');
+    setUrlError('');
   };
 
   const handleSave = () => {
@@ -148,6 +327,21 @@ export default function AdminProductModal({ open, editingProduct, existingSkus, 
       return;
     }
 
+    if (gallery.some((item) => item.status === 'uploading')) {
+      notify(currentLang === 'km' ? 'សូមរង់ចាំរូបភាពបង្ហោះចប់។' : 'Please wait for image uploads to finish.', 'error');
+      return;
+    }
+    if (gallery.some((item) => item.status === 'error')) {
+      notify(currentLang === 'km' ? 'សូមដោះស្រាយរូបភាពដែលមានកំហុស។' : 'Please fix broken or failed images.', 'error');
+      return;
+    }
+
+    const savedImages = gallery.map((item, index) => ({
+      url: item.url,
+      source: item.source,
+      sort_order: index,
+    }));
+
     onSave({
       ...(editingProduct || {}),
       name: cleanName,
@@ -160,7 +354,8 @@ export default function AdminProductModal({ open, editingProduct, existingSkus, 
       sale_price: salePrice ? parseFloat(salePrice) : null,
       stock: stock !== '' ? parseInt(stock, 10) : 0,
       sales: sales !== '' ? parseInt(sales, 10) : 0,
-      image: image.trim() || 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=600&q=80',
+      image: savedImages[0]?.url || DEFAULT_PRODUCT_IMAGE,
+      images: savedImages,
       desc: desc.trim(),
       description: desc.trim(),
       available_sizes: availableSizes,
@@ -260,70 +455,172 @@ export default function AdminProductModal({ open, editingProduct, existingSkus, 
             {/* LEFT COLUMN: Visual Showcase, Display Grids, Badges */}
             <div className="luxury-product-left-col">
               
-              {/* Product Photo Showcase */}
+              {/* Product Image Gallery */}
               <div className="luxury-imagery-card">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
                   <span className="luxury-card-label">📸 {t.imageryLabel}</span>
                   <span className="luxury-card-hint">{t.imageryHint}</span>
                 </div>
 
-                {/* Live Photo Frame */}
-                <div className="luxury-photo-frame">
-                  {image ? (
-                    <img
-                      src={image}
-                      alt="Product preview"
-                      className="luxury-photo-preview"
-                      onError={(e) => {
-                        e.currentTarget.onerror = null;
-                        e.currentTarget.src = 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=600&q=80';
+                <div
+                  className={`product-image-dropzone ${gallery.length === 0 ? 'is-empty' : ''}`}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    addFiles(e.dataTransfer.files);
+                  }}
+                >
+                  <div className="product-image-dropzone-icon">🖼️</div>
+                  <div>
+                    <strong>{currentLang === 'km' ? 'ទម្លាក់រូបភាពទីនេះ' : 'Drop images here'}</strong>
+                    <span>{currentLang === 'km' ? 'JPG, JPEG, PNG, WEBP · អតិបរមា 5MB' : 'JPG, JPEG, PNG, WEBP · 5MB max'}</span>
+                  </div>
+                  <label className="product-image-add-btn">
+                    + {currentLang === 'km' ? 'បន្ថែមរូបភាព' : 'Add Images'}
+                    <input
+                      type="file"
+                      accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                      multiple
+                      style={{ display: 'none' }}
+                      onChange={(e) => {
+                        addFiles(e.target.files);
+                        e.target.value = '';
                       }}
                     />
-                  ) : (
-                    <div className="luxury-photo-empty">
-                      <div className="luxury-photo-empty-icon">🖼️</div>
-                      <span>{t.noImage}</span>
-                    </div>
-                  )}
-
-                  {/* Overlaid Badges */}
-                  <div className="luxury-photo-badges-overlay">
-                    {isNew ? <span className="photo-badge is-new">✨ NEW</span> : <span />}
-                    {featured ? <span className="photo-badge is-featured">★ FEATURED</span> : <span />}
-                  </div>
-
-                  {/* Quick Upload Hover Button */}
-                  <label className="luxury-photo-upload-overlay" title={t.uploadBtn}>
-                    <input type="file" accept="image/*" style={{ display: 'none' }} onChange={handleFileUpload} />
-                    <span>📷 {currentLang === 'km' ? 'ប្តូររូបថត' : 'Upload'}</span>
                   </label>
                 </div>
 
-                {/* Direct URL input + Upload/Clear actions */}
-                <div style={{ display: 'flex', gap: 6, marginTop: 10 }}>
-                  <input
-                    className="form-control luxury-input"
-                    value={image}
-                    onChange={(e) => setImage(e.target.value)}
-                    placeholder={t.enterUrlPlaceholder}
-                    style={{ height: 36, fontSize: 12 }}
-                  />
-                  <label className="luxury-btn-upload-pill" title={t.uploadBtn}>
-                    <input type="file" accept="image/*" style={{ display: 'none' }} onChange={handleFileUpload} />
-                    ⬆
-                  </label>
-                  {image && (
-                    <button
-                      type="button"
-                      className="luxury-btn-clear-pill"
-                      onClick={() => setImage('')}
-                      title="Clear photo"
+                {imageError && <div className="product-image-inline-error">{imageError}</div>}
+
+                <div className="product-image-gallery-grid">
+                  {gallery.map((item, index) => (
+                    <div
+                      key={item.id}
+                      className={`product-image-gallery-item ${draggedImageId === item.id ? 'is-dragging' : ''}`}
+                      draggable
+                      onDragStart={() => setDraggedImageId(item.id)}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        reorderGalleryImage(draggedImageId, item.id);
+                        setDraggedImageId('');
+                      }}
                     >
-                      ✕
-                    </button>
-                  )}
+                      <div className="product-image-gallery-preview">
+                        {item.status === 'loading' || item.status === 'uploading' ? (
+                          <div className="product-image-skeleton" aria-label={currentLang === 'km' ? 'កំពុងផ្ទុករូបភាព' : 'Loading image'} />
+                        ) : item.status === 'error' ? (
+                          <div className="product-image-broken">
+                            <span>⚠</span>
+                            <small>{item.error || (currentLang === 'km' ? 'មិនអាចផ្ទុករូបភាពបានទេ' : 'Image failed to load')}</small>
+                          </div>
+                        ) : (
+                          <img
+                            src={item.previewUrl || item.url}
+                            alt={`Product image ${index + 1}`}
+                            onLoad={() => setGallery((current) => current.map((entry) => entry.id === item.id
+                              ? { ...entry, status: 'ready', error: '' }
+                              : entry))}
+                            onError={() => setGallery((current) => current.map((entry) => entry.id === item.id
+                              ? { ...entry, status: 'error', error: currentLang === 'km' ? 'មិនអាចផ្ទុករូបភាពបានទេ' : 'Image failed to load' }
+                              : entry))}
+                          />
+                        )}
+                        {item.status === 'loading' && (
+                          <img
+                            src={item.previewUrl || item.url}
+                            alt=""
+                            aria-hidden="true"
+                            className="product-image-loader-probe"
+                            onLoad={() => setGallery((current) => current.map((entry) => entry.id === item.id
+                              ? { ...entry, status: 'ready', error: '' }
+                              : entry))}
+                            onError={() => setGallery((current) => current.map((entry) => entry.id === item.id
+                              ? { ...entry, status: 'error', error: currentLang === 'km' ? 'មិនអាចផ្ទុករូបភាពបានទេ' : 'Image failed to load' }
+                              : entry))}
+                          />
+                        )}
+                        <span className={`product-image-source-badge is-${item.source}`}>
+                          {item.source === 'upload'
+                            ? (currentLang === 'km' ? 'បង្ហោះ' : 'Upload')
+                            : 'URL'}
+                        </span>
+                        {index === 0 && <span className="product-image-main-badge">Main</span>}
+                      </div>
+
+                      <div className="product-image-item-label">
+                        <span>{currentLang === 'km' ? 'រូបភាព' : 'Image'} {index + 1}</span>
+                        {index > 0 && (
+                          <button type="button" onClick={() => promoteGalleryImage(item.id)} title="Make main image">
+                            {currentLang === 'km' ? 'កំណត់ជារូបភាពមុខ' : 'Make Main'}
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="product-image-item-actions">
+                        <button type="button" disabled={index === 0} onClick={() => moveGalleryImage(item.id, -1)} aria-label="Move image left">←</button>
+                        <button type="button" disabled={index === gallery.length - 1} onClick={() => moveGalleryImage(item.id, 1)} aria-label="Move image right">→</button>
+                        <label title={currentLang === 'km' ? 'ប្តូររូបភាព' : 'Replace file'}>
+                          ↻
+                          <input
+                            type="file"
+                            accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                            style={{ display: 'none' }}
+                            onChange={(e) => {
+                              addFiles(e.target.files, item.id);
+                              e.target.value = '';
+                            }}
+                          />
+                        </label>
+                        {item.source === 'url' && (
+                          <button type="button" onClick={() => startEditingUrl(item)} title="Edit URL">✎</button>
+                        )}
+                        <button type="button" className="is-remove" onClick={() => removeGalleryImage(item.id)} aria-label="Remove image">×</button>
+                      </div>
+
+                      {editingUrlId === item.id && (
+                        <div className="product-image-url-edit">
+                          <input
+                            value={editingUrlDraft}
+                            onChange={(e) => setEditingUrlDraft(e.target.value)}
+                            aria-label="Edit image URL"
+                          />
+                          <button type="button" onClick={() => saveEditedUrl(item.id)}>Save</button>
+                          <button type="button" onClick={() => setEditingUrlId('')}>Cancel</button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+
+                  <label className="product-image-add-slot">
+                    <span>＋</span>
+                    <strong>{currentLang === 'km' ? 'បន្ថែមទៀត' : 'Add more'}</strong>
+                    <input
+                      type="file"
+                      accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                      multiple
+                      style={{ display: 'none' }}
+                      onChange={(e) => {
+                        addFiles(e.target.files);
+                        e.target.value = '';
+                      }}
+                    />
+                  </label>
                 </div>
 
+                <div className="product-image-url-form">
+                  <textarea
+                    value={urlDraft}
+                    onChange={(e) => setUrlDraft(e.target.value)}
+                    placeholder={currentLang === 'km' ? 'បញ្ចូល URL រូបភាពមួយ ឬច្រើនជួរ...' : 'Paste one or multiple image URLs (one per line)...'}
+                    rows={2}
+                  />
+                  <button type="button" onClick={addUrls}>
+                    {currentLang === 'km' ? 'បន្ថែមពី URL' : 'Add from URL'}
+                  </button>
+                </div>
+                {urlError && <div className="product-image-inline-error">{urlError}</div>}
               </div>
 
               {/* Storefront Display Grids */}
