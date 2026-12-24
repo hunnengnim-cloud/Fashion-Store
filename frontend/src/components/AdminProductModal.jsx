@@ -2,14 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { api, getCategories, getLang, isInNormalGrid, isInScrollBox, notify } from '../lib/store';
 import { ADMIN_T } from '../lib/adminTranslations';
 
-const IMAGE_PRESETS = [
-  { label: '👔 Shirt', url: 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=600&q=80' },
-  { label: '👗 Dress', url: 'https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?w=600&q=80' },
-  { label: '🧥 Jacket', url: 'https://images.unsplash.com/photo-1601333144130-8cbb312386b6?w=600&q=80' },
-  { label: '👟 Shoes', url: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600&q=80' },
-  { label: '👜 Bag', url: 'https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=600&q=80' },
-];
-
 const CAT_MAP = {
   "Men's": 'men',
   "Women's": 'women',
@@ -279,22 +271,6 @@ export default function AdminProductModal({ open, editingProduct, existingSkus, 
                   )}
                 </div>
 
-                {/* Quick Presets */}
-                <div className="luxury-presets-strip">
-                  <span className="luxury-presets-tag">{t.presetsLabel}</span>
-                  <div className="luxury-presets-btns">
-                    {IMAGE_PRESETS.map((p) => (
-                      <button
-                        key={p.label}
-                        type="button"
-                        className="luxury-preset-chip"
-                        onClick={() => setImage(p.url)}
-                      >
-                        {p.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
               </div>
 
               {/* Storefront Display Grids */}
