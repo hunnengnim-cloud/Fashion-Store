@@ -74,4 +74,15 @@ class OrderPlaceSyncTest extends TestCase
         $this->assertSame('unpaid', $storedOrder['payment_status']);
         $this->assertSame('cod', $storedOrder['payment_method']);
     }
+
+    /**
+     * Test that non-text customer fields are rejected so they cannot break the admin order list.
+     */
+    public function test_non_text_customer_name_is_rejected(): void
+    {
+        $this->postJson('/api/v1/orders/place', [
+            'num' => 'ORD-1002',
+            'customer' => ['name' => ['nested' => 'value']],
+        ])->assertUnprocessable()->assertJsonValidationErrors('customer.name');
+    }
 }
