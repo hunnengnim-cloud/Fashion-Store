@@ -5792,7 +5792,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                     <div className="pos-receipt-info-row"><span>{lang === 'km' ? 'អ៊ីមែល' : 'Email'}</span><strong>{receiptOrder.customer.email}</strong></div>
                   ) : null}
                   <div className="pos-receipt-info-row is-block"><span>{lang === 'km' ? 'អាសយដ្ឋាន' : 'Address'}</span><strong>{receiptOrder.customer?.address || '—'}</strong></div>
-                  {receiptOrder.customer?.google_maps_url ? (
+                  {/^https:\/\/(www\.google\.com\/maps|maps\.google\.com\/)/.test(String(receiptOrder.customer?.google_maps_url || '')) ? (
                     <a className="pos-receipt-map-link" href={receiptOrder.customer.google_maps_url} target="_blank" rel="noopener noreferrer">📍 {lang === 'km' ? 'មើលលើ Google Maps' : 'Open in Google Maps'}</a>
                   ) : null}
                 </div>
