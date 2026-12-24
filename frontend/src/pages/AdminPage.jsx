@@ -240,34 +240,38 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
     return () => window.removeEventListener('storage', syncStorage);
   }, []);
 
-  // ── Load orders from server so ALL computers see ALL orders ──
+  // ── Load ALL data from server so ALL computers see the same data ──
   useEffect(() => {
     if (!adminAuthorized) return;
     const loadServerData = async () => {
-      // Load products from server (source of truth for price changes etc.)
+      // 1. Load products/layout/cms from server bootstrap
       try {
         const bootstrap = await fetchStorefrontBootstrap();
         if (bootstrap?.products && Array.isArray(bootstrap.products) && bootstrap.products.length > 0) {
-          setProducts(getProducts()); // fetchStorefrontBootstrap already wrote to localStorage + dispatched event
+          setProducts(getProducts());
         }
       } catch { /* ignore */ }
 
-      // Load orders from server
+      // 2. Load orders from server — always use server as source of truth
       try {
         const res = await api.get('/admin/orders');
-        if (res.ok && Array.isArray(res.data?.data) && res.data.data.length > 0) {
-          const serverOrders = res.data.data;
+        if (res.ok && res.data?.data !== undefined) {
+          const serverOrders = Array.isArray(res.data.data) ? res.data.data : [];
           const localOrders  = getOrders();
-          const serverNums   = new Set(serverOrders.map((o) => o.num));
-          const localOnly    = localOrders.filter((o) => o.num && !serverNums.has(o.num));
-          const merged       = [...serverOrders, ...localOnly];
+
+          // Push any local-only orders up to server first
+          const serverNums = new Set(serverOrders.map((o) => o.num));
+          const localOnly  = localOrders.filter((o) => o.num && !serverNums.has(o.num));
           for (const o of localOnly) {
             try { await api.post('/orders/place', o, false); } catch { /* ignore */ }
           }
+
+          // Final merged list: server orders + any local-only ones just pushed
+          const merged = [...serverOrders, ...localOnly];
           setOrders(merged);
           try { localStorage.setItem(KEYS.ORDERS, JSON.stringify(merged)); } catch { /* ignore */ }
         }
-      } catch { /* ignore */ }
+      } catch { /* ignore — fall back to localStorage */ }
     };
     loadServerData();
   }, [adminAuthorized]);
@@ -3279,11 +3283,18 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                   <button type="button" onClick={async () => {
                     try {
                       const res = await api.get('/admin/orders');
-                      if (res.ok && Array.isArray(res.data?.data)) {
-                        const serverOrders = res.data.data;
-                        setOrders(serverOrders);
-                        try { localStorage.setItem(KEYS.ORDERS, JSON.stringify(serverOrders)); } catch {}
-                        notify(lang === 'km' ? `បានធ្វើបច្ចុប្បន្នភាព ${serverOrders.length} ការបញ្ជាទិញ` : `Refreshed ${serverOrders.length} orders from server`, 'success', 2000);
+                      if (res.ok && res.data?.data !== undefined) {
+                        const serverOrders = Array.isArray(res.data.data) ? res.data.data : [];
+                        const localOrders  = getOrders();
+                        const serverNums   = new Set(serverOrders.map((o) => o.num));
+                        const localOnly    = localOrders.filter((o) => o.num && !serverNums.has(o.num));
+                        for (const o of localOnly) {
+                          try { await api.post('/orders/place', o, false); } catch { /* ignore */ }
+                        }
+                        const merged = [...serverOrders, ...localOnly];
+                        setOrders(merged);
+                        try { localStorage.setItem(KEYS.ORDERS, JSON.stringify(merged)); } catch {}
+                        notify(lang === 'km' ? `បានធ្វើបច្ចុប្បន្នភាព ${merged.length} ការបញ្ជាទិញ` : `Refreshed — ${merged.length} orders loaded`, 'success', 2000);
                       }
                     } catch { notify('Could not refresh from server', 'error'); }
                   }} style={{
