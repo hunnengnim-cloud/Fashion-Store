@@ -14,6 +14,7 @@ import {
   saveWishlist,
 } from '../lib/store';
 import { STOREFRONT_T } from '../lib/storefrontTranslations';
+import { getProductSizeGroups } from '../lib/productSizes';
 import { BagIcon, HeartIcon } from './Icons';
 
 /* ── 1. Search Modal ─────────────────────────────────────── */
@@ -212,7 +213,8 @@ export function QuickViewModal({ product, isWishlisted, onToggleWishlist, onClos
 
   useEffect(() => {
     if (product) {
-      setSize(product.sizes?.[0] || 'M');
+      const firstSize = getProductSizeGroups(product)[0]?.selected?.[0] || '';
+      setSize(firstSize);
       setColor(product.colors?.[0] || 'Default');
       setQty(1);
     }
@@ -221,7 +223,7 @@ export function QuickViewModal({ product, isWishlisted, onToggleWishlist, onClos
   if (!product) return null;
 
   const activePrice = product.sale_price || product.price;
-  const sizes = product.sizes?.length ? product.sizes : ['S', 'M', 'L'];
+  const sizeGroups = getProductSizeGroups(product);
   const colors = product.colors?.length ? product.colors : ['Black', 'White', 'Beige'];
 
   return (
@@ -312,24 +314,31 @@ export function QuickViewModal({ product, isWishlisted, onToggleWishlist, onClos
                 </p>
 
                 {/* Size Selector */}
-                <div className="qv-selector-block">
-                  <div className="qv-selector-header">
-                    <span className="qv-selector-label">{lang === 'km' ? 'ជ្រើសរើសទំហំ' : 'SELECT SIZE'}:</span>
-                    <strong className="qv-selector-current">{size}</strong>
-                  </div>
-                  <div className="qv-pills-row">
-                    {sizes.map((s) => (
-                      <button
-                        key={s}
-                        type="button"
-                        className={`qv-pill-choice ${size === s ? 'is-active' : ''}`}
-                        onClick={() => setSize(s)}
-                      >
-                        {s}
-                      </button>
+                {sizeGroups.length > 0 && (
+                  <div className="qv-selector-block">
+                    <div className="qv-selector-header">
+                      <span className="qv-selector-label">{lang === 'km' ? 'ជ្រើសរើសទំហំ' : 'SELECT SIZE'}:</span>
+                      <strong className="qv-selector-current">{size}</strong>
+                    </div>
+                    {sizeGroups.map((group) => (
+                      <div key={group.id} className="qv-size-group">
+                        <span className="qv-size-group-label">{group.label}</span>
+                        <div className="qv-pills-row">
+                          {group.selected.map((value) => (
+                            <button
+                              key={`${group.id}:${value}`}
+                              type="button"
+                              className={`qv-pill-choice ${size === value ? 'is-active' : ''}`}
+                              onClick={() => setSize(value)}
+                            >
+                              {value}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
                     ))}
                   </div>
-                </div>
+                )}
 
                 {/* Color Selector with Visual Color Dots */}
                 <div className="qv-selector-block">

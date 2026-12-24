@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { api, getCategories, getLang, isInNormalGrid, isInScrollBox, notify } from '../lib/store';
 import { ADMIN_T } from '../lib/adminTranslations';
+import { normalizeAvailableSizes, SIZE_GROUPS } from '../lib/productSizes';
 
 const CAT_MAP = {
   "Men's": 'men',
@@ -28,6 +29,9 @@ export default function AdminProductModal({ open, editingProduct, existingSkus, 
   const [inNormalGrid, setInNormalGrid] = useState(false);
   const [isNew, setIsNew] = useState(false);
   const [featured, setFeatured] = useState(false);
+  const [availableSizes, setAvailableSizes] = useState([]);
+  const [activeSizeGroup, setActiveSizeGroup] = useState('men');
+  const [customShoeSize, setCustomShoeSize] = useState('');
   const [availableCategories, setAvailableCategories] = useState(() => getCategories());
 
   useEffect(() => {
@@ -54,6 +58,9 @@ export default function AdminProductModal({ open, editingProduct, existingSkus, 
       setInNormalGrid(isInNormalGrid(editingProduct));
       setIsNew(Boolean(editingProduct.isNew));
       setFeatured(Boolean(editingProduct.featured));
+      setAvailableSizes(normalizeAvailableSizes(editingProduct, editingProduct.cat || editingProduct.category));
+      setActiveSizeGroup(normalizeAvailableSizes(editingProduct, editingProduct.cat || editingProduct.category)[0]?.group || 'men');
+      setCustomShoeSize('');
     } else {
       // Clean, completely empty form when adding a new product
       setName('');
@@ -71,6 +78,9 @@ export default function AdminProductModal({ open, editingProduct, existingSkus, 
       setInNormalGrid(false);
       setIsNew(false);
       setFeatured(false);
+      setAvailableSizes([]);
+      setActiveSizeGroup('men');
+      setCustomShoeSize('');
     }
   }, [open, editingProduct]);
 
@@ -153,7 +163,8 @@ export default function AdminProductModal({ open, editingProduct, existingSkus, 
       image: image.trim() || 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=600&q=80',
       desc: desc.trim(),
       description: desc.trim(),
-      sizes: editingProduct?.sizes || ['S', 'M', 'L', 'XL'],
+      available_sizes: availableSizes,
+      sizes: availableSizes.map((entry) => entry.value),
       colors: editingProduct?.colors || ['Default'],
       inScrollBox,
       inNormalGrid: (!inScrollBox && !inNormalGrid) ? true : inNormalGrid,
@@ -162,6 +173,48 @@ export default function AdminProductModal({ open, editingProduct, existingSkus, 
       rating: editingProduct?.rating || 5.0,
       reviews: editingProduct?.reviews || 0,
     });
+  };
+
+  const toggleAvailableSize = (group, value) => {
+    setAvailableSizes((current) => {
+      const exists = current.some((entry) => entry.group === group && entry.value === value);
+      return exists
+        ? current.filter((entry) => !(entry.group === group && entry.value === value))
+        : [...current, { group, value }];
+    });
+  };
+
+  const selectAllInGroup = (group) => {
+    const values = SIZE_GROUPS.find((item) => item.id === group)?.values || [];
+    setAvailableSizes((current) => [
+      ...current.filter((entry) => entry.group !== group),
+      ...values.map((value) => ({ group, value })),
+    ]);
+  };
+
+  const clearAllInGroup = (group) => {
+    setAvailableSizes((current) => current.filter((entry) => entry.group !== group));
+  };
+
+  const addCustomShoeSize = () => {
+    const value = customShoeSize.trim();
+    if (!/^\d{1,2}(?:\.5)?$/.test(value)) {
+      notify(currentLang === 'km' ? 'បញ្ចូលទំហំស្បែកជើងត្រឹមត្រូវ' : 'Enter a valid shoe size.', 'error');
+      return;
+    }
+    setAvailableSizes((current) => {
+      const exists = current.some((entry) => entry.group === 'shoes' && entry.value === value);
+      return exists ? current : [...current, { group: 'shoes', value }];
+    });
+    setCustomShoeSize('');
+  };
+
+  const visibleSizeValues = (group) => {
+    if (group.id !== 'shoes') return group.values;
+    const customValues = availableSizes
+      .filter((entry) => entry.group === 'shoes' && !group.values.includes(entry.value))
+      .map((entry) => entry.value);
+    return [...group.values, ...customValues];
   };
 
   return (
@@ -509,6 +562,97 @@ export default function AdminProductModal({ open, editingProduct, existingSkus, 
                     />
                   </div>
                 </div>
+              </div>
+
+              {/* Available Sizes */}
+              <div className="luxury-form-section available-sizes-section">
+                <div className="available-sizes-heading">
+                  <div>
+                    <div className="luxury-section-title" style={{ marginBottom: 4 }}>
+                      📏 {currentLang === 'km' ? 'ទំហំដែលអាចជ្រើសរើស' : 'Available Sizes'}
+                    </div>
+                    <div className="available-sizes-subtitle">
+                      {currentLang === 'km'
+                        ? 'ជ្រើសរើសទំហំមួយ ឬច្រើនក្រុម។ ទំហំដែលមិនបានជ្រើសនឹងមិនបង្ហាញ។'
+                        : 'Select one or more groups. Unticked sizes will not be shown.'}
+                    </div>
+                  </div>
+                  <span className="available-sizes-count">
+                    {availableSizes.length} {currentLang === 'km' ? 'បានជ្រើស' : 'selected'}
+                  </span>
+                </div>
+
+                <div className="available-size-tabs" role="tablist" aria-label={currentLang === 'km' ? 'ក្រុមទំហំ' : 'Size groups'}>
+                  {SIZE_GROUPS.map((group) => {
+                    const selectedCount = availableSizes.filter((entry) => entry.group === group.id).length;
+                    return (
+                      <button
+                        key={group.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={activeSizeGroup === group.id}
+                        className={`available-size-tab ${activeSizeGroup === group.id ? 'is-active' : ''}`}
+                        onClick={() => setActiveSizeGroup(group.id)}
+                      >
+                        {group.label}
+                        {selectedCount > 0 && <span>{selectedCount}</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {SIZE_GROUPS.filter((group) => group.id === activeSizeGroup).map((group) => (
+                  <div key={group.id} className="available-size-panel" role="tabpanel">
+                    <div className="available-size-actions">
+                      <span>{currentLang === 'km' ? 'ទំហំ' : 'Sizes'} — {group.label}</span>
+                      <div>
+                        <button type="button" onClick={() => selectAllInGroup(group.id)}>
+                          {currentLang === 'km' ? 'ជ្រើសទាំងអស់' : 'Select All'}
+                        </button>
+                        <button type="button" onClick={() => clearAllInGroup(group.id)}>
+                          {currentLang === 'km' ? 'សម្អាតទាំងអស់' : 'Clear All'}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="available-size-pills">
+                      {visibleSizeValues(group).map((value) => {
+                        const selected = availableSizes.some((entry) => entry.group === group.id && entry.value === value);
+                        return (
+                          <button
+                            key={value}
+                            type="button"
+                            className={`available-size-pill ${selected ? 'is-active' : ''}`}
+                            onClick={() => toggleAvailableSize(group.id, value)}
+                          >
+                            {selected && <span aria-hidden="true">✓</span>}
+                            {value}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {group.id === 'shoes' && (
+                      <div className="custom-shoe-size">
+                        <input
+                          className="form-control luxury-input"
+                          value={customShoeSize}
+                          onChange={(e) => setCustomShoeSize(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              addCustomShoeSize();
+                            }
+                          }}
+                          placeholder={currentLang === 'km' ? 'ទំហំបន្ថែម ឧ. 39.5' : 'Custom size, e.g. 39.5'}
+                        />
+                        <button type="button" onClick={addCustomShoeSize}>
+                          + {currentLang === 'km' ? 'បន្ថែម' : 'Add'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
               </div>
 
               {/* Description */}
