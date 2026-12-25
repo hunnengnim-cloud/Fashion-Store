@@ -121,6 +121,8 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
   const [userSearch, setUserSearch] = useState('');
 
   const [productSearch, setProductSearch] = useState('');
+  const [popularProductSearch, setPopularProductSearch] = useState('');
+  const [popularPickerOpen, setPopularPickerOpen] = useState(false);
   const [productCatFilter, setProductCatFilter] = useState('all');
   const [quickEditAll, setQuickEditAll] = useState(false);
   const [draftEdits, setDraftEdits] = useState({});
@@ -374,6 +376,15 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
     () => products.filter((p) => (!p.status || p.status === 'active' || p.status === 'out_of_stock') && isInPopular(p)).length,
     [products]
   );
+  const popularPickerProducts = useMemo(() => {
+    const query = popularProductSearch.trim().toLowerCase();
+    return products
+      .filter((p) => {
+        if (!query) return true;
+        return `${p.name || ''} ${p.sku || ''} ${p.brand || ''}`.toLowerCase().includes(query);
+      })
+      .sort((a, b) => Number(isInPopular(b)) - Number(isInPopular(a)));
+  }, [products, popularProductSearch]);
 
   const filteredProducts = useMemo(() => {
     const q = productSearch.trim().toLowerCase();
@@ -2667,6 +2678,11 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                       </div>
                     </div>
                     <div className="layout-box-actions">
+                      <button type="button" className="layout-action-pill is-primary" onClick={() => setPopularPickerOpen((open) => !open)}>
+                        {popularPickerOpen
+                          ? (lang === 'km' ? 'បិទទម្រង់' : 'Close Form')
+                          : (lang === 'km' ? 'បន្ថែមផលិតផល' : 'Add Product')}
+                      </button>
                       <button type="button" className="layout-action-pill" onClick={() => handleBatchBoxPlacement('popular', true)}>
                         {lang === 'km' ? 'បន្ថែមទាំងអស់' : 'Add All'}
                       </button>
@@ -2674,6 +2690,59 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                         {lang === 'km' ? 'លុបចេញទាំងអស់' : 'Clear All'}
                       </button>
                     </div>
+                    {popularPickerOpen && (
+                      <div className="popular-product-picker">
+                        <div className="popular-product-picker-head">
+                          <div>
+                            <strong>{lang === 'km' ? 'ជ្រើសរើសផលិតផល' : 'Choose Products'}</strong>
+                            <span>{lang === 'km' ? 'ជ្រើសរើសផលិតផលដែលត្រូវបង្ហាញ' : 'Select products to show on the page'}</span>
+                          </div>
+                          <span className="popular-product-picker-count">{popularCount}/{products.length}</span>
+                        </div>
+                        <input
+                          type="search"
+                          className="form-control luxury-input-pill popular-product-search"
+                          value={popularProductSearch}
+                          onChange={(e) => setPopularProductSearch(e.target.value)}
+                          placeholder={lang === 'km' ? 'ស្វែងរកផលិតផល...' : 'Search products...'}
+                        />
+                        <div className="popular-product-list">
+                          {popularPickerProducts.map((p) => {
+                            const selected = isInPopular(p);
+                            return (
+                              <label
+                                key={p.sku || p.id}
+                                className={`popular-product-option ${selected ? 'is-selected' : ''}`}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={selected}
+                                  onChange={() => toggleProductPlacement(p.sku, 'popular')}
+                                />
+                                <img
+                                  src={p.image}
+                                  alt=""
+                                  onError={(event) => {
+                                    event.currentTarget.onerror = null;
+                                    event.currentTarget.src = 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=120&q=80';
+                                  }}
+                                />
+                                <span className="popular-product-option-copy">
+                                  <strong>{p.name}</strong>
+                                  <small>{p.sku || p.brand || 'Fashion Store KH'}</small>
+                                </span>
+                                <span className="popular-product-check">{selected ? '✓' : ''}</span>
+                              </label>
+                            );
+                          })}
+                          {popularPickerProducts.length === 0 && (
+                            <div className="popular-product-empty">
+                              {lang === 'km' ? 'រកមិនឃើញផលិតផលទេ' : 'No products found'}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
 
