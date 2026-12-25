@@ -148,10 +148,10 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
 
   const sortOptions = useMemo(
     () => [
-      { value: 'popular', label: lang === 'km' ? 'ពេញនិយម' : 'Popular', icon: '★' },
-      { value: 'newest', label: lang === 'km' ? 'មកដល់ថ្មីៗ' : 'Newest First', icon: '✨' },
-      { value: 'price_asc', label: lang === 'km' ? 'តម្លៃ៖ ទាបទៅខ្ពស់' : 'Price: Low to High', icon: '↑' },
-      { value: 'price_desc', label: lang === 'km' ? 'តម្លៃ៖ ខ្ពស់ទៅទាប' : 'Price: High to Low', icon: '↓' },
+      { value: 'popular', label: lang === 'km' ? 'ពេញនិយម' : 'Popular' },
+      { value: 'newest', label: lang === 'km' ? 'មកដល់ថ្មីៗ' : 'Newest First' },
+      { value: 'price_asc', label: lang === 'km' ? 'តម្លៃ៖ ទាបទៅខ្ពស់' : 'Price: Low to High' },
+      { value: 'price_desc', label: lang === 'km' ? 'តម្លៃ៖ ខ្ពស់ទៅទាប' : 'Price: High to Low' },
     ],
     [lang]
   );
@@ -846,7 +846,6 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
                   setSortMenuOpen(false);
                 }}
               >
-                <span className="sort-option-leading">{opt.icon}</span>
                 <span className="sort-option-text">{opt.label}</span>
                 <span className="sort-option-check">✓</span>
               </button>
