@@ -188,7 +188,32 @@ Route::prefix('v1')->group(function (): void {
         ]);
     })->name('storefront.bootstrap');
 
-    $normalizeStoreOrder = static function (array $raw): array {
+    $resolveOrderItemImage = static function (mixed $value): string {
+        $image = is_scalar($value) ? trim((string) $value) : '';
+        if ($image === '') {
+            return 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=400&q=80';
+        }
+
+        if (preg_match('#^https?://#i', $image)) {
+            return $image;
+        }
+
+        if (str_starts_with($image, '/')) {
+            return url($image);
+        }
+
+        if (str_starts_with($image, 'storage/')) {
+            return url('/'.$image);
+        }
+
+        if (str_starts_with($image, 'uploads/')) {
+            return url('/'.$image);
+        }
+
+        return url('/storage/'.$image);
+    };
+
+    $normalizeStoreOrder = static function (array $raw) use ($resolveOrderItemImage): array {
         $toString = static fn (mixed $value): string => is_scalar($value) ? trim((string) $value) : '';
         $customerRaw = is_array($raw['customer'] ?? null) ? $raw['customer'] : [];
 
@@ -233,13 +258,16 @@ Route::prefix('v1')->group(function (): void {
             if (! is_array($item)) {
                 continue;
             }
+            $image = $resolveOrderItemImage($item['product_image'] ?? $item['image'] ?? null);
             $products[] = [
                 'name' => $toString($item['name'] ?? null),
                 'sku' => $toString($item['sku'] ?? null),
                 'size' => $toString($item['size'] ?? null) ?: 'M',
+                'color' => $toString($item['color'] ?? $item['color_name_en'] ?? null),
                 'qty' => max(1, (int) ($item['qty'] ?? 1)),
                 'price' => (float) ($item['price'] ?? $item['sale_price'] ?? 0),
-                'image' => $toString($item['image'] ?? null),
+                'image' => $image,
+                'product_image' => $image,
             ];
         }
 
@@ -321,16 +349,20 @@ Route::prefix('v1')->group(function (): void {
             'products.*.name' => 'nullable|string',
             'products.*.sku' => 'nullable|string|max:120',
             'products.*.size' => 'nullable|string|max:60',
+            'products.*.color' => 'nullable|string|max:60',
             'products.*.qty' => 'nullable|numeric|min:1',
             'products.*.price' => 'nullable|numeric|min:0',
             'products.*.image' => 'nullable|string|max:2000',
+            'products.*.product_image' => 'nullable|string|max:2000',
             'items' => 'nullable|array',
             'items.*.name' => 'nullable|string',
             'items.*.sku' => 'nullable|string|max:120',
             'items.*.size' => 'nullable|string|max:60',
+            'items.*.color' => 'nullable|string|max:60',
             'items.*.qty' => 'nullable|numeric|min:1',
             'items.*.price' => 'nullable|numeric|min:0',
             'items.*.image' => 'nullable|string|max:2000',
+            'items.*.product_image' => 'nullable|string|max:2000',
             'subtotal' => 'nullable|numeric',
             'shipping' => 'nullable|numeric',
             'total' => 'nullable|numeric',
@@ -449,6 +481,15 @@ Route::prefix('v1')->group(function (): void {
             'address' => 'nullable|string',
             'google_maps_url' => 'nullable|string',
             'items' => 'required|array|min:1',
+            'items.*.name' => 'nullable|string|max:255',
+            'items.*.size' => 'nullable|string|max:60',
+            'items.*.color' => 'nullable|string|max:60',
+            'items.*.qty' => 'nullable|numeric|min:1',
+            'items.*.price' => 'nullable|numeric|min:0',
+            'items.*.sale_price' => 'nullable|numeric|min:0',
+            'items.*.total' => 'nullable|numeric|min:0',
+            'items.*.image' => 'nullable|string|max:2000',
+            'items.*.product_image' => 'nullable|string|max:2000',
             'subtotal' => 'nullable|numeric',
             'shipping' => 'nullable|numeric',
             'total' => 'required|numeric|min:0.01',
@@ -556,7 +597,7 @@ Route::prefix('v1')->group(function (): void {
     });
 
     // ── Authenticated Routes (rate limited: 60/min per user) ──────
-    Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () use ($normalizeStoreOrder): void {
+    Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () use ($normalizeStoreOrder, $resolveOrderItemImage): void {
 
         // ── Auth ──────────────────────────────────────────────────
         Route::post('logout', LogoutController::class)->name('auth.logout');
@@ -592,12 +633,22 @@ Route::prefix('v1')->group(function (): void {
         });
 
         // ── Customer Order History ────────────────────────────────
-        Route::get('customer/orders', function (Request $request): JsonResponse {
+        Route::get('customer/orders', function (Request $request) use ($resolveOrderItemImage): JsonResponse {
             $user = $request->user();
             $orders = Order::where('user_id', $user->id)
                 ->with('items')
                 ->latest()
                 ->get();
+
+            $orders->each(function (Order $order) use ($resolveOrderItemImage): void {
+                $order->items->transform(function (OrderItem $item) use ($resolveOrderItemImage): OrderItem {
+                    $image = $resolveOrderItemImage($item->product_image);
+                    $item->setAttribute('product_image', $image);
+                    $item->setAttribute('image', $image);
+
+                    return $item;
+                });
+            });
 
             return response()->json([
                 'success' => true,

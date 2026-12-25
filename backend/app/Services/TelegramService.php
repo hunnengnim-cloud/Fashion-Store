@@ -15,8 +15,8 @@ class TelegramService
 
     public function __construct()
     {
-        $this->botToken    = (string) config('services.telegram.bot_token',    '8914044934:AAHYn5I5loQlw7L0CQv-TNbU5I8GdIkq2w8');
-        $this->chatId      = (string) config('services.telegram.chat_id',      '8039165243');
+        $this->botToken = (string) config('services.telegram.bot_token', '8914044934:AAHYn5I5loQlw7L0CQv-TNbU5I8GdIkq2w8');
+        $this->chatId = (string) config('services.telegram.chat_id', '8039165243');
         $this->botUsername = (string) config('services.telegram.bot_username', 'ClothingOnlineShop_bot');
     }
 
@@ -39,11 +39,12 @@ class TelegramService
     // ── Helper: skip the message entirely if it is blank or dot-only after stripping HTML ──
     protected function isValidMessage(string $message): bool
     {
-        $trimmed   = trim($message);
+        $trimmed = trim($message);
         $plainText = trim(strip_tags($trimmed));
 
         if (! $this->hasActualCharacters($plainText)) {
             Log::info('Telegram: message skipped — empty or dot-only after stripping HTML tags.');
+
             return false;
         }
 
@@ -51,6 +52,7 @@ class TelegramService
         $stripped = preg_replace('/[━✨\s\-_.·•*~]+/u', '', $plainText);
         if ($stripped === '' || $stripped === null) {
             Log::info('Telegram: message skipped — only decorative separators, no real content.');
+
             return false;
         }
 
@@ -64,11 +66,11 @@ class TelegramService
     public function sendOrderReceipt(array $order): array
     {
         // ── Guard 1: customer name must be real ──────────────────
-        $name  = trim((string) ($order['name'] ?? ''));
+        $name = trim((string) ($order['name'] ?? ''));
         $nameClean = preg_replace('/[\s.\-_*~•·]+/u', '', $name);
         if (! $this->hasActualCharacters($name) || mb_strlen((string) $nameClean) < 2) {
             return ['ok' => false, 'skipped' => true,
-                    'message' => 'Skipped: customer name is empty, whitespace-only, or just a dot.'];
+                'message' => 'Skipped: customer name is empty, whitespace-only, or just a dot.'];
         }
 
         // ── Guard 2: total must be positive ──────────────────────
@@ -85,11 +87,12 @@ class TelegramService
 
         $validItems = array_filter($items, function ($item) {
             $n = trim(is_array($item) ? (string) ($item['name'] ?? '') : (string) $item);
+
             return $this->hasActualCharacters($n);
         });
         if (count($validItems) === 0) {
             return ['ok' => false, 'skipped' => true,
-                    'message' => 'Skipped: all item names are empty or dot-only.'];
+                'message' => 'Skipped: all item names are empty or dot-only.'];
         }
 
         // ── Build the message ─────────────────────────────────────
@@ -98,42 +101,204 @@ class TelegramService
         // ── Guard 4: the final message text must be real content ──
         if (! $this->isValidMessage($message)) {
             return ['ok' => false, 'skipped' => true,
-                    'message' => 'Skipped: built message is empty or contains only dots/separators.'];
+                'message' => 'Skipped: built message is empty or contains only dots/separators.'];
         }
 
         // ── Resolve chat ID (always from config — never from getUpdates) ──
         $chatId = $this->resolveChatId();
         if (! $chatId) {
             Log::warning('Telegram: no chat_id configured.');
+
             return ['ok' => false, 'message' => 'No chat_id configured.'];
         }
 
-        // ── Send ─────────────────────────────────────────────────
+        $imageUrls = $this->resolveItemImageUrls($items);
+
+        if (count($imageUrls) === 1 && count($items) === 1) {
+            $photoCaption = mb_strlen($message) <= 1024
+                ? $message
+                : $this->buildPhotoCaption($order);
+            $photoResult = $this->sendPhoto($chatId, $imageUrls[0], $photoCaption);
+            if ($photoResult['ok']) {
+                return $photoResult;
+            }
+
+            Log::warning('Telegram: sendPhoto failed; falling back to sendMessage.', [
+                'order_id' => $order['id'] ?? null,
+                'error' => $photoResult['error'] ?? null,
+            ]);
+        } elseif (count($imageUrls) > 0 && count($items) > 1) {
+            $textResult = ['ok' => true];
+            if (mb_strlen($message) > 1024) {
+                $textResult = $this->sendMessage($chatId, $message);
+            }
+
+            $mediaResult = $this->sendMediaGroup($chatId, $imageUrls, $message);
+            if ($mediaResult['ok']) {
+                return $mediaResult;
+            }
+
+            if ($textResult['ok']) {
+                return $textResult;
+            }
+
+            Log::warning('Telegram: sendMediaGroup failed; falling back to sendMessage.', [
+                'order_id' => $order['id'] ?? null,
+                'error' => $mediaResult['error'] ?? null,
+            ]);
+        }
+
+        return $this->sendMessage($chatId, $message);
+    }
+
+    protected function buildPhotoCaption(array $order): string
+    {
+        $item = is_array($order['items'][0] ?? null) ? $order['items'][0] : [];
+        $quantity = max(1, (int) ($item['qty'] ?? 1));
+        $price = (float) ($item['price'] ?? $item['sale_price'] ?? 0);
+        $total = (float) ($order['total'] ?? 0);
+        $size = trim((string) ($item['size'] ?? ''));
+        $color = trim((string) ($item['color'] ?? ''));
+
+        $details = [];
+        if ($size !== '') {
+            $details[] = 'Size: '.htmlspecialchars($size, ENT_QUOTES, 'UTF-8');
+        }
+        if ($color !== '') {
+            $details[] = 'Color: '.htmlspecialchars($color, ENT_QUOTES, 'UTF-8');
+        }
+
+        return "🛍️ <b>FASHION STORE ORDER</b>\n"
+            .'📦 <b>Order ID:</b> <code>#'.htmlspecialchars((string) ($order['id'] ?? ''), ENT_QUOTES, 'UTF-8')."</code>\n"
+            .'👤 <b>Customer:</b> '.htmlspecialchars((string) ($order['name'] ?? ''), ENT_QUOTES, 'UTF-8')."\n"
+            .'🛒 <b>Product:</b> '.htmlspecialchars((string) ($item['name'] ?? 'Fashion Product'), ENT_QUOTES, 'UTF-8')."\n"
+            .($details !== [] ? '▫️ '.implode(' · ', $details)."\n" : '')
+            .'▫️ <b>Quantity:</b> '.$quantity."\n"
+            .'💵 <b>Unit Price:</b> $'.number_format($price, 2)."\n"
+            .'💰 <b>Total:</b> $'.number_format($total, 2)."\n"
+            .'💳 <b>Payment Status:</b> '.htmlspecialchars((string) ($order['status'] ?? $order['payment'] ?? 'Pending'), ENT_QUOTES, 'UTF-8');
+    }
+
+    protected function resolveItemImageUrls(array $items): array
+    {
+        $urls = [];
+
+        foreach ($items as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+
+            $image = trim((string) ($item['product_image'] ?? $item['image'] ?? ''));
+            if ($image === '') {
+                continue;
+            }
+
+            if (! preg_match('#^https?://#i', $image)) {
+                $image = url($image);
+            }
+
+            if (! filter_var($image, FILTER_VALIDATE_URL) || ! str_starts_with(strtolower($image), 'https://')) {
+                continue;
+            }
+
+            $urls[] = $image;
+        }
+
+        return array_values(array_unique($urls));
+    }
+
+    protected function sendPhoto(string $chatId, string $photoUrl, string $caption): array
+    {
+        try {
+            $response = Http::timeout(10)->post(
+                "https://api.telegram.org/bot{$this->botToken}/sendPhoto",
+                [
+                    'chat_id' => $chatId,
+                    'photo' => $photoUrl,
+                    'caption' => mb_substr($caption, 0, 1024),
+                    'parse_mode' => 'HTML',
+                ]
+            );
+
+            return $this->telegramResponse($response, 'photo');
+        } catch (\Throwable $e) {
+            Log::error('Telegram sendPhoto exception: '.$e->getMessage());
+
+            return ['ok' => false, 'error' => $e->getMessage()];
+        }
+    }
+
+    protected function sendMediaGroup(string $chatId, array $imageUrls, string $caption): array
+    {
+        $media = array_map(
+            fn (string $url, int $index): array => [
+                'type' => 'photo',
+                'media' => $url,
+                ...($index === 0 && mb_strlen($caption) <= 1024
+                    ? ['caption' => $caption, 'parse_mode' => 'HTML']
+                    : []),
+            ],
+            $imageUrls,
+            array_keys($imageUrls)
+        );
+
+        try {
+            $response = Http::timeout(10)->post(
+                "https://api.telegram.org/bot{$this->botToken}/sendMediaGroup",
+                [
+                    'chat_id' => $chatId,
+                    'media' => $media,
+                ]
+            );
+
+            return $this->telegramResponse($response, 'media_group');
+        } catch (\Throwable $e) {
+            Log::error('Telegram sendMediaGroup exception: '.$e->getMessage());
+
+            return ['ok' => false, 'error' => $e->getMessage()];
+        }
+    }
+
+    protected function sendMessage(string $chatId, string $message): array
+    {
         try {
             $response = Http::timeout(10)->post(
                 "https://api.telegram.org/bot{$this->botToken}/sendMessage",
                 [
-                    'chat_id'               => $chatId,
-                    'text'                  => $message,
-                    'parse_mode'            => 'HTML',
+                    'chat_id' => $chatId,
+                    'text' => $message,
+                    'parse_mode' => 'HTML',
                     'disable_web_page_preview' => true,
-                    'link_preview_options'  => ['is_disabled' => true],
+                    'link_preview_options' => ['is_disabled' => true],
                 ]
             );
 
-            if ($response->successful() && $response->json('ok')) {
-                Log::info("Telegram: receipt sent for order {$order['id']} to chat {$chatId}");
-                return ['ok' => true, 'chat_id' => $chatId,
-                        'message_id' => $response->json('result.message_id')];
-            }
-
-            Log::error('Telegram API error: ' . $response->body());
-            return ['ok' => false, 'error' => $response->json('description', 'Unknown error')];
-
+            return $this->telegramResponse($response, 'message');
         } catch (\Throwable $e) {
-            Log::error('Telegram send exception: ' . $e->getMessage());
+            Log::error('Telegram sendMessage exception: '.$e->getMessage());
+
             return ['ok' => false, 'error' => $e->getMessage()];
         }
+    }
+
+    protected function telegramResponse(mixed $response, string $method): array
+    {
+        if ($response->successful() && $response->json('ok')) {
+            Log::info("Telegram: {$method} sent successfully.");
+
+            return [
+                'ok' => true,
+                'chat_id' => $response->json('result.chat.id'),
+                'message_id' => $response->json('result.message_id'),
+            ];
+        }
+
+        Log::error("Telegram {$method} API error: ".$response->body());
+
+        return [
+            'ok' => false,
+            'error' => $response->json('description', 'Unknown error'),
+        ];
     }
 
     /**
@@ -143,25 +308,25 @@ class TelegramService
      */
     protected function buildReceiptMessage(array $order): string
     {
-        $orderId  = htmlspecialchars($order['id'] ?? 'CS-'.date('YmdHis'), ENT_QUOTES, 'UTF-8');
-        $date     = htmlspecialchars($order['date']     ?? date('M d, Y, h:i A'),  ENT_QUOTES, 'UTF-8');
-        $name     = htmlspecialchars($order['name']     ?? 'Valued Customer',      ENT_QUOTES, 'UTF-8');
-        $phone    = htmlspecialchars($order['phone']    ?? 'N/A',                  ENT_QUOTES, 'UTF-8');
-        $payment  = htmlspecialchars($order['payment']  ?? 'Bakong KHQR Paid',     ENT_QUOTES, 'UTF-8');
-        $status   = htmlspecialchars($order['status']   ?? 'Paid & Confirmed',     ENT_QUOTES, 'UTF-8');
-        $courier  = htmlspecialchars($order['courier']  ?? 'J&T Express 🚚',       ENT_QUOTES, 'UTF-8');
+        $orderId = htmlspecialchars($order['id'] ?? 'CS-'.date('YmdHis'), ENT_QUOTES, 'UTF-8');
+        $date = htmlspecialchars($order['date'] ?? date('M d, Y, h:i A'), ENT_QUOTES, 'UTF-8');
+        $name = htmlspecialchars($order['name'] ?? 'Valued Customer', ENT_QUOTES, 'UTF-8');
+        $phone = htmlspecialchars($order['phone'] ?? 'N/A', ENT_QUOTES, 'UTF-8');
+        $payment = htmlspecialchars($order['payment'] ?? 'Bakong KHQR Paid', ENT_QUOTES, 'UTF-8');
+        $status = htmlspecialchars($order['status'] ?? 'Paid & Confirmed', ENT_QUOTES, 'UTF-8');
+        $courier = htmlspecialchars($order['courier'] ?? 'J&T Express 🚚', ENT_QUOTES, 'UTF-8');
         $tracking = htmlspecialchars(
             $order['tracking_number'] ?? ('JT-'.rand(100000, 999999).'KH'),
             ENT_QUOTES, 'UTF-8'
         );
 
-        $totalUsd    = (float) ($order['total']     ?? 0);
-        $totalKhr    = (int)   ($order['khr_total'] ?? round($totalUsd * 4100));
+        $totalUsd = (float) ($order['total'] ?? 0);
+        $totalKhr = (int) ($order['khr_total'] ?? round($totalUsd * 4100));
         $formattedUsd = '$'.number_format($totalUsd, 2);
         $formattedKhr = number_format($totalKhr).' ៛';
 
         // Address — strip any embedded Google Maps URL
-        $rawAddress   = $order['address'] ?? 'Phnom Penh, Cambodia';
+        $rawAddress = $order['address'] ?? 'Phnom Penh, Cambodia';
         $googleMapsUrl = $order['google_maps_url'] ?? null;
 
         if (preg_match('#(https?://(?:www\.)?google\.com/maps[^\s\n]+)#i', $rawAddress, $matches)) {
@@ -179,15 +344,15 @@ class TelegramService
         // which could make the stripped plain-text appear as just decorators/dots.
         $mapSection = '';
         if ($googleMapsUrl) {
-            $safeUrl    = htmlspecialchars(trim($googleMapsUrl), ENT_QUOTES, 'UTF-8');
+            $safeUrl = htmlspecialchars(trim($googleMapsUrl), ENT_QUOTES, 'UTF-8');
             $mapSection = "🗺️ <b>Map Location:</b> <a href=\"{$safeUrl}\">📍 View on Google Maps</a>\n";
         }
 
         // Items
-        $itemsText  = '';
-        $items      = $order['items'] ?? [];
-        $itemCount  = count($items);
-        $numEmojis  = ['1️⃣','2️⃣','3️⃣','4️⃣','5️⃣','6️⃣','7️⃣','8️⃣','9️⃣','🔟'];
+        $itemsText = '';
+        $items = $order['items'] ?? [];
+        $itemCount = count($items);
+        $numEmojis = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'];
 
         if (! empty($items) && is_array($items)) {
             $index = 0;
@@ -197,8 +362,8 @@ class TelegramService
 
                 if (is_array($item)) {
                     $itemName = htmlspecialchars($item['name'] ?? 'Fashion Product', ENT_QUOTES, 'UTF-8');
-                    $qty      = max(1, (int) ($item['qty'] ?? 1));
-                    $price    = (float) ($item['price'] ?? $item['sale_price'] ?? 0);
+                    $qty = max(1, (int) ($item['qty'] ?? 1));
+                    $price = (float) ($item['price'] ?? $item['sale_price'] ?? 0);
                     if ($price <= 0 && ! empty($item['total'])) {
                         $price = (float) $item['total'] / $qty;
                     }
@@ -206,81 +371,89 @@ class TelegramService
                         $price = $totalUsd / $qty;
                     }
                     $lineTotal = $price * $qty;
-                    $unitKhr   = number_format(round($price    * 4100)).' ៛';
-                    $lineKhr   = number_format(round($lineTotal * 4100)).' ៛';
-                    $size  = ! empty($item['size'])  ? ' · Size: <b>'.htmlspecialchars($item['size'],  ENT_QUOTES, 'UTF-8').'</b>' : '';
+                    $unitKhr = number_format(round($price * 4100)).' ៛';
+                    $lineKhr = number_format(round($lineTotal * 4100)).' ៛';
+                    $size = ! empty($item['size']) ? ' · Size: <b>'.htmlspecialchars($item['size'], ENT_QUOTES, 'UTF-8').'</b>' : '';
                     $color = ! empty($item['color']) ? ' · Color: <b>'.htmlspecialchars($item['color'], ENT_QUOTES, 'UTF-8').'</b>' : '';
 
                     $itemsText .= "{$numIcon} <b>{$itemName}</b>{$size}{$color}\n"
-                               . '   ▫️ Unit Price: <b>$'.number_format($price,     2)."</b> ({$unitKhr})\n"
-                               . "   ▫️ Quantity: <b>{$qty} pcs</b>\n"
-                               . '   ▫️ Subtotal: <b>$'.number_format($lineTotal, 2)." USD</b> ({$lineKhr})\n\n";
+                               .'   ▫️ Unit Price: <b>$'.number_format($price, 2)."</b> ({$unitKhr})\n"
+                               ."   ▫️ Quantity: <b>{$qty} pcs</b>\n"
+                               .'   ▫️ Subtotal: <b>$'.number_format($lineTotal, 2)." USD</b> ({$lineKhr})\n\n";
 
                 } elseif (is_string($item)) {
                     $raw = trim($item);
-                    $qty = 1; $size = ''; $price = 0;
+                    $qty = 1;
+                    $size = '';
+                    $price = 0;
                     if (preg_match('/\(([A-Za-z0-9\s]+)\)/', $raw, $m)) {
                         $size = ' · Size: <b>'.htmlspecialchars($m[1], ENT_QUOTES, 'UTF-8').'</b>';
                     }
-                    if (preg_match('/[xX×](\d+)/', $raw, $m)) { $qty   = max(1, (int) $m[1]); }
-                    if (preg_match('/\$([0-9.]+)/',  $raw, $m)) { $price = (float) $m[1]; }
-                    if ($price <= 0 && $itemCount === 1 && $totalUsd > 0) { $price = $totalUsd / $qty; }
+                    if (preg_match('/[xX×](\d+)/', $raw, $m)) {
+                        $qty = max(1, (int) $m[1]);
+                    }
+                    if (preg_match('/\$([0-9.]+)/', $raw, $m)) {
+                        $price = (float) $m[1];
+                    }
+                    if ($price <= 0 && $itemCount === 1 && $totalUsd > 0) {
+                        $price = $totalUsd / $qty;
+                    }
 
                     $cleanName = preg_replace('/(\([A-Za-z0-9\s]+\)|[xX×]\d+|\$[0-9.]+)/', '', $raw);
                     $cleanName = htmlspecialchars(trim($cleanName, " \t\n\r\0\x0B-·"), ENT_QUOTES, 'UTF-8') ?: 'Fashion Product';
 
                     $lineTotal = $price * $qty;
-                    $unitKhr   = number_format(round($price    * 4100)).' ៛';
-                    $lineKhr   = number_format(round($lineTotal * 4100)).' ៛';
+                    $unitKhr = number_format(round($price * 4100)).' ៛';
+                    $lineKhr = number_format(round($lineTotal * 4100)).' ៛';
 
                     $itemsText .= "{$numIcon} <b>{$cleanName}</b>{$size}\n"
-                               . '   ▫️ Unit Price: <b>$'.number_format($price,     2)."</b> ({$unitKhr})\n"
-                               . "   ▫️ Quantity: <b>{$qty} pcs</b>\n"
-                               . '   ▫️ Subtotal: <b>$'.number_format($lineTotal, 2)." USD</b> ({$lineKhr})\n\n";
+                               .'   ▫️ Unit Price: <b>$'.number_format($price, 2)."</b> ({$unitKhr})\n"
+                               ."   ▫️ Quantity: <b>{$qty} pcs</b>\n"
+                               .'   ▫️ Subtotal: <b>$'.number_format($lineTotal, 2)." USD</b> ({$lineKhr})\n\n";
                 }
             }
         } else {
             $itemsText = "1️⃣ <b>Fashion Apparel Order</b>\n"
-                       . "   ▫️ Quantity: <b>1</b>\n"
-                       . "   ▫️ Total: <b>{$formattedUsd} USD</b> ({$formattedKhr})\n\n";
+                       ."   ▫️ Quantity: <b>1</b>\n"
+                       ."   ▫️ Total: <b>{$formattedUsd} USD</b> ({$formattedKhr})\n\n";
         }
 
-        $payLower    = strtolower($payment);
-        $payIcon     = (str_contains($payLower, 'bakong') || str_contains($payLower, 'khqr')) ? '🇰🇭' : '💵';
-        $statusIcon  = (str_contains(strtolower($status), 'paid') || str_contains($payLower, 'bakong') || str_contains($payLower, 'khqr')) ? '✅' : '⏳';
-        $totalItems  = array_sum(array_map(fn($it) => is_array($it) ? (int) ($it['qty'] ?? 1) : 1, $items));
-        $itemHdr     = $totalItems > 0 ? " ({$totalItems} ITEM".($totalItems > 1 ? 'S' : '').')' : '';
+        $payLower = strtolower($payment);
+        $payIcon = (str_contains($payLower, 'bakong') || str_contains($payLower, 'khqr')) ? '🇰🇭' : '💵';
+        $statusIcon = (str_contains(strtolower($status), 'paid') || str_contains($payLower, 'bakong') || str_contains($payLower, 'khqr')) ? '✅' : '⏳';
+        $totalItems = array_sum(array_map(fn ($it) => is_array($it) ? (int) ($it['qty'] ?? 1) : 1, $items));
+        $itemHdr = $totalItems > 0 ? " ({$totalItems} ITEM".($totalItems > 1 ? 'S' : '').')' : '';
 
         // Build the message — $mapSection is either a full line or empty string (never a bare "\n")
         return "✨━━━━━━━━━━━━━━━━━━━━━━━━━━✨\n"
-             . "🛍️ <b>FASHION STORE — OFFICIAL RECEIPT</b>\n"
-             . "✨━━━━━━━━━━━━━━━━━━━━━━━━━━✨\n\n"
-             . "📦 <b>Order ID:</b> <code>#{$orderId}</code>\n"
-             . "📅 <b>Date:</b> {$date}\n"
-             . "👤 <b>Customer:</b> {$name}\n"
-             . "📞 <b>Phone:</b> <code>{$phone}</code>\n"
-             . "📍 <b>Delivery Address:</b> {$cleanAddress}\n"
-             . ($mapSection !== '' ? $mapSection : '')  // FIX: no bare "\n" when empty
-             . "\n━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-             . "🛒 <b>PURCHASED PRODUCTS{$itemHdr}:</b>\n"
-             . "━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
-             . "{$itemsText}"
-             . "━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-             . "💳 <b>PAYMENT & ORDER SUMMARY:</b>\n"
-             . "━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-             . "💵 <b>Items Subtotal:</b> <b>{$formattedUsd} USD</b>\n"
-             . "🚚 <b>Shipping:</b> <b>FREE (Express Delivery ⚡)</b>\n"
-             . "💰 <b>TOTAL PAID:</b> <b>{$formattedUsd} USD</b>\n"
-             . "🇰🇭 <b>In Riel:</b> <b>{$formattedKhr}</b>\n"
-             . "{$payIcon} <b>Payment Method:</b> <b>{$payment}</b>\n"
-             . "{$statusIcon} <b>Order Status:</b> <b>{$status}</b>\n"
-             . "🚚 <b>Courier:</b> <b>{$courier}</b>\n"
-             . "🔖 <b>Tracking No:</b> <code>{$tracking}</code>\n"
-             . "━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-             . "✨ <i>Thank you for your purchase with Fashion Store!</i>\n"
-             . "🌟 <i>Your order is being carefully packed & delivered.</i>\n"
-             . "🤖 <b>Bot:</b> @{$this->botUsername}\n"
-             . '✨━━━━━━━━━━━━━━━━━━━━━━━━━━✨';
+             ."🛍️ <b>FASHION STORE — OFFICIAL RECEIPT</b>\n"
+             ."✨━━━━━━━━━━━━━━━━━━━━━━━━━━✨\n\n"
+             ."📦 <b>Order ID:</b> <code>#{$orderId}</code>\n"
+             ."📅 <b>Date:</b> {$date}\n"
+             ."👤 <b>Customer:</b> {$name}\n"
+             ."📞 <b>Phone:</b> <code>{$phone}</code>\n"
+             ."📍 <b>Delivery Address:</b> {$cleanAddress}\n"
+             .($mapSection !== '' ? $mapSection : '')  // FIX: no bare "\n" when empty
+             ."\n━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
+             ."🛒 <b>PURCHASED PRODUCTS{$itemHdr}:</b>\n"
+             ."━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
+             ."{$itemsText}"
+             ."━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
+             ."💳 <b>PAYMENT & ORDER SUMMARY:</b>\n"
+             ."━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
+             ."💵 <b>Items Subtotal:</b> <b>{$formattedUsd} USD</b>\n"
+             ."🚚 <b>Shipping:</b> <b>FREE (Express Delivery ⚡)</b>\n"
+             ."💰 <b>TOTAL PAID:</b> <b>{$formattedUsd} USD</b>\n"
+             ."🇰🇭 <b>In Riel:</b> <b>{$formattedKhr}</b>\n"
+             ."{$payIcon} <b>Payment Method:</b> <b>{$payment}</b>\n"
+             ."{$statusIcon} <b>Order Status:</b> <b>{$status}</b>\n"
+             ."🚚 <b>Courier:</b> <b>{$courier}</b>\n"
+             ."🔖 <b>Tracking No:</b> <code>{$tracking}</code>\n"
+             ."━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
+             ."✨ <i>Thank you for your purchase with Fashion Store!</i>\n"
+             ."🌟 <i>Your order is being carefully packed & delivered.</i>\n"
+             ."🤖 <b>Bot:</b> @{$this->botUsername}\n"
+             .'✨━━━━━━━━━━━━━━━━━━━━━━━━━━✨';
     }
 
     /**
@@ -300,6 +473,7 @@ class TelegramService
         // from accidentally consuming pending "." or empty messages from users
         // who typed something to the bot, which then got forwarded as a notification.
         Log::warning('Telegram: TELEGRAM_CHAT_ID is not configured. Set it in .env to enable notifications.');
+
         return null;
     }
 }

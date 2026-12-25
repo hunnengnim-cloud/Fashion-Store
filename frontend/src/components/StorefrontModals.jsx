@@ -9,6 +9,7 @@ import {
   getUser,
   isAdminUser,
   notify,
+  ORDER_ITEM_FALLBACK_IMAGE,
   saveCart,
   saveOrders,
   saveWishlist,
@@ -1219,6 +1220,7 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
         name: i.name,
         sku: i.sku || '',
         size: i.size || 'M',
+        color: i.color || '',
         qty: i.qty || 1,
         price: Number(i.sale_price || i.price || 0),
         image: i.image,
@@ -1274,6 +1276,7 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
       return {
         name: p.name || 'Fashion Product',
         size: p.size || 'M',
+        color: p.color || '',
         qty: qty,
         price: unitPrice,
         sale_price: unitPrice,
@@ -2552,9 +2555,43 @@ export function OrdersModal({ open, orders, onClose, lang: customLang }) {
                     )}
 
                     {/* Products Row */}
-                    <div className="order-bottom-row">
-                      <div className="order-items-text">
-                        {lang === 'km' ? 'មុខទំនិញ:' : 'Items:'} {(o.products || []).map((p) => `${p.name} (${p.size || 'M'}) ×${p.qty}`).join(', ')}
+                    <div className="order-bottom-row" style={{ alignItems: 'flex-start' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0, flex: 1 }}>
+                        {(o.products || []).map((product, index) => (
+                          <div
+                            key={`${product.sku || product.name}-${index}`}
+                            style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}
+                          >
+                            <img
+                              src={product.image || ORDER_ITEM_FALLBACK_IMAGE}
+                              alt={product.name}
+                              onError={(event) => {
+                                event.currentTarget.onerror = null;
+                                event.currentTarget.src = ORDER_ITEM_FALLBACK_IMAGE;
+                              }}
+                              style={{
+                                width: 56,
+                                height: 56,
+                                borderRadius: 10,
+                                objectFit: 'cover',
+                                flexShrink: 0,
+                                border: '1px solid var(--border)',
+                                background: 'var(--card-bg)',
+                              }}
+                            />
+                            <div style={{ minWidth: 0, flex: 1 }}>
+                              <div style={{ fontWeight: 700, fontSize: 12.5, overflowWrap: 'anywhere' }}>{product.name}</div>
+                              <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
+                                {product.size ? `${lang === 'km' ? 'ទំហំ' : 'Size'}: ${product.size}` : ''}
+                                {product.color ? `${product.size ? ' · ' : ''}${lang === 'km' ? 'ពណ៌' : 'Color'}: ${product.color}` : ''}
+                                {' · '}×{product.qty}
+                              </div>
+                              <div style={{ fontSize: 11.5, fontWeight: 700, marginTop: 2 }}>
+                                {formatUSD(product.price)} {lang === 'km' ? 'ក្នុងមួយ' : 'each'}
+                              </div>
+                            </div>
+                          </div>
+                        ))}
                       </div>
                       <div className="order-total-price">
                         {formatUSD(o.total)} <span className="order-total-khr">({formatKHR(o.total)})</span>

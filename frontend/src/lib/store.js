@@ -531,10 +531,13 @@ export function saveProducts(list) {
 export const DEFAULT_LAYOUT = {
   showScrollBox: true,
   showNormalGrid: true,
+  showPopularSection: true,
   scrollEyebrow: 'Featured Collection',
   scrollTitle: 'New Arrivals',
   normalEyebrow: 'Complete Catalog',
   normalTitle: 'All Products',
+  popularEyebrow: 'Community Favorites · Top Rated',
+  popularTitle: 'Most Popular Products',
   order: 'scroll_first',
 };
 
@@ -587,6 +590,12 @@ export function isInNormalGrid(product) {
   if (!product) return false;
   if (typeof product.inNormalGrid === 'boolean') return product.inNormalGrid;
   return true;
+}
+
+export function isInPopular(product) {
+  if (!product) return false;
+  if (typeof product.inPopular === 'boolean') return product.inPopular;
+  return false;
 }
 
 /* ── Cart & Wishlist Storage ─────────────────────────────── */
@@ -665,6 +674,8 @@ export const CAMBODIA_COURIERS = [
 
 /* ── Orders Storage ──────────────────────────────────────── */
 export const DEFAULT_ORDERS = [];
+export const ORDER_ITEM_FALLBACK_IMAGE =
+  'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=400&q=80';
 
 const CLEANED_ORDERS_MIGRATION_KEY = 'fs_cleaned_mock_orders_v2';
 
@@ -690,9 +701,10 @@ export function normalizeOrder(raw) {
     .map((item) => ({
       name: str(item.name),
       size: str(item.size) || 'M',
+      color: str(item.color) || str(item.color_name_en) || str(item.color_name_km),
       qty: Math.max(1, Number(item.qty || 1)),
       price: Number(item.price ?? item.sale_price ?? 0),
-      image: str(item.image),
+      image: str(item.product_image) || str(item.image) || ORDER_ITEM_FALLBACK_IMAGE,
     }));
 
   const payment = str(raw.payment) || 'Cash on Delivery (COD)';

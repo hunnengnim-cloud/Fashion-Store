@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import ProductCard from '../components/ProductCard';
 import {
   ArrowLeftIcon,
@@ -48,6 +49,7 @@ import {
   getWishlist,
   isAdminUser,
   isInNormalGrid,
+  isInPopular,
   isInScrollBox,
   KEYS,
   normalizeProductCat,
@@ -146,10 +148,10 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
 
   const sortOptions = useMemo(
     () => [
-      { value: 'popular', label: lang === 'km' ? 'ពេញនិយម' : 'Popular' },
-      { value: 'newest', label: lang === 'km' ? 'មកដល់ថ្មីៗ' : 'Newest First' },
-      { value: 'price_asc', label: lang === 'km' ? 'តម្លៃ៖ ទាបទៅខ្ពស់' : 'Price: Low to High' },
-      { value: 'price_desc', label: lang === 'km' ? 'តម្លៃ៖ ខ្ពស់ទៅទាប' : 'Price: High to Low' },
+      { value: 'popular', label: lang === 'km' ? 'ពេញនិយម' : 'Popular', icon: '★' },
+      { value: 'newest', label: lang === 'km' ? 'មកដល់ថ្មីៗ' : 'Newest First', icon: '✨' },
+      { value: 'price_asc', label: lang === 'km' ? 'តម្លៃ៖ ទាបទៅខ្ពស់' : 'Price: Low to High', icon: '↑' },
+      { value: 'price_desc', label: lang === 'km' ? 'តម្លៃ៖ ខ្ពស់ទៅទាប' : 'Price: High to Low', icon: '↓' },
     ],
     [lang]
   );
@@ -158,6 +160,7 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
   const [filterChip, setFilterChip] = useState('all');
   const [sortBy, setSortBy] = useState('popular');
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
+  const [sortMenuPosition, setSortMenuPosition] = useState(null);
 
   const [products, setProducts] = useState(() => getProducts());
   const [layout, setLayout] = useState(() => getStorefrontLayout());
@@ -318,6 +321,38 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
     };
   }, []);
 
+  useEffect(() => {
+    if (!sortMenuOpen) {
+      setSortMenuPosition(null);
+      return undefined;
+    }
+
+    const updatePosition = () => {
+      const trigger = sortDropdownRef.current;
+      if (!trigger) return;
+
+      const rect = trigger.getBoundingClientRect();
+      const width = Math.min(240, window.innerWidth - 24);
+      const menuHeight = 260;
+      const left = Math.max(12, Math.min(rect.right - width, window.innerWidth - width - 12));
+      const opensBelow = rect.bottom + 8 + menuHeight <= window.innerHeight - 12;
+      const top = opensBelow
+        ? rect.bottom + 8
+        : Math.max(12, rect.top - menuHeight - 8);
+
+      setSortMenuPosition({ top, left, width });
+    };
+
+    updatePosition();
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', updatePosition, true);
+
+    return () => {
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition, true);
+    };
+  }, [sortMenuOpen]);
+
   // Close sort dropdown on outside click / Escape
   useEffect(() => {
     const onDocClick = (e) => {
@@ -410,7 +445,10 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
 
   const popularProducts = useMemo(() => {
     const pool = baseCategoryProducts.length ? baseCategoryProducts : products;
-    return [...pool]
+    const hasExplicitPopularFlags = pool.some((p) => typeof p.inPopular === 'boolean');
+    const selected = hasExplicitPopularFlags ? pool.filter((p) => isInPopular(p)) : pool;
+
+    return [...selected]
       .sort((a, b) => (b.sales || 0) - (a.sales || 0) || (b.rating || 0) - (a.rating || 0))
       .slice(0, 4);
   }, [baseCategoryProducts, products]);
@@ -781,24 +819,41 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
               <span className="sort-trigger-value">{activeSortLabel}</span>
               <span className="sort-trigger-chevron">▾</span>
             </button>
-            <div className="sort-menu" role="listbox">
-              {sortOptions.map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  className={`sort-option ${sortBy === opt.value ? 'active' : ''}`}
-                  onClick={() => {
-                    setSortBy(opt.value);
-                    setSortMenuOpen(false);
-                  }}
-                >
-                  <span>{opt.label}</span>
-                  <span className="sort-option-check">✓</span>
-                </button>
-              ))}
-            </div>
           </div>
         </div>
+
+        {sortMenuOpen && sortMenuPosition && createPortal(
+          <div
+            className="sort-menu is-portaled"
+            role="listbox"
+            onClick={(event) => event.stopPropagation()}
+            style={{
+              top: sortMenuPosition.top,
+              left: sortMenuPosition.left,
+              width: sortMenuPosition.width,
+            }}
+          >
+            <div className="sort-menu-heading">
+              {lang === 'km' ? 'ជ្រើសរើសការតម្រៀប' : 'Choose sorting'}
+            </div>
+            {sortOptions.map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                className={`sort-option ${sortBy === opt.value ? 'active' : ''}`}
+                onClick={() => {
+                  setSortBy(opt.value);
+                  setSortMenuOpen(false);
+                }}
+              >
+                <span className="sort-option-leading">{opt.icon}</span>
+                <span className="sort-option-text">{opt.label}</span>
+                <span className="sort-option-check">✓</span>
+              </button>
+            ))}
+          </div>,
+          document.body
+        )}
 
         <div className="products-grid" id="catalogGrid">
           {normalGridProducts.length ? (
@@ -1308,18 +1363,20 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
         : [scrollSectionNode, normalSectionNode]}
 
       {/* Most Popular Products Section */}
-      {popularProducts.length > 0 && (
+      {layout.showPopularSection && popularProducts.length > 0 && (
         <section className="section popular-showcase" id="popular-products">
           <div className="container-lg">
             <div className="section-header product-section-header" style={{ textAlign: 'left', marginBottom: 24 }}>
               <div>
                 <div className="eyebrow popular-eyebrow">
-                  {lang === 'km' ? 'ទំនិញពេញនិយម · ការវាយតម្លៃខ្ពស់បំផុត' : 'Community Favorites · Top Rated'}
+                  {lang === 'km'
+                    ? (layout.popularEyebrowKm || layout.popularEyebrow || 'ទំនិញពេញនិយម · ការវាយតម្លៃខ្ពស់បំផុត')
+                    : (layout.popularEyebrow || 'Community Favorites · Top Rated')}
                 </div>
                 <h2>
                   {lang === 'km'
-                    ? `ទំនិញលក់ដាច់បំផុត ${activeCategory !== 'all' ? `ផ្នែក${navCategories.find((c) => c.key === activeCategory)?.label || ''}` : 'ប្រចាំហាង'}`
-                    : `Most Popular ${activeCategory !== 'all' ? `in ${navCategories.find((c) => c.key === activeCategory)?.label || ''}` : 'Products'}`}
+                    ? (layout.popularTitleKm || layout.popularTitle || 'ទំនិញលក់ដាច់បំផុត')
+                    : (layout.popularTitle || 'Most Popular Products')}
                 </h2>
               </div>
               <button

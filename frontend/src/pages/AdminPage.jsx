@@ -25,10 +25,12 @@ import {
   getUser,
   isAdminUser,
   isInNormalGrid,
+  isInPopular,
   isInScrollBox,
   KEYS,
   normalizeOrder,
   notify,
+  ORDER_ITEM_FALLBACK_IMAGE,
   recordInventoryMovement,
   resetStorefrontLayout,
   resolveAvatarUrl,
@@ -89,7 +91,6 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
     ],
     [t, lang]
   );
-
   const [user, setUser] = useState(() => getUser());
   const [activeTab, setActiveTab] = useState('products');
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
@@ -369,6 +370,10 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
     () => products.filter((p) => (!p.status || p.status === 'active' || p.status === 'out_of_stock') && isInNormalGrid(p)).length,
     [products]
   );
+  const popularCount = useMemo(
+    () => products.filter((p) => (!p.status || p.status === 'active' || p.status === 'out_of_stock') && isInPopular(p)).length,
+    [products]
+  );
 
   const filteredProducts = useMemo(() => {
     const q = productSearch.trim().toLowerCase();
@@ -562,6 +567,9 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
 
   const handleBatchBoxPlacement = (boxType, value) => {
     const updated = products.map((p) => {
+      if (boxType === 'popular') {
+        return { ...p, inPopular: Boolean(value) };
+      }
       if (boxType === 'scroll') {
         return { ...p, inScrollBox: value === 'featured' ? Boolean(p.isNew || p.featured) : Boolean(value) };
       }
@@ -571,8 +579,8 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
     saveProducts(updated);
     notify(
       lang === 'km'
-        ? `បានធ្វើបច្ចុប្បន្នភាព${boxType === 'scroll' ? 'ជួររំកិល' : 'ក្រឡាធម្មតា'}លើកាតាឡុក ✨`
-        : `${boxType === 'scroll' ? 'Scroll Grid' : 'Normal Grid'} updated across catalog ✨`,
+        ? `បានធ្វើបច្ចុប្បន្នភាព${boxType === 'scroll' ? 'ជួររំកិល' : boxType === 'popular' ? 'ទំនិញពេញនិយម' : 'ក្រឡាធម្មតា'}លើកាតាឡុក ✨`
+        : `${boxType === 'scroll' ? 'Scroll Grid' : boxType === 'popular' ? 'Popular Products' : 'Normal Grid'} updated across catalog ✨`,
       'success',
       2400
     );
@@ -581,6 +589,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
   const toggleProductPlacement = (sku, boxType) => {
     const updated = products.map((p) => {
       if (p.sku !== sku) return p;
+      if (boxType === 'popular') return { ...p, inPopular: !isInPopular(p) };
       if (boxType === 'scroll') return { ...p, inScrollBox: !isInScrollBox(p) };
       return { ...p, inNormalGrid: !isInNormalGrid(p) };
     });
@@ -758,6 +767,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
         status: p.status || 'active',
         inScrollBox: isInScrollBox(p),
         inNormalGrid: isInNormalGrid(p),
+        inPopular: isInPopular(p),
       };
     });
     setDraftEdits(initial);
@@ -2608,6 +2618,54 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                       </button>
                     </div>
                   </div>
+
+                  <div className={`layout-box-panel ${!layout.showPopularSection ? 'is-disabled' : 'is-popular-active'}`}>
+                    <div className="layout-box-top">
+                      <label className="luxury-toggle-label">
+                        <input
+                          type="checkbox"
+                          className="luxury-toggle-checkbox"
+                          checked={layout.showPopularSection}
+                          onChange={(e) => updateLayout({ showPopularSection: e.target.checked })}
+                        />
+                        <span className="luxury-toggle-slider" />
+                        <span className="luxury-toggle-text">
+                          {lang === 'km' ? 'ប្រអប់ទំនិញពេញនិយម' : 'Popular Products Box'}
+                        </span>
+                      </label>
+                      <span className="badge badge-gold" style={{ borderRadius: 999, padding: '4px 10px', fontSize: 11.5 }}>
+                        {t.products.itemsCount.replace('{count}', popularCount)}
+                      </span>
+                    </div>
+                    <div className="layout-fields-row">
+                      <div>
+                        <label className="layout-field-label">{t.products.eyebrowLabel}</label>
+                        <input
+                          className="form-control luxury-input-pill"
+                          value={layout.popularEyebrow || ''}
+                          onChange={(e) => updateLayout({ popularEyebrow: e.target.value })}
+                          placeholder="Community Favorites · Top Rated"
+                        />
+                      </div>
+                      <div>
+                        <label className="layout-field-label">{t.products.sectionTitle}</label>
+                        <input
+                          className="form-control luxury-input-pill"
+                          value={layout.popularTitle || ''}
+                          onChange={(e) => updateLayout({ popularTitle: e.target.value })}
+                          placeholder="Most Popular Products"
+                        />
+                      </div>
+                    </div>
+                    <div className="layout-box-actions">
+                      <button type="button" className="layout-action-pill" onClick={() => handleBatchBoxPlacement('popular', true)}>
+                        {lang === 'km' ? 'បន្ថែមទាំងអស់' : 'Add All'}
+                      </button>
+                      <button type="button" className="layout-action-pill is-danger" onClick={() => handleBatchBoxPlacement('popular', false)}>
+                        {lang === 'km' ? 'លុបចេញទាំងអស់' : 'Clear All'}
+                      </button>
+                    </div>
+                  </div>
                 </div>
 
                 <div className="storefront-layout-footer">
@@ -2719,6 +2777,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                       {filteredProducts.map((p) => {
                         const inScroll = isInScrollBox(p);
                         const inNormal = isInNormalGrid(p);
+                        const inPopular = isInPopular(p);
                         const d = draftEdits[p.sku];
 
                         return (
@@ -2792,6 +2851,16 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                                     />
                                     <span>{t.products.pillNormal}</span>
                                   </label>
+                                  <label style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                                    <input
+                                      type="checkbox"
+                                      checked={d.inPopular}
+                                      onChange={(e) =>
+                                        setDraftEdits((prev) => ({ ...prev, [p.sku]: { ...prev[p.sku], inPopular: e.target.checked } }))
+                                      }
+                                    />
+                                    <span>{lang === 'km' ? 'ពេញនិយម' : 'Popular'}</span>
+                                  </label>
                                 </div>
                               ) : (
                                 <div className="box-pill-group">
@@ -2808,6 +2877,13 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                                     onClick={() => toggleProductPlacement(p.sku, 'normal')}
                                   >
                                     {t.products.pillNormal}{inNormal ? ' ✓' : ''}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className={`box-pill ${inPopular ? 'is-popular-on' : ''}`}
+                                    onClick={() => toggleProductPlacement(p.sku, 'popular')}
+                                  >
+                                    {lang === 'km' ? 'ពេញនិយម' : 'Popular'}{inPopular ? ' ✓' : ''}
                                   </button>
                                 </div>
                               )}
@@ -5788,9 +5864,30 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                       ) : (
                         receiptItems.map((item, idx) => (
                           <tr key={idx}>
-                            <td style={{ fontWeight: 600 }}>
-                              {item.name}
-                              {item.size ? <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>Size: {item.size}</div> : null}
+                            <td>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                                <img
+                                  src={item.image || ORDER_ITEM_FALLBACK_IMAGE}
+                                  alt={item.name}
+                                  onError={(event) => {
+                                    event.currentTarget.onerror = null;
+                                    event.currentTarget.src = ORDER_ITEM_FALLBACK_IMAGE;
+                                  }}
+                                  style={{
+                                    width: 56,
+                                    height: 56,
+                                    borderRadius: 10,
+                                    objectFit: 'cover',
+                                    flexShrink: 0,
+                                    border: '1px solid var(--border)',
+                                  }}
+                                />
+                                <div style={{ minWidth: 0 }}>
+                                  <div style={{ fontWeight: 600 }}>{item.name}</div>
+                                  {item.size ? <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>Size: {item.size}</div> : null}
+                                  {item.color ? <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>Color: {item.color}</div> : null}
+                                </div>
+                              </div>
                             </td>
                             <td style={{ textAlign: 'center' }}>×{item.qty}</td>
                             <td style={{ textAlign: 'right' }}>{formatUSD(item.price)}</td>
