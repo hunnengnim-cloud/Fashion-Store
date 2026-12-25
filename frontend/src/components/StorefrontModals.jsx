@@ -104,7 +104,7 @@ export function SearchModal({ open, products, onClose, onSelectProduct, lang: pr
                       className="btn btn-primary btn-sm"
                       onClick={(e) => {
                         e.stopPropagation();
-                        addToCart(p, 1, p.sizes?.[0] || 'M', p.colors?.[0] || 'Default');
+                        addToCart(p, 1, p.sizes?.[0] || 'M');
                         notify(lang === 'km' ? `បានបន្ថែម "${p.name}" ទៅក្នុងកន្ត្រក! 🛍` : `Added "${p.name}" to your bag! 🛍`, 'success', 2400);
                         onClose();
                       }}
@@ -122,7 +122,7 @@ export function SearchModal({ open, products, onClose, onSelectProduct, lang: pr
   );
 }
 
-/* ── Category & Color Helpers for Luxury Quick View ───────── */
+/* ── Category Helper for Luxury Quick View ─────────────────── */
 function getCatLabel(cat, lang) {
   if (!cat) return '';
   if (lang !== 'km') return cat;
@@ -138,78 +138,11 @@ function getCatLabel(cat, lang) {
   return cat;
 }
 
-function getColorLabel(col, lang) {
-  if (!col) return '';
-  if (lang !== 'km') return col;
-  const c = String(col).toLowerCase().trim();
-  const map = {
-    'sunshine yellow': 'ពណ៌លឿងថ្ងៃ',
-    'yellow': 'ពណ៌លឿង',
-    'lavender': 'ពណ៌ស្វាយឡាវេនឌ័រ',
-    'coral': 'ពណ៌ផ្កាថ្ម',
-    'black': 'ពណ៌ខ្មៅ',
-    'white': 'ពណ៌ស',
-    'beige': 'ពណ៌បន៍ត្នោត',
-    'navy': 'ពណ៌ខៀវចាស់',
-    'red': 'ពណ៌ក្រហម',
-    'blue': 'ពណ៌ខៀវ',
-    'green': 'ពណ៌បៃតង',
-    'pink': 'ពណ៌ផ្កាឈូក',
-    'gold': 'ពណ៌មាស',
-    'silver': 'ពណ៌ប្រាក់',
-    'tortoise': 'ពណ៌ស្នូកអណ្ដើក',
-    'glossy black': 'ពណ៌ខ្មៅរលោង',
-    'amber': 'ពណ៌អំពិល',
-    'default': 'ស្តង់ដារ',
-    'olive': 'ពណ៌អូលីវ',
-    'denim': 'ពណ៌ខូវប៊យ',
-    'charcoal': 'ពណ៌ធ្យូង',
-    'grey': 'ពណ៌ប្រផេះ',
-    'gray': 'ពណ៌ប្រផេះ',
-    'brown': 'ពណ៌ត្នោត',
-    'cream': 'ពណ៌ក្រែម',
-  };
-  return map[c] || col;
-}
-
-function getColorHex(col) {
-  if (!col) return '#c5a059';
-  const c = String(col).toLowerCase().trim();
-  const hexMap = {
-    'sunshine yellow': '#eab308',
-    'yellow': '#eab308',
-    'lavender': '#a855f7',
-    'coral': '#fb7185',
-    'black': '#18181b',
-    'white': '#ffffff',
-    'beige': '#e6d5c3',
-    'navy': '#1e3a8a',
-    'red': '#ef4444',
-    'blue': '#3b82f6',
-    'green': '#22c55e',
-    'pink': '#ec4899',
-    'gold': '#d4af37',
-    'silver': '#94a3b8',
-    'tortoise': '#78350f',
-    'glossy black': '#09090b',
-    'amber': '#d97706',
-    'olive': '#65a30d',
-    'denim': '#2563eb',
-    'charcoal': '#374151',
-    'grey': '#6b7280',
-    'gray': '#6b7280',
-    'brown': '#854d0e',
-    'cream': '#fef3c7',
-  };
-  return hexMap[c] || '#c5a059';
-}
-
 /* ── 2. Quick View Modal ─────────────────────────────────── */
 export function QuickViewModal({ product, isWishlisted, onToggleWishlist, onClose, lang: propLang }) {
   const lang = propLang || getLang();
   const t = STOREFRONT_T[lang]?.quickViewModal || STOREFRONT_T.km.quickViewModal;
   const [size, setSize] = useState('M');
-  const [color, setColor] = useState('Default');
   const [qty, setQty] = useState(1);
   const [activeImage, setActiveImage] = useState('');
 
@@ -217,7 +150,6 @@ export function QuickViewModal({ product, isWishlisted, onToggleWishlist, onClos
     if (product) {
       const firstSize = getProductSizeGroups(product)[0]?.selected?.[0] || '';
       setSize(firstSize);
-      setColor(product.colors?.[0] || 'Default');
       setQty(1);
       setActiveImage(normalizeProductImages(product)[0]?.url || product.image || '');
     }
@@ -227,7 +159,6 @@ export function QuickViewModal({ product, isWishlisted, onToggleWishlist, onClos
 
   const activePrice = product.sale_price || product.price;
   const sizeGroups = getProductSizeGroups(product);
-  const colors = product.colors?.length ? product.colors : ['Black', 'White', 'Beige'];
   const productImages = normalizeProductImages(product);
 
   return (
@@ -359,26 +290,6 @@ export function QuickViewModal({ product, isWishlisted, onToggleWishlist, onClos
                   </div>
                 )}
 
-                {/* Color Selector with Visual Color Dots */}
-                <div className="qv-selector-block">
-                  <div className="qv-selector-header">
-                    <span className="qv-selector-label">{lang === 'km' ? 'ពណ៌' : 'COLOR'}:</span>
-                    <strong className="qv-selector-current">{getColorLabel(color, lang)}</strong>
-                  </div>
-                  <div className="qv-pills-row">
-                    {colors.map((c) => (
-                      <button
-                        key={c}
-                        type="button"
-                        className={`qv-pill-choice ${color === c ? 'is-active' : ''}`}
-                        onClick={() => setColor(c)}
-                      >
-                        <span className="qv-color-dot" style={{ backgroundColor: getColorHex(c) }} />
-                        <span>{getColorLabel(c, lang)}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
               </div>
 
               {/* Bottom Action Footer */}
@@ -410,7 +321,7 @@ export function QuickViewModal({ product, isWishlisted, onToggleWishlist, onClos
                     type="button"
                     className="qv-add-bag-pill"
                     onClick={() => {
-                      addToCart(product, qty, size, color);
+                      addToCart(product, qty, size);
                       notify(
                         lang === 'km'
                           ? `បានបន្ថែម ${qty}x "${product.name}" (${size}) ចូលកន្ត្រក! 🛍`
@@ -539,7 +450,7 @@ export function CartDrawer({ open, items, onClose, onCheckout, lang: propLang })
                   const unitPrice = Number(item.sale_price || item.price || 0);
                   const itemTotal = unitPrice * (item.qty || 1);
                   return (
-                    <div key={`${item.id}-${item.size}-${item.color}-${idx}`} className="luxury-cart-item-card">
+                    <div key={`${item.id}-${item.size}-${idx}`} className="luxury-cart-item-card">
                       <div className="luxury-cart-item-media">
                         <img
                           src={item.image}
@@ -569,11 +480,6 @@ export function CartDrawer({ open, items, onClose, onCheckout, lang: propLang })
                           {item.size && (
                             <span className="luxury-cart-chip">
                               {lang === 'km' ? 'ទំហំ' : 'Size'}: {item.size}
-                            </span>
-                          )}
-                          {item.color && (
-                            <span className="luxury-cart-chip">
-                              {item.color}
                             </span>
                           )}
                         </div>
@@ -688,13 +594,13 @@ export function WishlistDrawer({ open, items, onClose, lang: propLang }) {
   if (!open) return null;
 
   const moveOne = (item) => {
-    addToCart(item, 1, item.sizes?.[0] || 'M', item.colors?.[0] || 'Default');
+    addToCart(item, 1, item.sizes?.[0] || 'M');
     saveWishlist(items.filter((i) => !(i.id == item.id || (i.sku && i.sku === item.sku))));
     notify(lang === 'km' ? `បានដាក់ "${item.name}" ចូលកន្ត្រក! 🛍` : `Moved "${item.name}" to your bag! 🛍`, 'success', 2200);
   };
 
   const moveAll = () => {
-    items.forEach((item) => addToCart(item, 1, item.sizes?.[0] || 'M', item.colors?.[0] || 'Default'));
+    items.forEach((item) => addToCart(item, 1, item.sizes?.[0] || 'M'));
     saveWishlist([]);
     notify(lang === 'km' ? `បានដាក់ ${items.length} មុខទំនិញចូលកន្ត្រក! 🛍` : `Moved ${items.length} wishlist item(s) to your bag! 🛍`, 'success', 2400);
   };
