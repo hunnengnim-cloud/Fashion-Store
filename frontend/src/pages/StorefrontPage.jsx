@@ -1167,39 +1167,43 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
                     <div className="user-dropdown-divider" />
 
                     <div className="user-dropdown-items">
-                      <button
-                        type="button"
-                        className="user-dropdown-item"
-                        onClick={() => {
-                          setUserMenuOpen(false);
-                          setOrdersOpen(true);
-                        }}
-                      >
-                        <span className="user-dropdown-item-left">
-                          <span className="user-dropdown-item-icon">📦</span>
-                          <span>{t.nav.ordersBtn}</span>
-                        </span>
-                        {orders.length > 0 && (
-                          <span className="user-dropdown-item-count">{orders.length}</span>
-                        )}
-                      </button>
+                      {!adminLoggedIn && (
+                        <>
+                          <button
+                            type="button"
+                            className="user-dropdown-item"
+                            onClick={() => {
+                              setUserMenuOpen(false);
+                              setOrdersOpen(true);
+                            }}
+                          >
+                            <span className="user-dropdown-item-left">
+                              <span className="user-dropdown-item-icon">📦</span>
+                              <span>{t.nav.ordersBtn}</span>
+                            </span>
+                            {orders.length > 0 && (
+                              <span className="user-dropdown-item-count">{orders.length}</span>
+                            )}
+                          </button>
 
-                      <button
-                        type="button"
-                        className="user-dropdown-item"
-                        onClick={() => {
-                          setUserMenuOpen(false);
-                          setWishlistOpen(true);
-                        }}
-                      >
-                        <span className="user-dropdown-item-left">
-                          <span className="user-dropdown-item-icon">♡</span>
-                          <span>{t.nav.wishlistTitle}</span>
-                        </span>
-                        {wishlist.length > 0 && (
-                          <span className="user-dropdown-item-count">{wishlist.length}</span>
-                        )}
-                      </button>
+                          <button
+                            type="button"
+                            className="user-dropdown-item"
+                            onClick={() => {
+                              setUserMenuOpen(false);
+                              setWishlistOpen(true);
+                            }}
+                          >
+                            <span className="user-dropdown-item-left">
+                              <span className="user-dropdown-item-icon">♡</span>
+                              <span>{t.nav.wishlistTitle}</span>
+                            </span>
+                            {wishlist.length > 0 && (
+                              <span className="user-dropdown-item-count">{wishlist.length}</span>
+                            )}
+                          </button>
+                        </>
+                      )}
 
                       {adminLoggedIn && (
                         <button
