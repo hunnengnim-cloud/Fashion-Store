@@ -7974,7 +7974,7 @@ body {
   border-radius: 26px !important;
   border: 1.5px solid rgba(200, 169, 106, 0.35) !important;
   box-shadow: 0 24px 60px rgba(28, 20, 12, 0.22), 0 4px 24px rgba(197, 160, 89, 0.18) !important;
-  max-width: 860px !important;
+  max-width: 940px !important;
   width: 100% !important;
   max-height: calc(100vh - 36px) !important;
   display: flex !important;
@@ -8081,7 +8081,7 @@ body {
 
 .qv-grid {
   display: grid !important;
-  grid-template-columns: 340px 1fr !important;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr) !important;
   gap: 24px !important;
   align-items: stretch !important;
 }
@@ -8095,7 +8095,7 @@ body {
   position: relative !important;
   width: 100% !important;
   height: 100% !important;
-  min-height: 400px !important;
+  min-height: 520px !important;
   border-radius: 20px !important;
   overflow: hidden !important;
   border: 1.5px solid rgba(200, 169, 106, 0.3) !important;
@@ -8563,26 +8563,78 @@ body {
 }
 
 @media (max-width: 768px) {
+  .qv-modal-overlay {
+    padding: 8px !important;
+  }
+
   .qv-modal-card {
-    border-radius: 20px !important;
-    margin: 8px !important;
+    max-height: calc(100dvh - 16px) !important;
+    border-radius: 22px !important;
+    margin: 0 !important;
   }
 
   .qv-modal-header {
-    padding: 12px 16px !important;
+    padding: 10px 12px !important;
+  }
+
+  .qv-header-tag-pill {
+    max-width: calc(100% - 48px) !important;
+    padding: 4px 11px !important;
+  }
+
+  .qv-header-brand {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .qv-modal-body {
-    padding: 16px 14px !important;
+    padding: 14px 12px 18px !important;
+    max-height: calc(100dvh - 70px) !important;
   }
 
   .qv-grid {
     grid-template-columns: 1fr !important;
-    gap: 16px !important;
+    gap: 14px !important;
+  }
+
+  .qv-gallery-col {
+    height: auto;
   }
 
   .qv-img-frame {
-    min-height: 250px !important;
+    height: auto !important;
+    min-height: 0 !important;
+    aspect-ratio: 4 / 5 !important;
+    max-height: 58dvh !important;
+  }
+
+  .qv-image-thumbnails {
+    justify-content: center;
+  }
+
+  .qv-info-col {
+    gap: 8px;
+  }
+
+  .qv-brand-row {
+    flex-wrap: wrap;
+  }
+
+  .qv-product-title {
+    font-size: 1.65rem !important;
+  }
+
+  .qv-rating-row {
+    flex-wrap: wrap;
+  }
+
+  .qv-pricing-card {
+    align-items: flex-start;
+  }
+
+  .qv-price-khr-pill {
+    margin-left: 0;
   }
 
   .qv-action-buttons-row {
@@ -8592,6 +8644,57 @@ body {
   .qv-add-bag-pill {
     width: 100% !important;
     order: 3;
+  }
+
+  .qv-perks-row {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+  }
+
+  .qv-perk-badge {
+    justify-content: center;
+    white-space: normal !important;
+  }
+}
+
+@media (max-width: 420px) {
+  .qv-modal-overlay {
+    padding: 0 !important;
+  }
+
+  .qv-modal-card {
+    max-height: 100dvh !important;
+    border-radius: 0 !important;
+    border-left: 0 !important;
+    border-right: 0 !important;
+  }
+
+  .qv-modal-header {
+    padding: 9px 10px !important;
+  }
+
+  .qv-modal-body {
+    max-height: calc(100dvh - 54px) !important;
+  }
+
+  .qv-img-frame {
+    max-height: 52dvh !important;
+  }
+
+  .qv-product-title {
+    font-size: 1.5rem !important;
+  }
+
+  .qv-price-usd {
+    font-size: 1.35rem !important;
+  }
+
+  .qv-qty-pill {
+    flex: 1 1 auto;
+  }
+
+  .qv-wishlist-pill {
+    flex: 0 0 44px;
   }
 }
 
