@@ -538,6 +538,7 @@ export const DEFAULT_LAYOUT = {
   normalTitle: 'All Products',
   popularEyebrow: 'Community Favorites · Top Rated',
   popularTitle: 'Most Popular Products',
+  popularTitleKm: 'ទំនិញលក់ដាច់បំផុត',
   order: 'scroll_first',
 };
 

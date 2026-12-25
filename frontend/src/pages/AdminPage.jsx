@@ -100,7 +100,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
   const [categoryPageFilter, setCategoryPageFilter] = useState('all');
   const [categoryModalOpen, setCategoryModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState(null);
-  const [categoryForm, setCategoryForm] = useState({ page: "Men's", NameCategory: '', Description: '', icon: '🏷️' });
+  const [categoryForm, setCategoryForm] = useState({ page: "Men's", NameCategory: '', Description: '' });
   const [categoryDeleteTarget, setCategoryDeleteTarget] = useState(null);
   const [categoryViewMode, setCategoryViewMode] = useState('grid'); // 'grid' | 'table'
 
@@ -629,7 +629,6 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
       page: categoryPageFilter !== 'all' ? categoryPageFilter : "Men's",
       NameCategory: '',
       Description: '',
-      icon: '🏷️',
     });
     setCategoryModalOpen(true);
   };
@@ -640,7 +639,6 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
       page: cat.page || "Men's",
       NameCategory: cat.NameCategory || '',
       Description: cat.Description || '',
-      icon: cat.icon || '🏷️',
     });
     setCategoryModalOpen(true);
   };
@@ -675,7 +673,6 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
               pageKey,
               NameCategory: nameTrim,
               Description: descTrim,
-              icon: categoryForm.icon || c.icon || '🏷️',
             }
           : c
       );
@@ -690,7 +687,6 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
         pageKey,
         NameCategory: nameTrim,
         Description: descTrim,
-        icon: categoryForm.icon || '🏷️',
         slug: slug || 'cat',
         created_at: new Date().toISOString(),
       };
@@ -2648,12 +2644,25 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                         />
                       </div>
                       <div>
-                        <label className="layout-field-label">{t.products.sectionTitle}</label>
+                        <label className="layout-field-label">
+                          {lang === 'km' ? 'ឈ្មោះទំព័រ — អង់គ្លេស' : 'Page Name — English'}
+                        </label>
                         <input
                           className="form-control luxury-input-pill"
                           value={layout.popularTitle || ''}
                           onChange={(e) => updateLayout({ popularTitle: e.target.value })}
                           placeholder="Most Popular Products"
+                        />
+                      </div>
+                      <div>
+                        <label className="layout-field-label">
+                          {lang === 'km' ? 'ឈ្មោះទំព័រ — ខ្មែរ' : 'Page Name — Khmer'}
+                        </label>
+                        <input
+                          className="form-control luxury-input-pill"
+                          value={layout.popularTitleKm || ''}
+                          onChange={(e) => updateLayout({ popularTitleKm: e.target.value })}
+                          placeholder="ទំនិញលក់ដាច់បំផុត"
                         />
                       </div>
                     </div>
@@ -3066,7 +3075,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                     </div>
                   </div>
                   <div className="admin-kpi-val" style={{ fontSize: 18, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {topCategoryInfo.cat ? `${topCategoryInfo.cat.icon || '🏷️'} ${topCategoryInfo.cat.NameCategory}` : '—'}
+                    {topCategoryInfo.cat ? topCategoryInfo.cat.NameCategory : '—'}
                   </div>
                   <div className="admin-kpi-sub" style={{ color: '#9333ea' }}>
                     {topCategoryInfo.cat ? `${topCategoryInfo.count} ${lang === 'km' ? 'ទំនិញ' : 'Products'}` : (lang === 'km' ? 'គ្មានទំនិញ' : 'No items')}
@@ -3090,16 +3099,16 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                     const label = page === 'all'
                       ? (t.categories?.filterAllPages || (lang === 'km' ? 'គ្រប់ទំព័រទាំងអស់' : 'All Pages'))
                       : page === "Men's"
-                      ? (lang === 'km' ? '👔 បុរស' : "👔 Men's")
+                      ? (lang === 'km' ? 'បុរស' : "Men's")
                       : page === "Women's"
-                      ? (lang === 'km' ? '👗 នារី' : "👗 Women's")
+                      ? (lang === 'km' ? 'នារី' : "Women's")
                       : page === 'Kids'
-                      ? (lang === 'km' ? '🧸 កុមារ' : '🧸 Kids')
+                      ? (lang === 'km' ? 'កុមារ' : 'Kids')
                       : page === 'Shoes'
-                      ? (lang === 'km' ? '👟 ស្បែកជើង' : '👟 Shoes')
+                      ? (lang === 'km' ? 'ស្បែកជើង' : 'Shoes')
                       : page === 'Accessories'
-                      ? (lang === 'km' ? '👜 គ្រឿងតុបតែង' : '👜 Accessories')
-                      : (lang === 'km' ? '🔥 បញ្ចុះតម្លៃ' : '🔥 Sale');
+                      ? (lang === 'km' ? 'គ្រឿងតុបតែង' : 'Accessories')
+                      : (lang === 'km' ? 'បញ្ចុះតម្លៃ' : 'Sale');
                     return (
                       <button
                         key={page}
@@ -3187,9 +3196,6 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                       <div key={c.id} className="admin-category-card">
                         <div className="admin-cat-card-header">
                           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                            <div className="admin-cat-icon-badge">
-                              {c.icon || '🏷️'}
-                            </div>
                             <div>
                               <h3 className="admin-cat-title" title={c.NameCategory}>
                                 {c.NameCategory}
@@ -3262,7 +3268,6 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                     <table className="react-table">
                       <thead>
                         <tr>
-                          <th style={{ width: 60, textAlign: 'center' }}>{t.categories?.tableColIcon || 'Icon'}</th>
                           <th style={{ width: 140 }}>{t.categories?.tableColPage || (lang === 'km' ? 'ទំព័រគោល' : 'Page')}</th>
                           <th style={{ width: 200 }}>{t.categories?.tableColName || 'NameCategory'}</th>
                           <th>{t.categories?.tableColDesc || 'Description'}</th>
@@ -3276,17 +3281,14 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                           const count = categoryProductCounts[c.id] || 0;
                           return (
                             <tr key={c.id}>
-                              <td style={{ textAlign: 'center', fontSize: 22 }}>
-                                {c.icon || '🏷️'}
-                              </td>
                               <td>
                                 <span className="badge badge-gold" style={{ fontSize: 11.5, padding: '4px 10px', borderRadius: 999, fontWeight: 700 }}>
-                                  {c.page === "Men's" ? (lang === 'km' ? '👔 បុរស' : "👔 Men's")
-                                    : c.page === "Women's" ? (lang === 'km' ? '👗 នារី' : "👗 Women's")
-                                    : c.page === 'Kids' ? (lang === 'km' ? '🧸 កុមារ' : '🧸 Kids')
-                                    : c.page === 'Shoes' ? (lang === 'km' ? '👟 ស្បែកជើង' : '👟 Shoes')
-                                    : c.page === 'Accessories' ? (lang === 'km' ? '👜 គ្រឿងតុបតែង' : '👜 Accessories')
-                                    : (lang === 'km' ? '🔥 បញ្ចុះតម្លៃ' : (c.page || "Men's"))}
+                                  {c.page === "Men's" ? (lang === 'km' ? 'បុរស' : "Men's")
+                                    : c.page === "Women's" ? (lang === 'km' ? 'នារី' : "Women's")
+                                    : c.page === 'Kids' ? (lang === 'km' ? 'កុមារ' : 'Kids')
+                                    : c.page === 'Shoes' ? (lang === 'km' ? 'ស្បែកជើង' : 'Shoes')
+                                    : c.page === 'Accessories' ? (lang === 'km' ? 'គ្រឿងតុបតែង' : 'Accessories')
+                                    : (lang === 'km' ? 'បញ្ចុះតម្លៃ' : (c.page || "Men's"))}
                                 </span>
                               </td>
                               <td>
@@ -5535,7 +5537,6 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
           <div className="admin-modal" style={{ maxWidth: 520, borderRadius: 18, overflow: 'hidden', padding: 0 }}>
             <div className="admin-modal-header" style={{ padding: '16px 22px', borderBottom: '1px solid var(--border)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ fontSize: 20 }}>🏷️</span>
                 <h3 className="admin-modal-title" style={{ margin: 0, fontSize: 16 }}>
                   {editingCategory ? (t.categories?.modalEditTitle || 'Edit Category') : (t.categories?.modalAddTitle || 'Create New Category')}
                 </h3>
@@ -5560,12 +5561,12 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                   >
                     {["Men's", "Women's", "Kids", "Shoes", "Accessories", "Sale 🔥"].map((p) => (
                       <option key={p} value={p}>
-                        {p === "Men's" ? (lang === 'km' ? '👔 បុរស' : "👔 Men's")
-                          : p === "Women's" ? (lang === 'km' ? '👗 នារី' : "👗 Women's")
-                          : p === 'Kids' ? (lang === 'km' ? '🧸 កុមារ' : '🧸 Kids')
-                          : p === 'Shoes' ? (lang === 'km' ? '👟 ស្បែកជើង' : '👟 Shoes')
-                          : p === 'Accessories' ? (lang === 'km' ? '👜 គ្រឿងតុបតែង' : '👜 Accessories')
-                          : (lang === 'km' ? '🔥 បញ្ចុះតម្លៃ' : '🔥 Sale')}
+                        {p === "Men's" ? (lang === 'km' ? 'បុរស' : "Men's")
+                          : p === "Women's" ? (lang === 'km' ? 'នារី' : "Women's")
+                          : p === 'Kids' ? (lang === 'km' ? 'កុមារ' : 'Kids')
+                          : p === 'Shoes' ? (lang === 'km' ? 'ស្បែកជើង' : 'Shoes')
+                          : p === 'Accessories' ? (lang === 'km' ? 'គ្រឿងតុបតែង' : 'Accessories')
+                          : (lang === 'km' ? 'បញ្ចុះតម្លៃ' : 'Sale')}
                       </option>
                     ))}
                   </select>
@@ -5613,52 +5614,6 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                   </small>
                 </div>
 
-                {/* Emoji / Icon Selector */}
-                <div className="form-group">
-                  <label className="form-label" style={{ fontWeight: 700, marginBottom: 6, display: 'block' }}>
-                    {t.categories?.iconLabel || 'Category Emoji / Icon'}
-                  </label>
-                  <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 }}>
-                    <div style={{ width: 42, height: 42, borderRadius: 10, background: 'rgba(200, 169, 106, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, border: '1px solid rgba(200, 169, 106, 0.3)' }}>
-                      {categoryForm.icon || '🏷️'}
-                    </div>
-                    <input
-                      type="text"
-                      className="form-control"
-                      value={categoryForm.icon}
-                      onChange={(e) => setCategoryForm({ ...categoryForm, icon: e.target.value })}
-                      placeholder="e.g. 👔"
-                      style={{ width: 90, height: 42, textAlign: 'center', fontSize: 18, borderRadius: 10 }}
-                    />
-                    <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                      {lang === 'km' ? 'ឬចុចជ្រើសរើសរូបខាងក្រោម៖' : 'Or pick an icon below:'}
-                    </span>
-                  </div>
-                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                    {['👔', '👗', '🧸', '👟', '👜', '🕶️', '💍', '🧥', '🧢', '🔥', '✨', '🏷️'].map((ico) => (
-                      <button
-                        key={ico}
-                        type="button"
-                        onClick={() => setCategoryForm({ ...categoryForm, icon: ico })}
-                        style={{
-                          width: 36,
-                          height: 36,
-                          borderRadius: 8,
-                          border: categoryForm.icon === ico ? '2px solid #c5a059' : '1px solid var(--border)',
-                          background: categoryForm.icon === ico ? 'rgba(200, 169, 106, 0.2)' : 'var(--input-bg, transparent)',
-                          cursor: 'pointer',
-                          fontSize: 16,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          transition: 'all 0.15s ease',
-                        }}
-                      >
-                        {ico}
-                      </button>
-                    ))}
-                  </div>
-                </div>
               </div>
               <div className="admin-modal-footer" style={{ padding: '14px 22px', borderTop: '1px solid var(--border)', display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
                 <button type="button" className="btn btn-outline" onClick={() => setCategoryModalOpen(false)}>
