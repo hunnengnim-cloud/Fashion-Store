@@ -25,7 +25,9 @@ class OrderStockDeductionTest extends TestCase
 
         $response->assertOk()
             ->assertJsonPath('ok', true)
-            ->assertJsonPath('order.num', 'ORDER-001');
+            ->assertJsonPath('order.num', 'ORDER-001')
+            ->assertJsonPath('stock_updates.0.sku', 'SKU-001')
+            ->assertJsonPath('stock_updates.0.stock', 7);
 
         $products = SiteContent::getValue('catalog_products', []);
         $this->assertSame(7, $products[0]['stock']);

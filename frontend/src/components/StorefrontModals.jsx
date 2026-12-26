@@ -6,6 +6,7 @@ import {
   formatUSD,
   generateOrderNumber,
   getLang,
+  getProducts,
   getOrders,
   getUser,
   isAdminUser,
@@ -13,6 +14,7 @@ import {
   ORDER_ITEM_FALLBACK_IMAGE,
   saveCart,
   saveOrders,
+  saveProducts,
   saveWishlist,
 } from '../lib/store';
 import cambodiaAdminLocations from '../lib/cambodia-admin-locations.json';
@@ -1370,40 +1372,61 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
       created_at: new Date().toISOString(),
     };
 
+    // Sync this order to server so admin can see it on ALL computers and phones
+    const placement = await api.post('/orders/place', {
+      num: newOrder.num,
+      date: newOrder.date,
+      customer: newOrder.customer,
+      name: newOrder.customer?.name,
+      phone: newOrder.customer?.phone,
+      address: newOrder.customer?.address,
+      google_maps_url: newOrder.customer?.google_maps_url || null,
+      products: newOrder.products || [],
+      items: newOrder.products || [],
+      subtotal: total,
+      shipping: 0,
+      total: newOrder.total,
+      khr_total: khrTotal,
+      payment: newOrder.payment,
+      payment_method: newOrder.payment_method,
+      payment_status: newOrder.payment_status,
+      paymentStatus: newOrder.payment_status,
+      status: 'pending',
+      deliveryStage: 1,
+      user_email: newOrder.customer?.email || null,
+      courier: newOrder.courier || 'J&T Express 🚚',
+      tracking_number: newOrder.tracking_number || null,
+      created_at: newOrder.created_at,
+    }, false);
+
+    if (!placement.ok || placement.data?.ok !== true) {
+      const serverMessage = placement.data?.errors?.products?.[0] || placement.data?.message;
+      notify(
+        serverMessage || (lang === 'km'
+          ? 'មិនអាចបញ្ជាក់ការបញ្ជាទិញ និងស្តុកបានទេ។ សូមព្យាយាមម្តងទៀត។'
+          : 'We could not confirm your order and stock. Please try again.'),
+        'error',
+        5000
+      );
+      return;
+    }
+    
+    const stockUpdates = new Map(
+      (Array.isArray(placement.data.stock_updates) ? placement.data.stock_updates : [])
+        .map((update) => [String(update.sku || ''), Number(update.stock)])
+        .filter(([sku, stock]) => sku && Number.isFinite(stock))
+    );
+    if (stockUpdates.size > 0) {
+      saveProducts(getProducts().map((product) => (
+        stockUpdates.has(String(product.sku || ''))
+          ? { ...product, stock: stockUpdates.get(String(product.sku || '')) }
+          : product
+      )));
+    }
+
     const existingOrders = getOrders();
     saveOrders([newOrder, ...existingOrders]);
 
-    // Sync this order to server so admin can see it on ALL computers and phones
-    try {
-      await api.post('/orders/place', {
-        num: newOrder.num,
-        date: newOrder.date,
-        customer: newOrder.customer,
-        name: newOrder.customer?.name,
-        phone: newOrder.customer?.phone,
-        address: newOrder.customer?.address,
-        google_maps_url: newOrder.customer?.google_maps_url || null,
-        products: newOrder.products || [],
-        items: newOrder.products || [],
-        subtotal: total,
-        shipping: 0,
-        total: newOrder.total,
-        khr_total: khrTotal,
-        payment: newOrder.payment,
-        payment_method: newOrder.payment_method,
-        payment_status: newOrder.payment_status,
-        paymentStatus: newOrder.payment_status,
-        status: 'pending',
-        deliveryStage: 1,
-        user_email: newOrder.customer?.email || null,
-        courier: newOrder.courier || 'J&T Express 🚚',
-        tracking_number: newOrder.tracking_number || null,
-        created_at: newOrder.created_at,
-      }, false);
-    } catch {
-      // If server sync fails, order is still in localStorage
-    }
-    
     // Rich product items with actual purchase prices and subtotals
     const receiptItems = newOrder.products.map((p) => {
       const unitPrice = Number(p.price || 0);

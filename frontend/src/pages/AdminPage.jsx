@@ -314,6 +314,12 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
         }
       } catch { /* ignore */ }
 
+      const storefrontSync = await api.get('/admin/storefront/sync');
+      if (storefrontSync.ok && Array.isArray(storefrontSync.data?.inventory_movements)) {
+        saveInventoryMovements(storefrontSync.data.inventory_movements);
+        setInvMovements(storefrontSync.data.inventory_movements);
+      }
+
       // 2. Load orders from server — always use server as source of truth
       await syncOrdersFromServer(false);
     };
@@ -3983,8 +3989,8 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                     }
                     else if (m.type === 'damaged') newlyDamaged += m.qty;
                   });
-                  const openingSellable = Number(p.stock || 0);
-                  const currentSellable = Math.max(0, openingSellable + stockIn - stockOut + sellableReturns - newlyDamaged);
+                  const currentSellable = Math.max(0, Number(p.stock || 0));
+                  const openingSellable = currentSellable - stockIn + stockOut - sellableReturns + newlyDamaged;
                   const currentDamaged  = Math.max(0, damagedReturns + newlyDamaged);
                   const totalPhysical   = currentSellable + currentDamaged;
                   return { ...p, stockIn, stockOut, sellableReturns, damagedReturns, newlyDamaged, openingSellable, currentSellable, currentDamaged, totalPhysical };

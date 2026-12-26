@@ -385,7 +385,7 @@ Route::prefix('v1')->group(function (): void {
 
         $normalized = $normalizeStoreOrder($payload);
 
-        DB::transaction(function () use ($normalized): void {
+        $stockUpdates = DB::transaction(function () use ($normalized): array {
             $ordersRow = SiteContent::query()
                 ->where('key', 'store_orders')
                 ->lockForUpdate()
@@ -397,7 +397,7 @@ Route::prefix('v1')->group(function (): void {
 
             foreach ($orders as $existingOrder) {
                 if (is_array($existingOrder) && ($existingOrder['num'] ?? null) === $normalized['num']) {
-                    return;
+                    return [];
                 }
             }
 
@@ -493,9 +493,21 @@ Route::prefix('v1')->group(function (): void {
             $orders = array_values(array_filter($orders, fn ($o) => ($o['num'] ?? null) !== $normalized['num']));
             array_unshift($orders, $normalized);
             SiteContent::setValue('store_orders', $orders);
+
+            return array_map(
+                fn (array $movement): array => [
+                    'sku' => $movement['sku'],
+                    'stock' => $movement['stockAfter'],
+                ],
+                $stockOutMovements
+            );
         });
 
-        return response()->json(['ok' => true, 'order' => $normalized]);
+        return response()->json([
+            'ok' => true,
+            'order' => $normalized,
+            'stock_updates' => $stockUpdates,
+        ]);
     })->name('orders.place');
 
     // ── Bakong KHQR Payment Gateway ──────────────────────────────
