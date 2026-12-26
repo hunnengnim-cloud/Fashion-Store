@@ -971,10 +971,32 @@ export function recordInventoryMovement(movement) {
     ' · ' +
     now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
 
+  // Calculate damaged stock before/after for this movement
+  const sku = movement.sku;
+  let damagedBefore = 0;
+  current.filter(m => m.sku === sku).forEach(m => {
+    if (m.type === 'return') {
+      const isDmg = m.condition && (m.condition.toLowerCase().includes('damaged') || m.condition.toLowerCase().includes('ខូច'));
+      if (isDmg) damagedBefore += (m.qty || 0);
+    } else if (m.type === 'damaged') {
+      damagedBefore += (m.qty || 0);
+    }
+  });
+  damagedBefore = Math.max(0, damagedBefore);
+  let damagedAfter = damagedBefore;
+  if (movement.type === 'damaged') {
+    damagedAfter = Math.max(0, damagedBefore + (movement.qty || 0));
+  } else if (movement.type === 'return') {
+    const isDmg = movement.condition && (movement.condition.toLowerCase().includes('damaged') || movement.condition.toLowerCase().includes('ខូច'));
+    if (isDmg) damagedAfter = Math.max(0, damagedBefore + (movement.qty || 0));
+  }
+
   const newRecord = {
     id: `MOV-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
     timestamp: now.toISOString(),
     dateStr,
+    damagedBefore,
+    damagedAfter,
     ...movement,
   };
   const updated = [newRecord, ...current].slice(0, 500);

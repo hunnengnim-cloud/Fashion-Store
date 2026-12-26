@@ -885,7 +885,15 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
         return;
       }
     } else if (invOperationType === 'return') {
-      nextStock = currentStock + qtyNum;
+      // Check condition: if damaged return, DON'T add to sellable stock
+      const isDamagedReturn = invCondition && (invCondition.toLowerCase().includes('damaged') || invCondition.toLowerCase().includes('ខូច') || invCondition.toLowerCase().includes('minor defect'));
+      if (isDamagedReturn) {
+        // Damaged return: add to damaged stock only, NOT sellable
+        nextStock = currentStock; // sellable unchanged
+      } else {
+        // Good return: add to sellable stock
+        nextStock = currentStock + qtyNum;
+      }
     } else if (invOperationType === 'damaged') {
       if (currentStock < qtyNum) {
         notify(
@@ -3638,94 +3646,48 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                   </div>
                 </div>
 
-                <div className="inv-operations-grid">
-                  {/* Stock In Card */}
+                <div className="inv-operations-grid" style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}>
+                  {/* ── Stock In ── */}
                   <div className="inv-op-card stock-in" onClick={() => handleOpenInventoryModal('stock_in')}>
                     <div className="inv-op-icon">📥</div>
-                    <div className="inv-op-title">{lang === 'km' ? 'នាំចូលស្តុក' : 'Stock In'}</div>
-                    <div className="inv-op-desc">
-                      {lang === 'km' ? 'បន្ថែមទំនិញថ្មី និងកត់ត្រាពីអ្នកផ្គត់ផ្គង់' : 'Restock catalog from suppliers or shipments'}
-                    </div>
-                    <div className="inv-op-stat">
-                      +{inventorySummary.inCount} {lang === 'km' ? 'ឯកតានាំចូល' : 'units received'}
-                    </div>
-                    <button type="button" className="inv-op-btn" onClick={(e) => { e.stopPropagation(); handleOpenInventoryModal('stock_in'); }}>
-                      {t.inventory.btnStockIn}
+                    <div className="inv-op-title">{lang==='km'?'នាំចូលស្តុក':'Stock In'}</div>
+                    <div className="inv-op-desc">{lang==='km'?'ទទួលទំនិញថ្មីពីអ្នកផ្គត់ផ្គង់':'Receive new products from suppliers and increase sellable stock'}</div>
+                    <div className="inv-op-stat">+{inventorySummary.inCount} {lang==='km'?'ឯកតា':'units received'}</div>
+                    <button type="button" className="inv-op-btn" onClick={(e)=>{e.stopPropagation();handleOpenInventoryModal('stock_in');}}>
+                      {lang==='km'?'+ នាំចូលស្តុក':'+ Stock In'}
                     </button>
                   </div>
 
-                  {/* Stock Out Card */}
+                  {/* ── Stock Out ── */}
                   <div className="inv-op-card stock-out" onClick={() => handleOpenInventoryModal('stock_out')}>
                     <div className="inv-op-icon">📤</div>
-                    <div className="inv-op-title">{lang === 'km' ? 'នាំចេញស្តុក' : 'Stock Out'}</div>
-                    <div className="inv-op-desc">
-                      {lang === 'km' ? 'កាត់ស្តុកចេញសម្រាប់លក់ ឬខូចខាត' : 'Deduct units for wholesale, loss or damage'}
-                    </div>
-                    <div className="inv-op-stat">
-                      -{inventorySummary.outCount} {lang === 'km' ? 'ឯកតានាំចេញ' : 'units deducted'}
-                    </div>
-                    <button type="button" className="inv-op-btn" onClick={(e) => { e.stopPropagation(); handleOpenInventoryModal('stock_out'); }}>
-                      {t.inventory.btnStockOut}
+                    <div className="inv-op-title">{lang==='km'?'នាំចេញស្តុក':'Stock Out'}</div>
+                    <div className="inv-op-desc">{lang==='km'?'កាត់ស្តុកចេញពេលលក់ ឬចេញ':'Reduce stock when products are sold or issued'}</div>
+                    <div className="inv-op-stat">-{inventorySummary.outCount} {lang==='km'?'ឯកតា':'units deducted'}</div>
+                    <button type="button" className="inv-op-btn" onClick={(e)=>{e.stopPropagation();handleOpenInventoryModal('stock_out');}}>
+                      {lang==='km'?'- នាំចេញស្តុក':'- Stock Out'}
                     </button>
                   </div>
 
-                  {/* Transfer Card */}
-                  <div className="inv-op-card transfer" onClick={() => handleOpenInventoryModal('transfer')}>
-                    <div className="inv-op-icon">🔄</div>
-                    <div className="inv-op-title">{lang === 'km' ? 'ផ្ទេរស្តុក' : 'Stock Transfer'}</div>
-                    <div className="inv-op-desc">
-                      {lang === 'km' ? 'ផ្ទេររវាងឃ្លាំងកណ្តាល និងហាងលក់រាយ' : 'Relocate goods between warehouses or branches'}
-                    </div>
-                    <div className="inv-op-stat">
-                      {inventorySummary.transferCount} {lang === 'km' ? 'ឯកតាបានផ្ទេរ' : 'units relocated'}
-                    </div>
-                    <button type="button" className="inv-op-btn" onClick={(e) => { e.stopPropagation(); handleOpenInventoryModal('transfer'); }}>
-                      {t.inventory.btnTransfer}
-                    </button>
-                  </div>
-
-                  {/* Return Card */}
+                  {/* ── Stock Return ── */}
                   <div className="inv-op-card return" onClick={() => handleOpenInventoryModal('return')}>
                     <div className="inv-op-icon">↩️</div>
-                    <div className="inv-op-title">{lang === 'km' ? 'បង្វិលចូលស្តុក' : 'Stock Return'}</div>
-                    <div className="inv-op-desc">
-                      {lang === 'km' ? 'ទទួលទំនិញបង្វិលពីអតិថិជន និងត្រួតពិនិត្យ' : 'Process customer returns & inspect condition'}
-                    </div>
-                    <div className="inv-op-stat">
-                      +{inventorySummary.returnCount} {lang === 'km' ? 'ឯកតាបានបង្វិល' : 'units returned'}
-                    </div>
-                    <button type="button" className="inv-op-btn" onClick={(e) => { e.stopPropagation(); handleOpenInventoryModal('return'); }}>
-                      {t.inventory.btnReturn}
+                    <div className="inv-op-title">{lang==='km'?'បង្វិលចូលស្តុក':'Stock Return'}</div>
+                    <div className="inv-op-desc">{lang==='km'?'ទំនិញល្អ → ស្តុកលក់ · ខូច → ស្តុកខូច':'Good condition → Sellable · Damaged → Damaged stock'}</div>
+                    <div className="inv-op-stat">+{inventorySummary.returnCount} {lang==='km'?'ឯកតាបានបង្វិល':'units returned'}</div>
+                    <button type="button" className="inv-op-btn" onClick={(e)=>{e.stopPropagation();handleOpenInventoryModal('return');}}>
+                      {lang==='km'?'↩ បង្វិលចូលស្តុក':'↩ Return'}
                     </button>
                   </div>
 
-                  {/* Damaged Goods Card */}
+                  {/* ── Damaged Goods ── */}
                   <div className="inv-op-card damaged" onClick={() => handleOpenInventoryModal('damaged')}>
                     <div className="inv-op-icon">⚠️</div>
-                    <div className="inv-op-title">{lang === 'km' ? 'ទំនិញខូចខាត' : 'Damaged Goods'}</div>
-                    <div className="inv-op-desc">
-                      {lang === 'km' ? 'កាត់ចេញទំនិញខូចគុណភាព រហែក ឬខូចខាត' : 'Write-off defective, soiled, or damaged inventory'}
-                    </div>
-                    <div className="inv-op-stat">
-                      -{inventorySummary.damagedCount} {lang === 'km' ? 'ឯកតាខូចខាត' : 'units damaged'}
-                    </div>
-                    <button type="button" className="inv-op-btn" onClick={(e) => { e.stopPropagation(); handleOpenInventoryModal('damaged'); }}>
-                      {t.inventory.btnDamaged}
-                    </button>
-                  </div>
-
-                  {/* Count Stock Card */}
-                  <div className="inv-op-card count-stock" onClick={() => handleOpenInventoryModal('count_stock')}>
-                    <div className="inv-op-icon">📝</div>
-                    <div className="inv-op-title">{lang === 'km' ? 'រាប់ស្តុកជាក់ស្តែង' : 'Count Stock'}</div>
-                    <div className="inv-op-desc">
-                      {lang === 'km' ? 'ផ្ទៀងផ្ទាត់ចំនួនជាក់ស្តែង និងកែតម្រូវគម្លាត' : 'Physical stock audit & inventory reconciliation'}
-                    </div>
-                    <div className="inv-op-stat">
-                      {inventorySummary.countStockAuditCount} {lang === 'km' ? 'លើកបានរាប់' : 'audits conducted'}
-                    </div>
-                    <button type="button" className="inv-op-btn" onClick={(e) => { e.stopPropagation(); handleOpenInventoryModal('count_stock'); }}>
-                      {t.inventory.btnCountStock}
+                    <div className="inv-op-title">{lang==='km'?'ទំនិញខូចខាត':'Damaged Goods'}</div>
+                    <div className="inv-op-desc">{lang==='km'?'ស្តុកលក់ ↓ · ស្តុកខូច ↑ (មិនបញ្ចូលពីរដង)':'Sellable ↓ · Damaged ↑ (no double-counting)'}</div>
+                    <div className="inv-op-stat">-{inventorySummary.damagedCount} {lang==='km'?'ឯកតាខូចខាត':'units damaged'}</div>
+                    <button type="button" className="inv-op-btn" onClick={(e)=>{e.stopPropagation();handleOpenInventoryModal('damaged');}}>
+                      {lang==='km'?'⚠ ទំនិញខូចខាត':'⚠ Damaged Goods'}
                     </button>
                   </div>
                 </div>
@@ -3733,20 +3695,16 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
 
               {/* Sub-tabs: Catalog vs Movement History */}
               <div className="inv-subtabs-wrap">
-                <button
-                  type="button"
-                  className={`inv-subtab-btn ${invSubTab === 'catalog' ? 'active' : ''}`}
-                  onClick={() => setInvSubTab('catalog')}
-                >
-                  📦 {t.inventory.tabCatalog}
+                <button type="button" className={`inv-subtab-btn ${invSubTab === 'catalog' ? 'active' : ''}`} onClick={() => setInvSubTab('catalog')}>
+                  📦 {lang==='km'?'ស្តុកកាតាឡុក':'Stock Catalog'}
                   <span className="inv-subtab-count">{filteredInventoryProducts.length}</span>
                 </button>
-                <button
-                  type="button"
-                  className={`inv-subtab-btn ${invSubTab === 'movements' ? 'active' : ''}`}
-                  onClick={() => setInvSubTab('movements')}
-                >
-                  📜 {t.inventory.tabMovements}
+                <button type="button" className={`inv-subtab-btn ${invSubTab === 'allstock' ? 'active' : ''}`} onClick={() => setInvSubTab('allstock')}>
+                  📊 {lang==='km'?'របាយការណ៍ស្តុក':'All Stock Report'}
+                  <span className="inv-subtab-count">{products.length}</span>
+                </button>
+                <button type="button" className={`inv-subtab-btn ${invSubTab === 'movements' ? 'active' : ''}`} onClick={() => setInvSubTab('movements')}>
+                  📜 {lang==='km'?'ប្រវត្តិចលនា':'Movement History'}
                   <span className="inv-subtab-count">{invMovements.length}</span>
                 </button>
               </div>
@@ -3973,7 +3931,235 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                 </div>
               )}
 
-              {/* VIEW 2: Movement History */}
+              
+              {/* ═══ ALL STOCK REPORT ═══ */}
+              {invSubTab === 'allstock' && (() => {
+                // Calculate stock per product using movement history
+                const calcStock = (sku) => {
+                  const moves = invMovements.filter(m => m.sku === sku);
+                  let sellable = 0, damaged = 0;
+                  moves.forEach(m => {
+                    if (m.type === 'stock_in') { sellable += m.qty; }
+                    else if (m.type === 'stock_out') { sellable -= m.qty; }
+                    else if (m.type === 'return') {
+                      const isGood = !(m.condition && (m.condition.toLowerCase().includes('damaged') || m.condition.toLowerCase().includes('ខូច')));
+                      if (isGood) sellable += m.qty; else damaged += m.qty;
+                    }
+                    else if (m.type === 'damaged') { sellable -= m.qty; damaged += m.qty; }
+                  });
+                  return { sellable: Math.max(0, sellable), damaged: Math.max(0, damaged) };
+                };
+
+                const allStockRows = products.map(p => {
+                  const moves = invMovements.filter(m => m.sku === p.sku);
+                  let stockIn=0, stockOut=0, sellableReturns=0, damagedReturns=0, newlyDamaged=0;
+                  moves.forEach(m => {
+                    if (m.type === 'stock_in') stockIn += m.qty;
+                    else if (m.type === 'stock_out') stockOut += m.qty;
+                    else if (m.type === 'return') {
+                      const isDmg = m.condition && (m.condition.toLowerCase().includes('damaged') || m.condition.toLowerCase().includes('ខូច'));
+                      if (isDmg) damagedReturns += m.qty; else sellableReturns += m.qty;
+                    }
+                    else if (m.type === 'damaged') newlyDamaged += m.qty;
+                  });
+                  const openingSellable = Number(p.stock || 0);
+                  const currentSellable = Math.max(0, openingSellable + stockIn - stockOut + sellableReturns - newlyDamaged);
+                  const currentDamaged  = Math.max(0, damagedReturns + newlyDamaged);
+                  const totalPhysical   = currentSellable + currentDamaged;
+                  return { ...p, stockIn, stockOut, sellableReturns, damagedReturns, newlyDamaged, openingSellable, currentSellable, currentDamaged, totalPhysical };
+                });
+
+                const [asSearch, setAsSearch] = React.useState('');
+                const [asCatFilter, setAsCatFilter] = React.useState('all');
+                const [asStatusFilter, setAsStatusFilter] = React.useState('all');
+
+                const filtered = allStockRows.filter(r => {
+                  const matchQ = !asSearch || r.name?.toLowerCase().includes(asSearch.toLowerCase()) || r.sku?.toLowerCase().includes(asSearch.toLowerCase());
+                  const matchC = asCatFilter === 'all' || r.cat === asCatFilter;
+                  const matchS = asStatusFilter === 'all' || (asStatusFilter === 'out' && r.currentSellable === 0) || (asStatusFilter === 'low' && r.currentSellable > 0 && r.currentSellable <= 10) || (asStatusFilter === 'healthy' && r.currentSellable > 10) || (asStatusFilter === 'damaged' && r.currentDamaged > 0);
+                  return matchQ && matchC && matchS;
+                });
+
+                const totalSellable  = allStockRows.reduce((s,r) => s + r.currentSellable, 0);
+                const totalDamaged   = allStockRows.reduce((s,r) => s + r.currentDamaged, 0);
+                const totalPhysical  = allStockRows.reduce((s,r) => s + r.totalPhysical, 0);
+                const lowStockCount  = allStockRows.filter(r => r.currentSellable > 0 && r.currentSellable <= 10).length;
+                const outOfStock     = allStockRows.filter(r => r.currentSellable === 0).length;
+
+                const exportCSV = () => {
+                  const header = ['Product','SKU','Category','Opening Sellable','Stock In','Stock Out','Sellable Returns','Damaged Returns','Newly Damaged','Current Sellable','Current Damaged','Total Physical'];
+                  const rows = filtered.map(r => [r.name, r.sku, r.cat||r.category, r.openingSellable, r.stockIn, r.stockOut, r.sellableReturns, r.damagedReturns, r.newlyDamaged, r.currentSellable, r.currentDamaged, r.totalPhysical]);
+                  const csv = [header, ...rows].map(row => row.map(c => `"${String(c||'').replace(/"/g,'""')}"`).join(',')).join('\n');
+                  const a = document.createElement('a');
+                  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+                  a.download = `all-stock-report-${new Date().toISOString().slice(0,10)}.csv`;
+                  a.click();
+                };
+
+                return (
+                  <div>
+                    {/* Summary KPI Cards */}
+                    <div className="react-kpi-grid" style={{ marginBottom: 20 }}>
+                      <div className="admin-kpi-modern">
+                        <div className="admin-kpi-head"><span className="admin-kpi-label">{lang==='km'?'ផលិតផលសរុប':'Total Products'}</span><div className="admin-kpi-icon-wrap">📦</div></div>
+                        <div className="admin-kpi-val">{allStockRows.length}</div>
+                        <div className="admin-kpi-sub">{lang==='km'?'មុខទំនិញ':'items in catalog'}</div>
+                      </div>
+                      <div className="admin-kpi-modern">
+                        <div className="admin-kpi-head"><span className="admin-kpi-label">{lang==='km'?'ស្តុកអាចលក់':'Total Sellable'}</span><div className="admin-kpi-icon-wrap" style={{background:'rgba(16,185,129,0.12)',color:'#059669',borderColor:'rgba(16,185,129,0.25)'}}>✓</div></div>
+                        <div className="admin-kpi-val" style={{color:'#059669'}}>{totalSellable}</div>
+                        <div className="admin-kpi-sub">{lang==='km'?'ឯកតា':'units sellable'}</div>
+                      </div>
+                      <div className="admin-kpi-modern">
+                        <div className="admin-kpi-head"><span className="admin-kpi-label">{lang==='km'?'ស្តុកខូច':'Total Damaged'}</span><div className="admin-kpi-icon-wrap" style={{background:'rgba(225,29,72,0.12)',color:'#e11d48',borderColor:'rgba(225,29,72,0.25)'}}>⚠</div></div>
+                        <div className="admin-kpi-val" style={{color:'#e11d48'}}>{totalDamaged}</div>
+                        <div className="admin-kpi-sub">{lang==='km'?'ឯកតា':'units damaged'}</div>
+                      </div>
+                      <div className="admin-kpi-modern">
+                        <div className="admin-kpi-head"><span className="admin-kpi-label">{lang==='km'?'ស្តុករូបភ':'Total Physical'}</span><div className="admin-kpi-icon-wrap" style={{background:'rgba(59,130,246,0.12)',color:'#2563eb',borderColor:'rgba(59,130,246,0.25)'}}>📊</div></div>
+                        <div className="admin-kpi-val">{totalPhysical}</div>
+                        <div className="admin-kpi-sub">{lang==='km'?'ឯកតា':'sellable + damaged'}</div>
+                      </div>
+                      <div className="admin-kpi-modern">
+                        <div className="admin-kpi-head"><span className="admin-kpi-label">{lang==='km'?'ស្តុកទាប':'Low Stock'}</span><div className="admin-kpi-icon-wrap" style={{background:'rgba(245,158,11,0.12)',color:'#d97706',borderColor:'rgba(245,158,11,0.25)'}}>⚡</div></div>
+                        <div className="admin-kpi-val" style={{color:'#d97706'}}>{lowStockCount}</div>
+                        <div className="admin-kpi-sub">≤10 {lang==='km'?'ឯកតា':'units left'}</div>
+                      </div>
+                      <div className="admin-kpi-modern">
+                        <div className="admin-kpi-head"><span className="admin-kpi-label">{lang==='km'?'អស់ស្តុក':'Out of Stock'}</span><div className="admin-kpi-icon-wrap" style={{background:'rgba(239,68,68,0.12)',color:'#dc2626',borderColor:'rgba(239,68,68,0.25)'}}>✕</div></div>
+                        <div className="admin-kpi-val" style={{color:'#dc2626'}}>{outOfStock}</div>
+                        <div className="admin-kpi-sub">{lang==='km'?'ផលិតផលអស់':'products depleted'}</div>
+                      </div>
+                    </div>
+
+                    {/* Filters + Export */}
+                    <div className="react-card" style={{marginBottom:16}}>
+                      <div style={{display:'flex',flexWrap:'wrap',gap:10,alignItems:'center',justifyContent:'space-between'}}>
+                        <div style={{display:'flex',flexWrap:'wrap',gap:8,flex:1}}>
+                          <div style={{position:'relative',minWidth:200,flex:1}}>
+                            <span style={{position:'absolute',left:12,top:'50%',transform:'translateY(-50%)',opacity:0.5}}>🔍</span>
+                            <input type="text" className="form-control" style={{paddingLeft:34,height:36,borderRadius:999}} placeholder={lang==='km'?'ស្វែងរកឈ្មោះ ឬ SKU...':'Search product name or SKU...'} value={asSearch} onChange={e=>setAsSearch(e.target.value)} />
+                          </div>
+                          <select className="form-control" style={{height:36,borderRadius:999,minWidth:130}} value={asCatFilter} onChange={e=>setAsCatFilter(e.target.value)}>
+                            <option value="all">{lang==='km'?'គ្រប់ប្រភេទ':'All Categories'}</option>
+                            <option value="Men's">{lang==='km'?'បុរស':"Men's"}</option>
+                            <option value="Women's">{lang==='km'?'នារី':"Women's"}</option>
+                            <option value="Kids">{lang==='km'?'កុមារ':'Kids'}</option>
+                            <option value="Shoes">{lang==='km'?'ស្បែកជើង':'Shoes'}</option>
+                            <option value="Accessories">{lang==='km'?'គ្រឿងតុបតែង':'Accessories'}</option>
+                          </select>
+                          <select className="form-control" style={{height:36,borderRadius:999,minWidth:140}} value={asStatusFilter} onChange={e=>setAsStatusFilter(e.target.value)}>
+                            <option value="all">{lang==='km'?'ស្ថានភាពទាំងអស់':'All Statuses'}</option>
+                            <option value="healthy">{lang==='km'?'ស្តុកល្អ':'Healthy (&gt;10)'}</option>
+                            <option value="low">{lang==='km'?'ស្តុកទាប':'Low Stock (1-10)'}</option>
+                            <option value="out">{lang==='km'?'អស់ស្តុក':'Out of Stock'}</option>
+                            <option value="damaged">{lang==='km'?'មានទំនិញខូច':'Has Damaged'}</option>
+                          </select>
+                        </div>
+                        <div style={{display:'flex',gap:8}}>
+                          <button type="button" className="btn-luxury-action-pill is-primary" style={{height:36,padding:'0 14px',fontSize:12,display:'inline-flex',alignItems:'center',gap:5}} onClick={exportCSV}>
+                            📥 {lang==='km'?'នាំចេញ CSV':'Export CSV'}
+                          </button>
+                          <button type="button" className="btn-luxury-action-pill is-secondary" style={{height:36,padding:'0 14px',fontSize:12,display:'inline-flex',alignItems:'center',gap:5}} onClick={()=>window.print()}>
+                            🖨️ {lang==='km'?'បោះពុម្ព':'Print'}
+                          </button>
+                        </div>
+                      </div>
+                      <div style={{fontSize:12,color:'var(--text-muted)',marginTop:8}}>
+                        {lang==='km'?`បង្ហាញ ${filtered.length} ក្នុងចំណោម ${allStockRows.length} ផលិតផល`:`Showing ${filtered.length} of ${allStockRows.length} products`}
+                      </div>
+                    </div>
+
+                    {/* All Stock Report Table */}
+                    <div className="react-card" style={{overflowX:'auto'}}>
+                      <table className="react-table" style={{minWidth:1000}}>
+                        <thead>
+                          <tr>
+                            <th style={{minWidth:160}}>{lang==='km'?'ផលិតផល':'Product'}</th>
+                            <th>SKU</th>
+                            <th>{lang==='km'?'ប្រភេទ':'Category'}</th>
+                            <th style={{textAlign:'center',background:'rgba(16,185,129,0.06)'}}>{lang==='km'?'ស្តុកមូលដ្ឋាន':'Opening'}</th>
+                            <th style={{textAlign:'center',background:'rgba(16,185,129,0.06)',color:'#059669'}}>+{lang==='km'?'នាំចូល':'Stock In'}</th>
+                            <th style={{textAlign:'center',background:'rgba(239,68,68,0.06)',color:'#dc2626'}}>-{lang==='km'?'នាំចេញ':'Stock Out'}</th>
+                            <th style={{textAlign:'center',background:'rgba(139,92,246,0.06)',color:'#7c3aed'}}>+{lang==='km'?'បង្វិលល្អ':'Good Rtn'}</th>
+                            <th style={{textAlign:'center',background:'rgba(225,29,72,0.06)',color:'#e11d48'}}>+{lang==='km'?'បង្វិលខូច':'Dmg Rtn'}</th>
+                            <th style={{textAlign:'center',background:'rgba(239,68,68,0.06)',color:'#dc2626'}}>-{lang==='km'?'ខូចថ្មី':'New Dmg'}</th>
+                            <th style={{textAlign:'center',background:'rgba(16,185,129,0.1)',fontWeight:800,color:'#059669'}}>{lang==='km'?'ស្តុកអាចលក់':'Sellable'}</th>
+                            <th style={{textAlign:'center',background:'rgba(225,29,72,0.1)',fontWeight:800,color:'#e11d48'}}>{lang==='km'?'ស្តុកខូច':'Damaged'}</th>
+                            <th style={{textAlign:'center',background:'rgba(59,130,246,0.1)',fontWeight:800,color:'#2563eb'}}>{lang==='km'?'សរុបរូបភ':'Physical'}</th>
+                            <th style={{textAlign:'center'}}>{lang==='km'?'ស្ថានភាព':'Status'}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {filtered.length === 0 ? (
+                            <tr><td colSpan={13} style={{textAlign:'center',padding:32,color:'var(--text-muted)'}}>
+                              <div style={{fontSize:32,marginBottom:8}}>📊</div>
+                              <div>{lang==='km'?'មិនមានទំនិញ':'No products found'}</div>
+                            </td></tr>
+                          ) : filtered.map(r => {
+                            const status = r.currentSellable === 0 ? 'OUT' : r.currentSellable <= 10 ? 'LOW' : 'OK';
+                            return (
+                              <tr key={r.sku}>
+                                <td>
+                                  <div style={{display:'flex',alignItems:'center',gap:8}}>
+                                    <img src={r.image} alt={r.name} style={{width:36,height:36,borderRadius:8,objectFit:'cover',border:'1px solid var(--border)'}} />
+                                    <span style={{fontWeight:600,fontSize:12.5}}>{r.name}</span>
+                                  </div>
+                                </td>
+                                <td><code style={{fontSize:11,background:'var(--warm-gray)',padding:'2px 6px',borderRadius:4}}>{r.sku}</code></td>
+                                <td><span style={{fontSize:11,background:'rgba(197,160,89,0.1)',padding:'2px 8px',borderRadius:999,fontWeight:600}}>{r.cat||r.category}</span></td>
+                                <td style={{textAlign:'center'}}>{r.openingSellable}</td>
+                                <td style={{textAlign:'center',color:'#059669',fontWeight:700}}>+{r.stockIn}</td>
+                                <td style={{textAlign:'center',color:'#dc2626',fontWeight:700}}>-{r.stockOut}</td>
+                                <td style={{textAlign:'center',color:'#7c3aed',fontWeight:700}}>+{r.sellableReturns}</td>
+                                <td style={{textAlign:'center',color:'#e11d48',fontWeight:700}}>+{r.damagedReturns}</td>
+                                <td style={{textAlign:'center',color:'#dc2626',fontWeight:700}}>-{r.newlyDamaged}</td>
+                                <td style={{textAlign:'center'}}>
+                                  <span style={{fontWeight:900,fontSize:14,color: r.currentSellable===0?'#dc2626':r.currentSellable<=10?'#d97706':'#059669'}}>{r.currentSellable}</span>
+                                </td>
+                                <td style={{textAlign:'center'}}>
+                                  <span style={{fontWeight:700,fontSize:13,color:r.currentDamaged>0?'#e11d48':'var(--text-muted)'}}>{r.currentDamaged}</span>
+                                </td>
+                                <td style={{textAlign:'center'}}>
+                                  <span style={{fontWeight:800,fontSize:13,color:'#2563eb'}}>{r.totalPhysical}</span>
+                                </td>
+                                <td style={{textAlign:'center'}}>
+                                  <span style={{
+                                    display:'inline-flex',alignItems:'center',gap:4,padding:'3px 10px',borderRadius:999,fontSize:11,fontWeight:800,
+                                    background:status==='OUT'?'rgba(239,68,68,0.1)':status==='LOW'?'rgba(245,158,11,0.1)':'rgba(16,185,129,0.1)',
+                                    color:status==='OUT'?'#dc2626':status==='LOW'?'#d97706':'#059669',
+                                    border:`1px solid ${status==='OUT'?'rgba(239,68,68,0.3)':status==='LOW'?'rgba(245,158,11,0.3)':'rgba(16,185,129,0.3)'}`,
+                                  }}>
+                                    {status==='OUT'?'OUT OF STOCK':status==='LOW'?'LOW STOCK':'HEALTHY'}
+                                  </span>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                        {/* Grand Totals Footer */}
+                        <tfoot>
+                          <tr style={{background:'rgba(197,160,89,0.06)',fontWeight:800}}>
+                            <td colSpan={3} style={{padding:'10px 14px',fontWeight:800}}>{lang==='km'?'សរុបទាំងអស់':'Grand Total'}</td>
+                            <td style={{textAlign:'center'}}>{filtered.reduce((s,r)=>s+r.openingSellable,0)}</td>
+                            <td style={{textAlign:'center',color:'#059669'}}>+{filtered.reduce((s,r)=>s+r.stockIn,0)}</td>
+                            <td style={{textAlign:'center',color:'#dc2626'}}>-{filtered.reduce((s,r)=>s+r.stockOut,0)}</td>
+                            <td style={{textAlign:'center',color:'#7c3aed'}}>+{filtered.reduce((s,r)=>s+r.sellableReturns,0)}</td>
+                            <td style={{textAlign:'center',color:'#e11d48'}}>+{filtered.reduce((s,r)=>s+r.damagedReturns,0)}</td>
+                            <td style={{textAlign:'center',color:'#dc2626'}}>-{filtered.reduce((s,r)=>s+r.newlyDamaged,0)}</td>
+                            <td style={{textAlign:'center',color:'#059669',fontSize:15}}>{filtered.reduce((s,r)=>s+r.currentSellable,0)}</td>
+                            <td style={{textAlign:'center',color:'#e11d48',fontSize:15}}>{filtered.reduce((s,r)=>s+r.currentDamaged,0)}</td>
+                            <td style={{textAlign:'center',color:'#2563eb',fontSize:15}}>{filtered.reduce((s,r)=>s+r.totalPhysical,0)}</td>
+                            <td />
+                          </tr>
+                        </tfoot>
+                      </table>
+                    </div>
+                  </div>
+                );
+              })()}
+
+{/* VIEW 2: Movement History */}
               {invSubTab === 'movements' && (
                 <div className="react-card">
                   {/* Movement Type Filter Pills */}
@@ -4059,13 +4245,14 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                       <table className="react-table">
                         <thead>
                           <tr>
-                            <th>{t.inventory.colDate}</th>
-                            <th>{t.inventory.colProduct}</th>
-                            <th>{t.inventory.colType}</th>
-                            <th style={{ textAlign: 'center' }}>{t.inventory.colChange}</th>
-                            <th style={{ textAlign: 'center' }}>{t.inventory.colBalance}</th>
-                            <th>{t.inventory.colRef}</th>
-                            <th>{t.inventory.colNotes}</th>
+                            <th>{lang==='km'?'ថ្ងៃខែ':'Date'}</th>
+                            <th>{lang==='km'?'ផលិតផល':'Product'}</th>
+                            <th>{lang==='km'?'ប្រភេទ':'Type'}</th>
+                            <th style={{textAlign:'center'}}>{lang==='km'?'ចំនួន':'Qty'}</th>
+                            <th style={{textAlign:'center',color:'#059669'}}>{lang==='km'?'ស្តុកអាចលក់':'Sellable'}</th>
+                            <th style={{textAlign:'center',color:'#e11d48'}}>{lang==='km'?'ស្តុកខូច':'Damaged'}</th>
+                            <th>{lang==='km'?'លេខយោង':'Reference'}</th>
+                            <th>{lang==='km'?'មូលហេតុ/កំណត់ចំណាំ':'Reason/Notes'}</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -4110,13 +4297,21 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                                 <td>
                                   <span className={typeBadgeClass}>{typeLabel}</span>
                                 </td>
-                                <td style={{ textAlign: 'center', fontWeight: 800, fontSize: 13.5, color: isCount ? '#d97706' : isPositive ? '#059669' : m.type === 'transfer' ? '#2563eb' : '#dc2626' }}>
-                                  {m.type === 'transfer' ? `⇄ ${m.qty}` : isCount ? `⚖️ ${m.variance !== undefined ? (m.variance >= 0 ? `+${m.variance}` : m.variance) : m.qty}` : isPositive ? `+${m.qty}` : `-${m.qty}`}
+                                <td style={{ textAlign: 'center', fontWeight: 800, fontSize: 13.5, color: isPositive ? '#059669' : '#dc2626' }}>
+                                  {isPositive ? `+${m.qty}` : `-${m.qty}`}
                                 </td>
                                 <td style={{ textAlign: 'center', whiteSpace: 'nowrap', fontSize: 12 }}>
-                                  <span style={{ color: 'var(--text-muted)' }}>{m.stockBefore}</span>
-                                  <span style={{ margin: '0 5px', color: 'var(--accent-dark)' }}>➔</span>
-                                  <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{m.stockAfter}</span>
+                                  <div style={{ fontWeight: 700, color: '#059669' }}>
+                                    {m.stockBefore}<span style={{ margin: '0 4px', opacity: 0.4 }}>→</span>{m.stockAfter}
+                                  </div>
+                                </td>
+                                <td style={{ textAlign: 'center', whiteSpace: 'nowrap', fontSize: 12 }}>
+                                  {(() => {
+                                    const dmgBefore = m.damagedBefore ?? 0;
+                                    const dmgAfter  = m.damagedAfter  ?? 0;
+                                    if (dmgBefore === dmgAfter && dmgAfter === 0) return <span style={{ color: 'var(--text-muted)' }}>—</span>;
+                                    return <div style={{ fontWeight: 700, color: '#e11d48' }}>{dmgBefore}<span style={{ margin: '0 4px', opacity: 0.4 }}>→</span>{dmgAfter}</div>;
+                                  })()}
                                 </td>
                                 <td>
                                   <div style={{ fontWeight: 600, fontSize: 12, color: 'var(--text-primary)' }}>
@@ -6509,13 +6704,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                 >
                   📤 {lang === 'km' ? 'នាំចេញ' : 'Out'}
                 </button>
-                <button
-                  type="button"
-                  className={`inv-modal-op-tab ${invOperationType === 'transfer' ? 'active-transfer' : ''}`}
-                  onClick={() => setInvOperationType('transfer')}
-                >
-                  🔄 {lang === 'km' ? 'ផ្ទេរ' : 'Transfer'}
-                </button>
+
                 <button
                   type="button"
                   className={`inv-modal-op-tab ${invOperationType === 'return' ? 'active-return' : ''}`}
@@ -6530,13 +6719,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                 >
                   ⚠️ {lang === 'km' ? 'ខូចខាត' : 'Damaged'}
                 </button>
-                <button
-                  type="button"
-                  className={`inv-modal-op-tab ${invOperationType === 'count_stock' ? 'active-count' : ''}`}
-                  onClick={() => { setInvOperationType('count_stock'); setInvPhysicalCount(curStock); }}
-                >
-                  📝 {lang === 'km' ? 'រាប់ស្តុក' : 'Count'}
-                </button>
+
               </div>
 
               <form onSubmit={handleSubmitInventoryOperation} className="inv-modal-form">

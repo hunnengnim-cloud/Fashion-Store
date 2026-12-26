@@ -13,7 +13,8 @@ class ProductVariant extends Model
         'product_id', 'size_label', 'size_value', 'size_type',
         'color_name_en', 'color_name_km', 'color_hex',
         'sku', 'price_override', 'sale_price_override',
-        'stock_quantity', 'low_stock_threshold', 'is_active',
+        'stock_quantity', 'reserved_quantity', 'low_stock_threshold',
+        'weighted_average_cost', 'reorder_point', 'is_active',
     ];
 
     protected function casts(): array
