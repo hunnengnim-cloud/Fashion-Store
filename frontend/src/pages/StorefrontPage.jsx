@@ -972,14 +972,9 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
                   {hasDropdown && (
                     <div className={`nav-dropdown-menu ${isDropdownOpen ? 'is-open' : ''}`}>
                       <div className="nav-dropdown-header">
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                          <span style={{ fontSize: 15 }}>
-                            {c.key === 'men' ? '👔' : c.key === 'women' ? '👗' : c.key === 'kids' ? '🧸' : c.key === 'shoes' ? '👟' : c.key === 'accessories' ? '👜' : '🔥'}
-                          </span>
-                          <span className="nav-dropdown-heading">
-                            {c.label} {lang === 'km' ? '· ប្រភេទទាំងអស់' : '· Categories'}
-                          </span>
-                        </div>
+                        <span className="nav-dropdown-heading">
+                          {c.label} {lang === 'km' ? '· ប្រភេទទាំងអស់' : '· Categories'}
+                        </span>
                         <span className="nav-dropdown-count-tag">
                           {subCats.length} {lang === 'km' ? 'ប្រភេទ' : 'categories'}
                         </span>
@@ -1014,9 +1009,6 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
                                 }, 100);
                               }}
                             >
-                              <div className="nav-dropdown-item-icon">
-                                {sub.icon || '🏷️'}
-                              </div>
                               <div className="nav-dropdown-item-meta">
                                 <div className="nav-dropdown-item-name">
                                   {lang === 'km' && sub.NameCategoryKm ? sub.NameCategoryKm : sub.NameCategory}
