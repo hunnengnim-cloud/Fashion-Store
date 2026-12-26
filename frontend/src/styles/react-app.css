@@ -10385,12 +10385,14 @@ body {
 /* 1. Mobile Toast System (Safe Area + Centered + Single Clean Pill) */
 #toast-container {
   position: fixed !important;
-  top: max(16px, env(safe-area-inset-top, 16px)) !important;
-  right: 16px !important;
+  top: auto !important;
+  right: auto !important;
+  bottom: max(16px, env(safe-area-inset-bottom, 16px)) !important;
+  left: 16px !important;
   z-index: 999999 !important;
   display: flex !important;
   flex-direction: column !important;
-  align-items: flex-end !important;
+  align-items: flex-start !important;
   gap: 8px !important;
   pointer-events: none !important;
   max-width: min(420px, calc(100vw - 32px)) !important;
@@ -10400,8 +10402,9 @@ body {
   #toast-container {
     left: 12px !important;
     right: 12px !important;
-    top: max(14px, env(safe-area-inset-top, 14px)) !important;
-    align-items: center !important;
+    top: auto !important;
+    bottom: max(14px, env(safe-area-inset-bottom, 14px)) !important;
+    align-items: flex-start !important;
     max-width: calc(100vw - 24px) !important;
   }
 
