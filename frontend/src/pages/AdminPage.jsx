@@ -44,6 +44,7 @@ import {
   setAuth,
 } from '../lib/store';
 import { ADMIN_T } from '../lib/adminTranslations';
+import { isSupportedImageFile, SUPPORTED_IMAGE_ACCEPT } from '../lib/imageFiles';
 
 function isSafeGoogleMapsUrl(url) {
   if (typeof url !== 'string') return false;
@@ -1770,6 +1771,18 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
     const rawFile = e.target.files?.[0];
     if (!rawFile) return;
 
+    if (!isSupportedImageFile(rawFile)) {
+      notify(
+        lang === 'km'
+          ? 'អនុញ្ញាតតែរូបភាព JPG, PNG, WEBP ឬ AVIF ប៉ុណ្ណោះ។'
+          : 'Choose a JPG, PNG, WEBP, or AVIF image.',
+        'error'
+      );
+      e.target.value = '';
+      return;
+    }
+
+    e.target.value = '';
     setSavingProfile(true);
     notify(lang === 'km' ? 'កំពុងដំណើរការ និងកាត់បន្ថយទំហំរូបថត… ⏳' : 'Optimizing and uploading photo… ⏳', 'info', 2000);
 
@@ -5407,7 +5420,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                         >
                           <input
                             type="file"
-                            accept="image/*"
+                            accept={SUPPORTED_IMAGE_ACCEPT}
                             onChange={handleAvatarFileSelect}
                             style={{ display: 'none' }}
                           />
@@ -5416,7 +5429,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                             {lang === 'km' ? 'ជ្រើសរើសរូបថតពីទូរស័ព្ទ ឬកុំព្យូទ័រ' : 'Choose Photo from Phone or Computer'}
                           </div>
                           <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
-                            {lang === 'km' ? 'គាំទ្រគ្រប់ទំហំរូបភាព (ប្រព័ន្ធកាត់បន្ថយទំហំស្វ័យប្រវត្តិ)' : 'Supports all photo sizes with auto-compression'}
+                            {lang === 'km' ? 'គាំទ្រ JPG, PNG, WEBP និង AVIF (ប្រព័ន្ធកាត់បន្ថយទំហំស្វ័យប្រវត្តិ)' : 'Supports JPG, PNG, WebP, and AVIF with auto-compression'}
                           </div>
                         </label>
                       </div>

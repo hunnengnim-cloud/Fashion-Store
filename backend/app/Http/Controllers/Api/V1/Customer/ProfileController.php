@@ -90,15 +90,11 @@ class ProfileController extends Controller
     public function uploadAvatar(Request $request): JsonResponse
     {
         $request->validate([
-            'avatar' => ['required', 'file', 'max:25600'], // Support up to 25MB for modern smartphone camera photos
+            'avatar' => ['required', 'image', 'mimes:jpg,png,webp,avif', 'extensions:jpg,png,webp,avif', 'max:25600'],
         ]);
 
         $file = $request->file('avatar');
-        $ext = strtolower($file->getClientOriginalExtension() ?: 'jpg');
-        if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'heif'], true)) {
-            $ext = 'jpg';
-        }
-
+        $ext = $file->extension();
         $filename = 'avatar_'.$request->user()->id.'_'.time().'.'.$ext;
 
         // Save to public/avatars directly for 100% reliable serving on all platforms

@@ -1181,7 +1181,7 @@ Route::prefix('v1')->group(function (): void {
 
                 Route::post('upload', function (Request $request): JsonResponse {
                     $request->validate([
-                        'image' => 'required|image|mimes:jpeg,png,jpg,webp,gif,bmp,avif|max:8192',
+                        'image' => ['required', 'image', 'mimes:jpg,png,webp,avif', 'extensions:jpg,png,webp,avif', 'max:8192'],
                     ]);
 
                     $file = $request->file('image');
