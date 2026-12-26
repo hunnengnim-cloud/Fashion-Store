@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Api\V1\Admin\InventoryController;
+use App\Http\Controllers\Api\V1\Admin\InventoryReportController;
 use App\Http\Controllers\Api\V1\Auth\ForgotPasswordController;
 use App\Http\Controllers\Api\V1\Auth\GoogleAuthController;
 use App\Http\Controllers\Api\V1\Auth\LoginController;
@@ -770,6 +772,15 @@ Route::prefix('v1')->group(function (): void {
                         'synced_at' => now()->toIso8601String(),
                     ]);
                 })->name('storefront.sync.update');
+
+                Route::prefix('inventory')->name('inventory.')->group(function (): void {
+                    Route::post('operations', [InventoryController::class, 'operate'])->name('operations');
+                    Route::post('transfers/{transfer}/receive', [InventoryController::class, 'receiveTransfer'])->name('transfers.receive');
+                    Route::post('movements/{movement}/void', [InventoryController::class, 'voidMovement'])->name('movements.void');
+                });
+
+                Route::get('reports/inventory/all-stock', [InventoryReportController::class, 'allStock'])
+                    ->name('reports.inventory.all-stock');
 
                 // Phase 3 — Products
                 Route::get('products', fn () => response()->json([
