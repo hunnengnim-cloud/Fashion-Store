@@ -28,6 +28,7 @@ class TelegramOrderImageTest extends TestCase
             'name' => 'Customer',
             'phone' => '+855 12 345 678',
             'address' => '#24B, St. 240 & Phnom Penh',
+            'google_maps_url' => 'https://www.google.com/maps?q=11.5,104.9&z=15',
             'total' => 25,
             'items' => [
                 [
@@ -44,7 +45,8 @@ class TelegramOrderImageTest extends TestCase
         Http::assertSent(fn ($request) => str_contains($request->url(), '/sendPhoto')
             && $request['photo'] === 'https://example.com/shirt.jpg'
             && str_contains($request['caption'], '<code>+855 12 345 678</code>')
-            && str_contains($request['caption'], '#24B, St. 240 &amp; Phnom Penh'));
+            && str_contains($request['caption'], '#24B, St. 240 &amp; Phnom Penh')
+            && str_contains($request['caption'], '🗺️ <b>Map Location:</b> 📍 <a href="https://www.google.com/maps?q=11.5,104.9&amp;z=15">View on Google Maps</a>'));
     }
 
     public function test_photo_failure_falls_back_to_send_message(): void

@@ -162,6 +162,12 @@ class TelegramService
         $phone = htmlspecialchars((string) ($order['phone'] ?? 'N/A'), ENT_QUOTES, 'UTF-8');
         $address = trim((string) ($order['address'] ?? ''));
         $address = htmlspecialchars($address !== '' ? $address : 'Phnom Penh, Cambodia', ENT_QUOTES, 'UTF-8');
+        $googleMapsUrl = trim((string) ($order['google_maps_url'] ?? ''));
+        $mapSection = '';
+        if (filter_var($googleMapsUrl, FILTER_VALIDATE_URL) && str_starts_with(strtolower($googleMapsUrl), 'https://')) {
+            $safeMapsUrl = htmlspecialchars($googleMapsUrl, ENT_QUOTES, 'UTF-8');
+            $mapSection = "🗺️ <b>Map Location:</b> 📍 <a href=\"{$safeMapsUrl}\">View on Google Maps</a>\n";
+        }
 
         $details = [];
         if ($size !== '') {
@@ -176,6 +182,7 @@ class TelegramService
             .'👤 <b>Customer:</b> '.htmlspecialchars((string) ($order['name'] ?? ''), ENT_QUOTES, 'UTF-8')."\n"
             ."📞 <b>Phone:</b> <code>{$phone}</code>\n"
             ."📍 <b>Delivery Address:</b> {$address}\n"
+            .$mapSection
             .'🛒 <b>Product:</b> '.htmlspecialchars((string) ($item['name'] ?? 'Fashion Product'), ENT_QUOTES, 'UTF-8')."\n"
             .($details !== [] ? '▫️ '.implode(' · ', $details)."\n" : '')
             .'▫️ <b>Quantity:</b> '.$quantity."\n"
