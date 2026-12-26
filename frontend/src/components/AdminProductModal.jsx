@@ -510,7 +510,9 @@ export default function AdminProductModal({ open, editingProduct, existingSkus, 
                         ) : item.status === 'error' ? (
                           <div className="product-image-broken">
                             <span>⚠</span>
-                            <small>{item.error || (currentLang === 'km' ? 'មិនអាចផ្ទុករូបភាពបានទេ' : 'Image failed to load')}</small>
+                            <small>{item.error || (currentLang === 'km'
+                              ? 'រូបភាពមិនមានទេ។ ចុច ↻ ខាងក្រោមដើម្បីប្តូរ។'
+                              : 'Image unavailable. Use ↻ below to replace it.')}</small>
                           </div>
                         ) : (
                           <img
@@ -520,7 +522,7 @@ export default function AdminProductModal({ open, editingProduct, existingSkus, 
                               ? { ...entry, status: 'ready', error: '' }
                               : entry))}
                             onError={() => setGallery((current) => current.map((entry) => entry.id === item.id
-                              ? { ...entry, status: 'error', error: currentLang === 'km' ? 'មិនអាចផ្ទុករូបភាពបានទេ' : 'Image failed to load' }
+                              ? { ...entry, status: 'error', error: '' }
                               : entry))}
                           />
                         )}
@@ -534,7 +536,7 @@ export default function AdminProductModal({ open, editingProduct, existingSkus, 
                               ? { ...entry, status: 'ready', error: '' }
                               : entry))}
                             onError={() => setGallery((current) => current.map((entry) => entry.id === item.id
-                              ? { ...entry, status: 'error', error: currentLang === 'km' ? 'មិនអាចផ្ទុករូបភាពបានទេ' : 'Image failed to load' }
+                              ? { ...entry, status: 'error', error: '' }
                               : entry))}
                           />
                         )}
@@ -558,7 +560,7 @@ export default function AdminProductModal({ open, editingProduct, existingSkus, 
                       <div className="product-image-item-actions">
                         <button type="button" disabled={index === 0} onClick={() => moveGalleryImage(item.id, -1)} aria-label="Move image left">←</button>
                         <button type="button" disabled={index === gallery.length - 1} onClick={() => moveGalleryImage(item.id, 1)} aria-label="Move image right">→</button>
-                        <label title={currentLang === 'km' ? 'ប្តូររូបភាព' : 'Replace file'}>
+                        <label title={currentLang === 'km' ? 'ប្តូររូបភាពដែលបាត់' : (item.status === 'error' ? 'Replace unavailable image' : 'Replace file')}>
                           ↻
                           <input
                             type="file"
