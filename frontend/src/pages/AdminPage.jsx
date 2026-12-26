@@ -3491,6 +3491,10 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                     const isPaid      = (o.payment_status === 'paid') || isDelivered;
                     const trackingCode= o.tracking_number && o.tracking_number !== 'PENDING' ? o.tracking_number : null;
                     const courierName = o.courier && o.courier !== 'Pending Assignment' ? o.courier : 'J&T Express 🚚';
+                    // Support both nested (o.customer.name) and flat (o.name) formats from server sync
+                    const custName    = o.customer?.name    || o.name    || '—';
+                    const custPhone   = o.customer?.phone   || o.phone   || '—';
+                    const custAddress = o.customer?.address || o.address || '—';
                     const statusColor = isDelivered ? '#10b981' : isShipped ? '#0ea5e9' : isProcessing ? '#8b5cf6' : '#f59e0b';
                     const statusBg    = isDelivered ? 'rgba(16,185,129,0.1)' : isShipped ? 'rgba(14,165,233,0.1)' : isProcessing ? 'rgba(139,92,246,0.1)' : 'rgba(245,158,11,0.1)';
                     const statusIcon  = isDelivered ? '🎉' : isShipped ? '🚚' : isProcessing ? '📦' : '⏳';
@@ -3504,8 +3508,8 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                               <div style={{ fontSize: 11, fontWeight: 900, lineHeight: 1.2 }}>{o.num?.replace('ORD-','') || o.num}</div>
                             </div>
                             <div>
-                              <div style={{ fontWeight: 800, fontSize: 14 }}>{o.customer?.name}</div>
-                              <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{o.customer?.phone} · {o.date}</div>
+                              <div style={{ fontWeight: 800, fontSize: 14 }}>{custName}</div>
+                              <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{custPhone} · {o.date}</div>
                             </div>
                           </div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
@@ -3523,7 +3527,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                         <div style={{ padding: '16px 20px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(170px,1fr))', gap: 16 }}>
                           <div>
                             <div style={{ fontSize: 10, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text-muted)', marginBottom: 5 }}>📍 {lang==='km'?'អាសយដ្ឋាន':'Address'}</div>
-                            <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.5 }}>{o.customer?.address||'—'}</div>
+                            <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.5 }}>{custAddress}</div>
                           </div>
                           <div>
                             <div style={{ fontSize: 10, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text-muted)', marginBottom: 5 }}>💳 {lang==='km'?'ការទូទាត់':'Payment'}</div>
