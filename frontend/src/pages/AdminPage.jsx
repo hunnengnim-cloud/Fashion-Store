@@ -216,6 +216,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
   // ── Inventory Management States (Stock In, Stock Out, Transfer, Return) ──
   const [invSubTab, setInvSubTab] = useState('catalog'); // 'catalog' | 'movements'
   const [invMovements, setInvMovements] = useState(() => getInventoryMovements());
+  const [inventoryReportType, setInventoryReportType] = useState('stock_in');
   const [invMovementFilter, setInvMovementFilter] = useState('all');
   const [invSearch, setInvSearch] = useState('');
   const [invCategoryFilter, setInvCategoryFilter] = useState('all');
@@ -517,6 +518,14 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
       damaged: buildReportRows('damaged'),
     };
   }, [products, invMovements]);
+
+  const inventoryReportTabs = [
+    { type: 'stock_in', label: t.reports.stockInReport, icon: '📥' },
+    { type: 'stock_out', label: t.reports.stockOutReport, icon: '📤' },
+    { type: 'damaged', label: t.reports.damagedStockReport, icon: '⚠️' },
+  ];
+  const activeInventoryReport = inventoryReportTabs.find((report) => report.type === inventoryReportType) || inventoryReportTabs[0];
+  const activeInventoryReportMovements = inventoryReportMovements[inventoryReportType] || [];
 
   const topSellingProducts = useMemo(() => {
     return [...products]
@@ -4581,7 +4590,21 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                   {t.reports.inventoryReportSubtitle}
                 </div>
                 <div className="react-kpi-grid">
-                  <div className="admin-kpi-modern">
+                  <div
+                    className="admin-kpi-modern"
+                    role="button"
+                    tabIndex={0}
+                    aria-pressed={inventoryReportType === 'stock_in'}
+                    onClick={() => setInventoryReportType('stock_in')}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') setInventoryReportType('stock_in');
+                    }}
+                    style={{
+                      cursor: 'pointer',
+                      borderColor: inventoryReportType === 'stock_in' ? '#059669' : 'var(--border)',
+                      boxShadow: inventoryReportType === 'stock_in' ? '0 10px 28px rgba(5, 150, 105, 0.16)' : undefined,
+                    }}
+                  >
                     <div className="admin-kpi-head">
                       <span className="admin-kpi-label">{t.reports.stockInReport}</span>
                       <div className="admin-kpi-icon-wrap" style={{ background: 'rgba(16, 185, 129, 0.12)', color: '#059669', borderColor: 'rgba(16, 185, 129, 0.25)' }}>📥</div>
@@ -4589,7 +4612,21 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                     <div className="admin-kpi-val">{inventorySummary.inCount}</div>
                     <div className="admin-kpi-sub">{t.reports.unitsRecorded}</div>
                   </div>
-                  <div className="admin-kpi-modern">
+                  <div
+                    className="admin-kpi-modern"
+                    role="button"
+                    tabIndex={0}
+                    aria-pressed={inventoryReportType === 'stock_out'}
+                    onClick={() => setInventoryReportType('stock_out')}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') setInventoryReportType('stock_out');
+                    }}
+                    style={{
+                      cursor: 'pointer',
+                      borderColor: inventoryReportType === 'stock_out' ? '#dc2626' : 'var(--border)',
+                      boxShadow: inventoryReportType === 'stock_out' ? '0 10px 28px rgba(220, 38, 38, 0.16)' : undefined,
+                    }}
+                  >
                     <div className="admin-kpi-head">
                       <span className="admin-kpi-label">{t.reports.stockOutReport}</span>
                       <div className="admin-kpi-icon-wrap" style={{ background: 'rgba(239, 68, 68, 0.12)', color: '#dc2626', borderColor: 'rgba(239, 68, 68, 0.25)' }}>📤</div>
@@ -4597,7 +4634,21 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                     <div className="admin-kpi-val">{inventorySummary.outCount}</div>
                     <div className="admin-kpi-sub">{t.reports.unitsRecorded}</div>
                   </div>
-                  <div className="admin-kpi-modern">
+                  <div
+                    className="admin-kpi-modern"
+                    role="button"
+                    tabIndex={0}
+                    aria-pressed={inventoryReportType === 'damaged'}
+                    onClick={() => setInventoryReportType('damaged')}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') setInventoryReportType('damaged');
+                    }}
+                    style={{
+                      cursor: 'pointer',
+                      borderColor: inventoryReportType === 'damaged' ? '#e11d48' : 'var(--border)',
+                      boxShadow: inventoryReportType === 'damaged' ? '0 10px 28px rgba(225, 29, 72, 0.16)' : undefined,
+                    }}
+                  >
                     <div className="admin-kpi-head">
                       <span className="admin-kpi-label">{t.reports.damagedStockReport}</span>
                       <div className="admin-kpi-icon-wrap" style={{ background: 'rgba(225, 29, 72, 0.12)', color: '#e11d48', borderColor: 'rgba(225, 29, 72, 0.25)' }}>⚠️</div>
@@ -4607,21 +4658,13 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                   </div>
                 </div>
 
-                {[
-                  { type: 'stock_in', label: t.reports.stockInReport, icon: '📥' },
-                  { type: 'stock_out', label: t.reports.stockOutReport, icon: '📤' },
-                  { type: 'damaged', label: t.reports.damagedStockReport, icon: '⚠️' },
-                ].map((report) => {
-                  const reportMovements = inventoryReportMovements[report.type];
-
-                  return (
-                    <div key={report.type} style={{ marginTop: 24, paddingTop: 18, borderTop: '1px solid var(--border)' }}>
+                <div style={{ marginTop: 24, paddingTop: 18, borderTop: '1px solid var(--border)' }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}>
                         <h4 style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>
-                          {report.icon} {report.label}
+                          {activeInventoryReport.icon} {activeInventoryReport.label}
                         </h4>
                         <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                          {reportMovements.length} {t.reports.inventoryRecords}
+                          {activeInventoryReportMovements.length} {t.reports.inventoryRecords}
                         </span>
                       </div>
 
@@ -4638,14 +4681,14 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                             </tr>
                           </thead>
                           <tbody>
-                            {reportMovements.length === 0 ? (
+                            {activeInventoryReportMovements.length === 0 ? (
                               <tr>
                                 <td colSpan="6" style={{ textAlign: 'center', padding: 28, color: 'var(--text-muted)' }}>
                                   {t.reports.noInventoryMovements}
                                 </td>
                               </tr>
                             ) : (
-                              reportMovements.map((movement) => {
+                              activeInventoryReportMovements.map((movement) => {
                                 const lastMovement = movement.lastMovement;
 
                                 return (
@@ -4673,8 +4716,6 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                         </table>
                       </div>
                     </div>
-                  );
-                })}
               </div>
 
               {/* Category Breakdown Progress Bars */}
