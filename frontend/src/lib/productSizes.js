@@ -1,19 +1,18 @@
 export const SIZE_GROUPS = [
-  { id: 'men', label: 'Men', values: ['XS', 'S', 'M', 'L', 'XL', 'XXL'] },
-  { id: 'women', label: 'Women', values: ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL'] },
-  { id: 'kids', label: 'Kids', values: ['1-2Y', '3-4Y', '5-6Y', '7-8Y', '9-10Y', '11-12Y', '13-14Y'] },
-  { id: 'shoes', label: 'Shoes', values: ['35', '36', '37', '38', '39', '40', '41', '42', '43', '44', '45'] },
+  { id: 'letters', label: 'Size Letters', values: ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL'] },
+  { id: 'kids', label: 'Years', values: ['1-2Y', '3-4Y', '5-6Y', '7-8Y', '9-10Y', '11-12Y', '13-14Y'] },
+  { id: 'shoes', label: 'Number', values: ['35', '36', '37', '38', '39', '40', '41', '42', '43', '44', '45'] },
 ];
 
 const normalizeGroup = (group, category = '') => {
   const normalized = String(group || '').trim().toLowerCase();
+  if (normalized === 'men' || normalized === 'women') return 'letters';
   if (SIZE_GROUPS.some(({ id }) => id === normalized)) return normalized;
 
   const normalizedCategory = String(category || '').trim().toLowerCase();
-  if (normalizedCategory.includes('women')) return 'women';
   if (normalizedCategory.includes('kids')) return 'kids';
   if (normalizedCategory.includes('shoe')) return 'shoes';
-  return 'men';
+  return 'letters';
 };
 
 export function normalizeAvailableSizes(productOrSizes, category = '') {

@@ -69,7 +69,7 @@ export default function AdminProductModal({ open, editingProduct, existingSkus, 
   const [isNew, setIsNew] = useState(false);
   const [featured, setFeatured] = useState(false);
   const [availableSizes, setAvailableSizes] = useState([]);
-  const [activeSizeGroup, setActiveSizeGroup] = useState('men');
+  const [activeSizeGroup, setActiveSizeGroup] = useState('letters');
   const [customShoeSize, setCustomShoeSize] = useState('');
   const [availableCategories, setAvailableCategories] = useState(() => getCategories());
 
@@ -101,7 +101,7 @@ export default function AdminProductModal({ open, editingProduct, existingSkus, 
       setIsNew(Boolean(editingProduct.isNew));
       setFeatured(Boolean(editingProduct.featured));
       setAvailableSizes(normalizeAvailableSizes(editingProduct, editingProduct.cat || editingProduct.category));
-      setActiveSizeGroup(normalizeAvailableSizes(editingProduct, editingProduct.cat || editingProduct.category)[0]?.group || 'men');
+      setActiveSizeGroup(normalizeAvailableSizes(editingProduct, editingProduct.cat || editingProduct.category)[0]?.group || 'letters');
       setCustomShoeSize('');
     } else {
       // Clean, completely empty form when adding a new product
@@ -121,7 +121,7 @@ export default function AdminProductModal({ open, editingProduct, existingSkus, 
       setIsNew(false);
       setFeatured(false);
       setAvailableSizes([]);
-      setActiveSizeGroup('men');
+      setActiveSizeGroup('letters');
       setCustomShoeSize('');
       setUrlDraft('');
       setUrlError('');
