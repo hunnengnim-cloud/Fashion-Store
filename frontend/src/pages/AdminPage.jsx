@@ -466,9 +466,11 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
   }, [products, invMovements]);
 
   const inventoryReportMovements = useMemo(() => {
-    return invMovements.filter((movement) =>
-      ['stock_in', 'stock_out', 'damaged'].includes(movement.type)
-    );
+    return {
+      stock_in: invMovements.filter((movement) => movement.type === 'stock_in'),
+      stock_out: invMovements.filter((movement) => movement.type === 'stock_out'),
+      damaged: invMovements.filter((movement) => movement.type === 'damaged'),
+    };
   }, [invMovements]);
 
   const topSellingProducts = useMemo(() => {
@@ -4560,60 +4562,72 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                   </div>
                 </div>
 
-                <div style={{ marginTop: 16, overflowX: 'auto' }}>
-                  <table className="react-table">
-                    <thead>
-                      <tr>
-                        <th>{t.reports.inventoryColDate}</th>
-                        <th>{t.reports.inventoryColProduct}</th>
-                        <th>{t.reports.inventoryColType}</th>
-                        <th style={{ textAlign: 'center' }}>{t.reports.inventoryColQty}</th>
-                        <th style={{ textAlign: 'center' }}>{t.reports.inventoryColStock}</th>
-                        <th>{t.reports.inventoryColReference}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {inventoryReportMovements.length === 0 ? (
-                        <tr>
-                          <td colSpan="6" style={{ textAlign: 'center', padding: 28, color: 'var(--text-muted)' }}>
-                            {t.reports.noInventoryMovements}
-                          </td>
-                        </tr>
-                      ) : (
-                        inventoryReportMovements.map((movement) => {
-                          const typeLabel = movement.type === 'stock_in'
-                            ? t.reports.stockInReport
-                            : movement.type === 'stock_out'
-                              ? t.reports.stockOutReport
-                              : t.reports.damagedStockReport;
-                          const quantity = Math.abs(Number(movement.qty || movement.quantity_change) || 0);
+                {[
+                  { type: 'stock_in', label: t.reports.stockInReport, icon: '📥' },
+                  { type: 'stock_out', label: t.reports.stockOutReport, icon: '📤' },
+                  { type: 'damaged', label: t.reports.damagedStockReport, icon: '⚠️' },
+                ].map((report) => {
+                  const reportMovements = inventoryReportMovements[report.type];
 
-                          return (
-                            <tr key={movement.id}>
-                              <td style={{ whiteSpace: 'nowrap', fontSize: 12, color: 'var(--text-muted)' }}>
-                                {movement.dateStr || movement.timestamp || '—'}
-                              </td>
-                              <td>
-                                <div style={{ fontWeight: 650, fontSize: 13 }}>{movement.productName || '—'}</div>
-                                <div style={{ fontSize: 11, fontFamily: 'monospace', color: 'var(--text-muted)' }}>{movement.sku || '—'}</div>
-                              </td>
-                              <td>
-                                <span className={`inv-type-badge badge-type-${movement.type}`}>{typeLabel}</span>
-                              </td>
-                              <td style={{ textAlign: 'center', fontWeight: 800 }}>{quantity}</td>
-                              <td style={{ textAlign: 'center', whiteSpace: 'nowrap', fontSize: 12 }}>
-                                <span style={{ color: 'var(--text-muted)' }}>{movement.stockBefore ?? '—'}</span>
-                                <span style={{ margin: '0 5px', color: 'var(--accent-dark)' }}>➔</span>
-                                <span style={{ fontWeight: 700 }}>{movement.stockAfter ?? '—'}</span>
-                              </td>
-                              <td style={{ fontSize: 12 }}>{movement.reference || '—'}</td>
+                  return (
+                    <div key={report.type} style={{ marginTop: 24, paddingTop: 18, borderTop: '1px solid var(--border)' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}>
+                        <h4 style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>
+                          {report.icon} {report.label}
+                        </h4>
+                        <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                          {reportMovements.length} {t.reports.inventoryRecords}
+                        </span>
+                      </div>
+
+                      <div style={{ overflowX: 'auto' }}>
+                        <table className="react-table">
+                          <thead>
+                            <tr>
+                              <th>{t.reports.inventoryColDate}</th>
+                              <th>{t.reports.inventoryColProduct}</th>
+                              <th style={{ textAlign: 'center' }}>{t.reports.inventoryColQty}</th>
+                              <th style={{ textAlign: 'center' }}>{t.reports.inventoryColStock}</th>
+                              <th>{t.reports.inventoryColReference}</th>
                             </tr>
-                          );
-                        })
-                      )}
-                    </tbody>
-                  </table>
-                </div>
+                          </thead>
+                          <tbody>
+                            {reportMovements.length === 0 ? (
+                              <tr>
+                                <td colSpan="5" style={{ textAlign: 'center', padding: 28, color: 'var(--text-muted)' }}>
+                                  {t.reports.noInventoryMovements}
+                                </td>
+                              </tr>
+                            ) : (
+                              reportMovements.map((movement) => {
+                                const quantity = Math.abs(Number(movement.qty || movement.quantity_change) || 0);
+
+                                return (
+                                  <tr key={movement.id}>
+                                    <td style={{ whiteSpace: 'nowrap', fontSize: 12, color: 'var(--text-muted)' }}>
+                                      {movement.dateStr || movement.timestamp || '—'}
+                                    </td>
+                                    <td>
+                                      <div style={{ fontWeight: 650, fontSize: 13 }}>{movement.productName || '—'}</div>
+                                      <div style={{ fontSize: 11, fontFamily: 'monospace', color: 'var(--text-muted)' }}>{movement.sku || '—'}</div>
+                                    </td>
+                                    <td style={{ textAlign: 'center', fontWeight: 800 }}>{quantity}</td>
+                                    <td style={{ textAlign: 'center', whiteSpace: 'nowrap', fontSize: 12 }}>
+                                      <span style={{ color: 'var(--text-muted)' }}>{movement.stockBefore ?? '—'}</span>
+                                      <span style={{ margin: '0 5px', color: 'var(--accent-dark)' }}>➔</span>
+                                      <span style={{ fontWeight: 700 }}>{movement.stockAfter ?? '—'}</span>
+                                    </td>
+                                    <td style={{ fontSize: 12 }}>{movement.reference || '—'}</td>
+                                  </tr>
+                                );
+                              })
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
 
               {/* Category Breakdown Progress Bars */}
