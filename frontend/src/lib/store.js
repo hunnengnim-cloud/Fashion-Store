@@ -1419,8 +1419,13 @@ export async function fetchStorefrontBootstrap() {
     const { products, categories, layout, cms } = res.data;
     if (typeof localStorage !== 'undefined') {
       if (Array.isArray(products) && products.length > 0) {
-        localStorage.setItem(KEYS.PRODUCTS, JSON.stringify(products));
-        window.dispatchEvent(new CustomEvent('catalogUpdated', { detail: { products } }));
+        const catalog = typeof ProductCatalog !== 'undefined' ? ProductCatalog : window.ProductCatalog;
+        if (catalog?.saveAll) {
+          catalog.saveAll(products);
+        } else {
+          localStorage.setItem(KEYS.PRODUCTS, JSON.stringify(products));
+          window.dispatchEvent(new CustomEvent('catalogUpdated', { detail: { products } }));
+        }
       }
       if (Array.isArray(categories) && categories.length > 0) {
         localStorage.setItem(KEYS.CATEGORIES, JSON.stringify(categories));
