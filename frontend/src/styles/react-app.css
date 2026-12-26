@@ -9828,6 +9828,19 @@ body {
   box-shadow: 0 2px 10px rgba(197, 160, 89, 0.4);
 }
 
+.checkout-location-attribution {
+  margin: -2px 0 10px;
+  color: var(--text-muted);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.checkout-location-attribution a {
+  color: var(--text-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 /* ── Luxury Checkout Location Selection & Cambodia Verification ── */
 .checkout-location-card {
   background:

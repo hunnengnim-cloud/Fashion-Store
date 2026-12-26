@@ -15,6 +15,7 @@ import {
   saveOrders,
   saveWishlist,
 } from '../lib/store';
+import cambodiaAdminLocations from '../lib/cambodia-admin-locations.json';
 import { STOREFRONT_T } from '../lib/storefrontTranslations';
 import { getProductSizeGroups } from '../lib/productSizes';
 import { getProductCoverImage, normalizeProductImages } from '../lib/productImages';
@@ -837,17 +838,21 @@ export const CAMBODIA_PROVINCES = [
   { id: 'tboung_khmum', nameKm: 'ខេត្តត្បូងឃ្មុំ', nameEn: 'Tboung Khmum', lat: 11.8891, lng: 105.6593 },
 ];
 
+const CAMBODIA_ADMIN_LOCATIONS_BY_PROVINCE = new Map(
+  cambodiaAdminLocations.provinces.map((province) => [province.provinceId, province])
+);
+
 export const POPULAR_CAMBODIA_CHIPS = [
-  { labelKm: 'បឹងកេងកង', labelEn: 'BKK1', value: 'BKK1, Khan Chamkarmon, Phnom Penh, Cambodia', lat: 11.5524, lng: 104.9254 },
-  { labelKm: 'ទួលគោក', labelEn: 'Toul Kork', value: 'Toul Kork, Phnom Penh, Cambodia', lat: 11.5739, lng: 104.8973 },
-  { labelKm: 'ដូនពេញ', labelEn: 'Daun Penh', value: 'Daun Penh, Phnom Penh, Cambodia', lat: 11.5714, lng: 104.9282 },
-  { labelKm: 'សែនសុខ', labelEn: 'Sen Sok', value: 'Sen Sok, Phnom Penh, Cambodia', lat: 11.5898, lng: 104.8726 },
-  { labelKm: 'ជ្រោយចង្វារ', labelEn: 'Chroy Changvar', value: 'Chroy Changvar, Phnom Penh, Cambodia', lat: 11.5951, lng: 104.9366 },
-  { labelKm: 'ចំការមន', labelEn: 'Chamkarmon', value: 'Chamkarmon, Phnom Penh, Cambodia', lat: 11.5385, lng: 104.9282 },
-  { labelKm: 'សៀមរាប', labelEn: 'Siem Reap', value: 'Siem Reap City, Cambodia', lat: 13.3671, lng: 103.8448 },
-  { labelKm: 'បាត់ដំបង', labelEn: 'Battambang', value: 'Battambang City, Cambodia', lat: 13.0957, lng: 103.2022 },
-  { labelKm: 'កំពង់សោម', labelEn: 'Sihanoukville', value: 'Sihanoukville, Cambodia', lat: 10.6275, lng: 103.5221 },
-  { labelKm: 'កំពត', labelEn: 'Kampot', value: 'Kampot City, Cambodia', lat: 10.6104, lng: 104.1818 },
+  { labelKm: 'បឹងកេងកង', labelEn: 'BKK1', provinceId: 'phnom_penh', value: 'BKK1, Khan Chamkarmon, Phnom Penh, Cambodia', lat: 11.5524, lng: 104.9254 },
+  { labelKm: 'ទួលគោក', labelEn: 'Toul Kork', provinceId: 'phnom_penh', value: 'Toul Kork, Phnom Penh, Cambodia', lat: 11.5739, lng: 104.8973 },
+  { labelKm: 'ដូនពេញ', labelEn: 'Daun Penh', provinceId: 'phnom_penh', value: 'Daun Penh, Phnom Penh, Cambodia', lat: 11.5714, lng: 104.9282 },
+  { labelKm: 'សែនសុខ', labelEn: 'Sen Sok', provinceId: 'phnom_penh', value: 'Sen Sok, Phnom Penh, Cambodia', lat: 11.5898, lng: 104.8726 },
+  { labelKm: 'ជ្រោយចង្វារ', labelEn: 'Chroy Changvar', provinceId: 'phnom_penh', value: 'Chroy Changvar, Phnom Penh, Cambodia', lat: 11.5951, lng: 104.9366 },
+  { labelKm: 'ចំការមន', labelEn: 'Chamkarmon', provinceId: 'phnom_penh', value: 'Chamkarmon, Phnom Penh, Cambodia', lat: 11.5385, lng: 104.9282 },
+  { labelKm: 'សៀមរាប', labelEn: 'Siem Reap', provinceId: 'siem_reap', value: 'Siem Reap City, Cambodia', lat: 13.3671, lng: 103.8448 },
+  { labelKm: 'បាត់ដំបង', labelEn: 'Battambang', provinceId: 'battambang', value: 'Battambang City, Cambodia', lat: 13.0957, lng: 103.2022 },
+  { labelKm: 'កំពង់សោម', labelEn: 'Sihanoukville', provinceId: 'preah_sihanouk', value: 'Sihanoukville, Cambodia', lat: 10.6275, lng: 103.5221 },
+  { labelKm: 'កំពត', labelEn: 'Kampot', provinceId: 'kampot', value: 'Kampot City, Cambodia', lat: 10.6104, lng: 104.1818 },
 ];
 
 export function isLocationInCambodia(addressText, coords) {
@@ -907,9 +912,7 @@ const readSavedCheckoutLocation = () => {
     if (
       saved &&
       typeof saved.address === 'string' &&
-      saved.address.trim() &&
-      Number.isFinite(saved.coords?.lat) &&
-      Number.isFinite(saved.coords?.lng)
+      saved.address.trim()
     ) {
       return saved;
     }
@@ -940,6 +943,8 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
   const [locationConfirmed, setLocationConfirmed] = useState(false);
   const [locationSource, setLocationSource] = useState(''); // 'gps' | 'preset' | 'manual'
   const [selectedProvince, setSelectedProvince] = useState('');
+  const [selectedDistrict, setSelectedDistrict] = useState('');
+  const [selectedCommune, setSelectedCommune] = useState('');
   const [streetDetail, setStreetDetail] = useState('');
   const [locationError, setLocationError] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('khqr');
@@ -949,6 +954,17 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
   const [gpsLoading, setGpsLoading] = useState(false);
   const [showMap, setShowMap] = useState(true);
 
+  const selectedProvinceAdmin = CAMBODIA_ADMIN_LOCATIONS_BY_PROVINCE.get(selectedProvince);
+  const selectedDistrictAdmin = selectedProvinceAdmin?.districts.find((district) => district.id === selectedDistrict);
+  const selectedProvinceDistricts = selectedProvinceAdmin
+    ? [...selectedProvinceAdmin.districts].sort((left, right) => left.name.localeCompare(right.name))
+    : [];
+  const selectedDistrictCommunes = selectedDistrictAdmin
+    ? [...selectedDistrictAdmin.communes].sort((left, right) => left.name.localeCompare(right.name))
+    : [];
+  const visibleProvinceChips = selectedProvince
+    ? POPULAR_CAMBODIA_CHIPS.filter((chip) => chip.provinceId === selectedProvince)
+    : POPULAR_CAMBODIA_CHIPS;
   const safeItems = Array.isArray(items) ? items : [];
   const subtotal = safeItems.reduce((sum, i) => sum + Number(i.sale_price || i.price || 0) * (i.qty || 1), 0);
   const shipping = subtotal >= 50 || subtotal === 0 ? 0 : 2.5;
@@ -979,6 +995,10 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
         }
 
         const coords = { lat: latitude, lng: longitude };
+        setSelectedProvince('');
+        setSelectedDistrict('');
+        setSelectedCommune('');
+        setStreetDetail('');
         setUserCoords(coords);
         setLocationSource('gps');
         setLocationConfirmed(true);
@@ -1078,8 +1098,20 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
 
   const handleSelectProvince = (provId) => {
     const prov = CAMBODIA_PROVINCES.find((p) => p.id === provId);
-    if (!prov) return;
+    if (!prov) {
+      setSelectedProvince('');
+      setSelectedDistrict('');
+      setSelectedCommune('');
+      setUserCoords(null);
+      setAddress('');
+      setLocationSource('');
+      setLocationConfirmed(false);
+      setLocationError('');
+      return;
+    }
     setSelectedProvince(prov.id);
+    setSelectedDistrict('');
+    setSelectedCommune('');
     setUserCoords({ lat: prov.lat, lng: prov.lng });
     const provName = lang === 'km' ? prov.nameKm : prov.nameEn;
     const full = streetDetail.trim() ? `${streetDetail.trim()}, ${provName}, Cambodia` : `${provName}, Cambodia`;
@@ -1092,6 +1124,9 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
   };
 
   const handleSelectChip = (chip) => {
+    setSelectedProvince(chip.provinceId || '');
+    setSelectedDistrict('');
+    setSelectedCommune('');
     setUserCoords({ lat: chip.lat, lng: chip.lng });
     const full = streetDetail.trim() ? `${streetDetail.trim()}, ${chip.value}` : chip.value;
     setAddress(full);
@@ -1103,11 +1138,60 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
     notify(lang === 'km' ? `📍 បានជ្រើសរើសទីតាំង៖ ${label}` : `📍 Selected location: ${label}`, 'success', 2000);
   };
 
+  const handleSelectDistrict = (districtId) => {
+    if (!districtId) {
+      setSelectedDistrict('');
+      setSelectedCommune('');
+      handleSelectProvince(selectedProvince);
+      return;
+    }
+
+    const province = CAMBODIA_PROVINCES.find((item) => item.id === selectedProvince);
+    const district = selectedProvinceAdmin?.districts.find((item) => item.id === districtId);
+    if (!province || !district) return;
+
+    setSelectedDistrict(district.id);
+    setSelectedCommune('');
+    setUserCoords(null);
+    setAddress([streetDetail.trim(), district.name, province.nameEn, 'Cambodia'].filter(Boolean).join(', '));
+    setLocationSource('preset');
+    setLocationConfirmed(true);
+    setLocationError('');
+    setShowMap(true);
+  };
+
+  const handleSelectCommune = (communeId) => {
+    if (!communeId) {
+      handleSelectDistrict(selectedDistrict);
+      return;
+    }
+
+    const province = CAMBODIA_PROVINCES.find((item) => item.id === selectedProvince);
+    const commune = selectedDistrictAdmin?.communes.find((item) => item.id === communeId);
+    if (!province || !selectedDistrictAdmin || !commune) return;
+
+    setSelectedCommune(commune.id);
+    setUserCoords(null);
+    setAddress([
+      streetDetail.trim(),
+      commune.name,
+      selectedDistrictAdmin.name,
+      province.nameEn,
+      'Cambodia',
+    ].filter(Boolean).join(', '));
+    setLocationSource('preset');
+    setLocationConfirmed(true);
+    setLocationError('');
+    setShowMap(true);
+  };
+
   const handleStreetDetailChange = (val) => {
     setStreetDetail(val);
     if (locationConfirmed && address) {
-      const parts = address.split(', ');
-      const base = parts.length > 1 ? parts.slice(1).join(', ') : address;
+      const previousStreetDetail = streetDetail.trim();
+      const base = previousStreetDetail && address.startsWith(`${previousStreetDetail}, `)
+        ? address.slice(previousStreetDetail.length + 2)
+        : address;
       if (val.trim()) {
         setAddress(`${val.trim()}, ${base}`);
       } else {
@@ -1158,6 +1242,8 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
       setLocationConfirmed(Boolean(savedLocation));
       setLocationSource(savedLocation?.source || '');
       setSelectedProvince(savedLocation?.province || '');
+      setSelectedDistrict(savedLocation?.district || '');
+      setSelectedCommune(savedLocation?.commune || '');
       setStreetDetail(savedLocation?.streetDetail || '');
       setLocationError('');
     }
@@ -1167,19 +1253,19 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
     if (
       open &&
       locationConfirmed &&
-      address.trim() &&
-      Number.isFinite(userCoords?.lat) &&
-      Number.isFinite(userCoords?.lng)
+      address.trim()
     ) {
       saveCheckoutLocation({
         address,
         coords: userCoords,
         source: locationSource,
         province: selectedProvince,
+        district: selectedDistrict,
+        commune: selectedCommune,
         streetDetail,
       });
     }
-  }, [open, locationConfirmed, address, userCoords, locationSource, selectedProvince, streetDetail]);
+  }, [open, locationConfirmed, address, userCoords, locationSource, selectedProvince, selectedDistrict, selectedCommune, streetDetail]);
 
   // Client-side EMVCo NBC KHQR generator fallback
   const generateKhqrClient = (amt, curr = 'USD', billNo = null) => {
@@ -1781,7 +1867,7 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
                     value={selectedProvince}
                     onChange={(e) => handleSelectProvince(e.target.value)}
                   >
-                    <option value="">{lang === 'km' ? '-- ជ្រើសរើសខេត្ត ឬរាជធានី (២៥ ខេត្ត/ក្រុង) --' : '-- Select Province / City (25 Provinces) --'}</option>
+                    <option value="">{lang === 'km' ? '-- ជ្រើសរើសខេត្ត ឬរាជធានី (២៤ ខេត្ត + ភ្នំពេញ) --' : '-- Select Province / City (24 Provinces + Phnom Penh) --'}</option>
                     {CAMBODIA_PROVINCES.map((p) => (
                       <option key={p.id} value={p.id}>
                         {lang === 'km' ? `${p.nameKm} (${p.nameEn})` : `${p.nameEn} (${p.nameKm})`}
@@ -1790,26 +1876,79 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
                   </select>
                 </div>
 
-                {/* Popular Area Quick Chips */}
-                <div className="map-quick-chips" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
-                  <span style={{ fontSize: 11, color: 'var(--text-muted)', alignSelf: 'center', fontWeight: 600 }}>
-                    {lang === 'km' ? 'តំបន់ពេញនិយម:' : 'Popular Areas:'}
-                  </span>
-                  {POPULAR_CAMBODIA_CHIPS.map((chip) => {
-                    const label = lang === 'km' ? chip.labelKm : chip.labelEn;
-                    const isSelected = address.includes(chip.labelEn) || address.includes(chip.labelKm);
-                    return (
-                      <button
-                        key={chip.labelEn}
-                        type="button"
-                        className={`map-chip-btn ${isSelected ? 'active' : ''}`}
-                        onClick={() => handleSelectChip(chip)}
+                {selectedProvince && (
+                  <>
+                    <div className="cambodia-select-row" style={{ marginBottom: 10 }}>
+                      <label htmlFor="checkout-district-select" style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 4, display: 'block' }}>
+                        🏘️ {t.districtLabel}
+                      </label>
+                      <select
+                        id="checkout-district-select"
+                        className="form-control cambodia-province-select"
+                        value={selectedDistrict}
+                        onChange={(e) => handleSelectDistrict(e.target.value)}
                       >
-                        {label}
-                      </button>
-                    );
-                  })}
-                </div>
+                        <option value="">{t.selectDistrictPlaceholder}</option>
+                        {selectedProvinceDistricts.map((district) => (
+                          <option key={district.id} value={district.id}>{district.name}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {selectedDistrictAdmin && (
+                      <div className="cambodia-select-row" style={{ marginBottom: 10 }}>
+                        <label htmlFor="checkout-commune-select" style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 4, display: 'block' }}>
+                          {`🏡 ${t.communeLabel}`}
+                        </label>
+                        <select
+                          id="checkout-commune-select"
+                          className="form-control cambodia-province-select"
+                          value={selectedCommune}
+                          onChange={(e) => handleSelectCommune(e.target.value)}
+                        >
+                          <option value="">{t.selectCommunePlaceholder}</option>
+                          {selectedDistrictCommunes.map((commune) => (
+                            <option key={commune.id} value={commune.id}>{commune.name}</option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+
+                    <div className="checkout-location-attribution">
+                      {t.administrativeDataLabel}{' '}
+                      <a href={cambodiaAdminLocations.sourceUrl} target="_blank" rel="noopener noreferrer">
+                        {cambodiaAdminLocations.source}
+                      </a>
+                      {' · '}
+                      <a href={cambodiaAdminLocations.licenseUrl} target="_blank" rel="noopener noreferrer">
+                        {cambodiaAdminLocations.license}
+                      </a>
+                    </div>
+                  </>
+                )}
+
+                {/* Popular Area Quick Chips */}
+                {visibleProvinceChips.length > 0 && (
+                  <div className="map-quick-chips" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
+                    <span style={{ fontSize: 11, color: 'var(--text-muted)', alignSelf: 'center', fontWeight: 600 }}>
+                      {lang === 'km' ? 'តំបន់ពេញនិយម:' : 'Popular Areas:'}
+                    </span>
+                    {visibleProvinceChips.map((chip) => {
+                      const label = lang === 'km' ? chip.labelKm : chip.labelEn;
+                      const isSelected = address.includes(chip.labelEn) || address.includes(chip.labelKm);
+                      return (
+                        <button
+                          key={chip.labelEn}
+                          type="button"
+                          className={`map-chip-btn ${isSelected ? 'active' : ''}`}
+                          onClick={() => handleSelectChip(chip)}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
 
                 {/* Specific House / Street / Landmark Input */}
                 <div className="street-detail-wrap" style={{ position: 'relative', marginBottom: 10 }}>
