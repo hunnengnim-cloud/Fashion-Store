@@ -899,6 +899,35 @@ export function isLocationInCambodia(addressText, coords) {
   return cambodiaKeywords.some((k) => lower.includes(k));
 }
 
+const CHECKOUT_LOCATION_STORAGE_KEY = 'cs_checkout_location';
+
+const readSavedCheckoutLocation = () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CHECKOUT_LOCATION_STORAGE_KEY) || 'null');
+    if (
+      saved &&
+      typeof saved.address === 'string' &&
+      saved.address.trim() &&
+      Number.isFinite(saved.coords?.lat) &&
+      Number.isFinite(saved.coords?.lng)
+    ) {
+      return saved;
+    }
+  } catch {
+    // Ignore invalid saved location data.
+  }
+
+  return null;
+};
+
+const saveCheckoutLocation = (location) => {
+  try {
+    localStorage.setItem(CHECKOUT_LOCATION_STORAGE_KEY, JSON.stringify(location));
+  } catch {
+    // Location persistence is optional when storage is unavailable.
+  }
+};
+
 /* ── 5. Checkout Modal (Bakong KHQR + COD + Orders Sync) ── */
 export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOpenOrders, lang: customLang }) {
   const lang = customLang || getLang();
@@ -1119,19 +1148,38 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
   useEffect(() => {
     if (open) {
       const current = getUser();
+      const savedLocation = readSavedCheckoutLocation();
       setName(current?.name || '');
       setPhone(current?.phone || '');
       setQrData(null);
       setSuccessOrder(null);
-      setAddress('');
-      setUserCoords(null);
-      setLocationConfirmed(false);
-      setLocationSource('');
-      setSelectedProvince('');
-      setStreetDetail('');
+      setAddress(savedLocation?.address || '');
+      setUserCoords(savedLocation?.coords || null);
+      setLocationConfirmed(Boolean(savedLocation));
+      setLocationSource(savedLocation?.source || '');
+      setSelectedProvince(savedLocation?.province || '');
+      setStreetDetail(savedLocation?.streetDetail || '');
       setLocationError('');
     }
   }, [open]);
+
+  useEffect(() => {
+    if (
+      open &&
+      locationConfirmed &&
+      address.trim() &&
+      Number.isFinite(userCoords?.lat) &&
+      Number.isFinite(userCoords?.lng)
+    ) {
+      saveCheckoutLocation({
+        address,
+        coords: userCoords,
+        source: locationSource,
+        province: selectedProvince,
+        streetDetail,
+      });
+    }
+  }, [open, locationConfirmed, address, userCoords, locationSource, selectedProvince, streetDetail]);
 
   // Client-side EMVCo NBC KHQR generator fallback
   const generateKhqrClient = (amt, curr = 'USD', billNo = null) => {
