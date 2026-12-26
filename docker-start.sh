@@ -91,7 +91,7 @@ php artisan view:clear   2>&1 || true
 php artisan storage:link 2>&1 || true
 
 echo "==> Migrations..."
-php artisan migrate --force 2>&1 || true
+php artisan migrate --force || exit 1
 
 echo "==> Seeding..."
 php artisan db:seed --class=RolesAndPermissionsSeeder --force 2>&1 || true

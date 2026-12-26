@@ -1,7 +1,7 @@
 <?php
 
+use App\Models\UploadedImage;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Storage;
 
 /*
 |--------------------------------------------------------------------------
@@ -16,14 +16,26 @@ use Illuminate\Support\Facades\Storage;
 
 Route::get('/uploads/{filename}', function (string $filename) {
     $file = basename($filename);
-    $imageDisk = Storage::disk('product_images');
 
-    foreach (array_unique([
-        $imageDisk->path($file),
+    $uploadedImage = UploadedImage::query()->where('filename', $file)->first();
+    if ($uploadedImage !== null) {
+        $imageContents = base64_decode($uploadedImage->image_data, true);
+        if ($imageContents === false) {
+            throw new UnexpectedValueException('Stored product image data is invalid.');
+        }
+
+        return response($imageContents, 200, [
+            'Content-Type' => $uploadedImage->mime_type,
+            'Cache-Control' => 'public, max-age=31536000',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    foreach ([
         public_path('uploads/'.$file),
         storage_path('app/public/uploads/'.$file),
         storage_path('app/uploads/'.$file),
-    ]) as $path) {
+    ] as $path) {
         if (file_exists($path) && is_file($path)) {
             return response()->file($path, [
                 'Content-Type' => @mime_content_type($path) ?: 'image/jpeg',

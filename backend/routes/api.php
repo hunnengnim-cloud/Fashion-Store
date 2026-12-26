@@ -17,6 +17,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Models\SiteContent;
+use App\Models\UploadedImage;
 use App\Models\User;
 use App\Models\Wishlist;
 use App\Models\WishlistItem;
@@ -1185,10 +1186,11 @@ Route::prefix('v1')->group(function (): void {
 
                     $file = $request->file('image');
                     $filename = time().'_'.uniqid().'.'.$file->extension();
-
-                    if ($file->storeAs('', $filename, 'product_images') === false) {
-                        throw new RuntimeException('The product image could not be stored.');
-                    }
+                    UploadedImage::query()->create([
+                        'filename' => $filename,
+                        'mime_type' => $file->getMimeType(),
+                        'image_data' => base64_encode($file->get()),
+                    ]);
 
                     $relativeUrl = '/uploads/'.$filename;
 
