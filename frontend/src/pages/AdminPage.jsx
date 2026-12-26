@@ -214,12 +214,24 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
   const [savingHero, setSavingHero] = useState(false);
 
   // ── Inventory Management States (Stock In, Stock Out, Transfer, Return) ──
-  const [invSubTab, setInvSubTab] = useState('catalog'); // 'catalog' | 'movements'
+  const [invSubTab, setInvSubTab] = useState('catalog'); // 'catalog' | 'allstock' | 'movements'
   const [invMovements, setInvMovements] = useState(() => getInventoryMovements());
   const [invMovementFilter, setInvMovementFilter] = useState('all');
   const [invSearch, setInvSearch] = useState('');
   const [invCategoryFilter, setInvCategoryFilter] = useState('all');
   const [invHealthFilter, setInvHealthFilter] = useState('all');
+  const [asSearch, setAsSearch] = useState('');
+  const [asCatFilter, setAsCatFilter] = useState('all');
+  const [asStatusFilter, setAsStatusFilter] = useState('all');
+
+  useEffect(() => {
+    if (activeTab === 'inventory' && invSubTab === 'allstock') {
+      document.getElementById('inventory-all-stock-content')?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+    }
+  }, [activeTab, invSubTab]);
 
   // Inventory Operation Modal
   const [invModalOpen, setInvModalOpen] = useState(false);
@@ -3635,7 +3647,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
 
               {/* 6 Core Inventory Operations Hero Grid */}
               <div style={{ marginBottom: 24 }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+                <div className="inventory-operations-heading">
                   <div>
                     <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: 'var(--text-primary)' }}>
                       ⚡ {t.inventory.heroOpsTitle}
@@ -3644,9 +3656,18 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                       {t.inventory.heroOpsSub}
                     </div>
                   </div>
+                  <button
+                    type="button"
+                    className="inventory-report-shortcut"
+                    onClick={() => setInvSubTab('allstock')}
+                  >
+                    <span aria-hidden="true">📊</span>
+                    <span>{lang === 'km' ? 'របាយការណ៍ស្តុក' : 'All Stock Report'}</span>
+                    <span aria-hidden="true">→</span>
+                  </button>
                 </div>
 
-                <div className="inv-operations-grid" style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}>
+                <div className="inv-operations-grid">
                   {/* ── Stock In ── */}
                   <div className="inv-op-card stock-in" onClick={() => handleOpenInventoryModal('stock_in')}>
                     <div className="inv-op-icon">📥</div>
@@ -3969,10 +3990,6 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                   return { ...p, stockIn, stockOut, sellableReturns, damagedReturns, newlyDamaged, openingSellable, currentSellable, currentDamaged, totalPhysical };
                 });
 
-                const [asSearch, setAsSearch] = React.useState('');
-                const [asCatFilter, setAsCatFilter] = React.useState('all');
-                const [asStatusFilter, setAsStatusFilter] = React.useState('all');
-
                 const filtered = allStockRows.filter(r => {
                   const matchQ = !asSearch || r.name?.toLowerCase().includes(asSearch.toLowerCase()) || r.sku?.toLowerCase().includes(asSearch.toLowerCase());
                   const matchC = asCatFilter === 'all' || r.cat === asCatFilter;
@@ -3997,7 +4014,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                 };
 
                 return (
-                  <div>
+                  <div id="inventory-all-stock-content" className="inventory-all-stock-content">
                     {/* Summary KPI Cards */}
                     <div className="react-kpi-grid" style={{ marginBottom: 20 }}>
                       <div className="admin-kpi-modern">

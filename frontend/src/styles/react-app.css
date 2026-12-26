@@ -12994,9 +12994,58 @@ body {
 
 .inv-operations-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
   margin-bottom: 24px;
+}
+
+.inventory-operations-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.inventory-report-shortcut {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 42px;
+  padding: 0 15px;
+  border: 1px solid rgba(197, 160, 89, 0.35);
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(197, 160, 89, 0.15), rgba(197, 160, 89, 0.04));
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(120, 90, 35, 0.08);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.inventory-report-shortcut:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent, #c9a96e);
+  box-shadow: 0 7px 18px rgba(120, 90, 35, 0.14);
+}
+
+.inventory-report-shortcut:focus-visible {
+  outline: 2px solid var(--accent, #c9a96e);
+  outline-offset: 3px;
+}
+
+[data-theme="dark"] .inventory-report-shortcut {
+  background: linear-gradient(135deg, rgba(200, 169, 106, 0.2), rgba(200, 169, 106, 0.08));
+  border-color: rgba(200, 169, 106, 0.38);
+  color: #f8fafc;
+}
+
+.inventory-all-stock-content {
+  scroll-margin-top: 96px;
 }
 
 .inv-op-card {
@@ -13439,7 +13488,7 @@ body {
   line-height: 1.4;
 }
 
-/* Sub-tabs switcher (Catalog vs Movements History) */
+/* Inventory views: catalog, all-stock report, and movement history */
 .inv-subtabs-wrap {
   display: flex;
   align-items: center;
@@ -13945,6 +13994,15 @@ body {
 }
 
 @media (max-width: 640px) {
+  .inventory-operations-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .inventory-report-shortcut {
+    width: 100%;
+  }
+
   .admin-modal-overlay {
     padding: 0 !important;
     align-items: flex-end !important;

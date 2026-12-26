@@ -157,7 +157,7 @@ export default function App() {
 
   return (
     <ErrorBoundary>
-      <FallingStarsSnow theme={theme} />
+      {route.view !== 'admin' && <FallingStarsSnow theme={theme} />}
       {route.view === 'admin' && <AdminPage theme={theme} onToggleTheme={toggleTheme} onNavigate={navigate} />}
       {route.view === 'admin-login' && <AuthPage onNavigate={navigate} adminOnly={true} />}
       {route.view === 'login' && <AuthPage onNavigate={navigate} adminOnly={false} />}
