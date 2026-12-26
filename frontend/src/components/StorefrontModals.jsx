@@ -4,6 +4,7 @@ import {
   api,
   formatKHR,
   formatUSD,
+  generateOrderNumber,
   getLang,
   getOrders,
   getUser,
@@ -1195,7 +1196,7 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
   };
 
   const finalizeOrder = async (paymentLabel, method = 'cod') => {
-    const orderNum = `ORD-${Date.now().toString().slice(-8)}`;
+    const orderNum = generateOrderNumber();
     const nowStr = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
     const isCod = method === 'cod' || paymentLabel.toLowerCase().includes('cash');
 

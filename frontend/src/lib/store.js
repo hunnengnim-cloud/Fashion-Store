@@ -790,6 +790,17 @@ export function getOrders() {
   return [];
 }
 
+export function generateOrderNumber() {
+  const sequenceNumbers = getOrders()
+    .map((order) => {
+      const match = /^ORD-(\d{4})$/.exec(order?.num || '');
+      return match ? Number(match[1]) : 0;
+    });
+  const nextSequence = Math.max(0, ...sequenceNumbers) + 1;
+
+  return `ORD-${String(nextSequence).padStart(4, '0')}`;
+}
+
 export function saveOrders(list) {
   try {
     const validList = Array.isArray(list) ? list.map((o) => normalizeOrder(o)) : [];
