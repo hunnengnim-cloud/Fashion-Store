@@ -75,10 +75,6 @@ return new class extends Migration
             $table->index('status');
             $table->index('created_at');
             $table->index(['product_variant_id', 'created_at']);
-            $table->index(['product_variant_id', 'location_id', 'created_at'],
-                'inv_mov_variant_loc_created_idx')
-                ->algorithm('btree')
-            ;
         });
 
         // ── 4. Inventory Transfers (2-step state machine) ─────────
