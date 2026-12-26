@@ -203,21 +203,6 @@ export function QuickViewModal({ product, isWishlisted, onToggleWishlist, onClos
                   <span>SKU: {product.sku || 'CS-FSH-001'}</span>
                 </div>
               </div>
-              {productImages.length > 1 && (
-                <div className="qv-image-thumbnails">
-                  {productImages.map((image, index) => (
-                    <button
-                      key={`${image.url}-${index}`}
-                      type="button"
-                      className={activeImage === image.url ? 'is-active' : ''}
-                      onClick={() => setActiveImage(image.url)}
-                      aria-label={`${lang === 'km' ? 'រូបភាព' : 'Image'} ${index + 1}`}
-                    >
-                      <img src={image.url} alt="" />
-                    </button>
-                  ))}
-                </div>
-              )}
             </div>
 
             {/* Right Details */}
@@ -291,6 +276,22 @@ export function QuickViewModal({ product, isWishlisted, onToggleWishlist, onClos
                           ))}
                         </div>
                       </div>
+                    ))}
+                  </div>
+                )}
+
+                {productImages.length > 1 && (
+                  <div className="qv-image-thumbnails">
+                    {productImages.map((image, index) => (
+                      <button
+                        key={`${image.url}-${index}`}
+                        type="button"
+                        className={activeImage === image.url ? 'is-active' : ''}
+                        onClick={() => setActiveImage(image.url)}
+                        aria-label={`${lang === 'km' ? 'រូបភាព' : 'Image'} ${index + 1}`}
+                      >
+                        <img src={image.url} alt="" />
+                      </button>
                     ))}
                   </div>
                 )}
