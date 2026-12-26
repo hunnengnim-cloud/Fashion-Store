@@ -15,6 +15,7 @@ class TelegramOrderImageTest extends TestCase
             'services.telegram.chat_id' => '123456',
         ]);
 
+        Http::preventStrayRequests();
         Http::fake([
             '*/sendPhoto' => Http::response([
                 'ok' => true,
@@ -25,6 +26,8 @@ class TelegramOrderImageTest extends TestCase
         $result = app(TelegramService::class)->sendOrderReceipt([
             'id' => 'ORDER-001',
             'name' => 'Customer',
+            'phone' => '+855 12 345 678',
+            'address' => '#24B, St. 240 & Phnom Penh',
             'total' => 25,
             'items' => [
                 [
@@ -39,7 +42,9 @@ class TelegramOrderImageTest extends TestCase
 
         $this->assertTrue($result['ok']);
         Http::assertSent(fn ($request) => str_contains($request->url(), '/sendPhoto')
-            && $request['photo'] === 'https://example.com/shirt.jpg');
+            && $request['photo'] === 'https://example.com/shirt.jpg'
+            && str_contains($request['caption'], '<code>+855 12 345 678</code>')
+            && str_contains($request['caption'], '#24B, St. 240 &amp; Phnom Penh'));
     }
 
     public function test_photo_failure_falls_back_to_send_message(): void

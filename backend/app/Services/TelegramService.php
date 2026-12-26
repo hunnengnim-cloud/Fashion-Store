@@ -159,6 +159,9 @@ class TelegramService
         $total = (float) ($order['total'] ?? 0);
         $size = trim((string) ($item['size'] ?? ''));
         $color = trim((string) ($item['color'] ?? ''));
+        $phone = htmlspecialchars((string) ($order['phone'] ?? 'N/A'), ENT_QUOTES, 'UTF-8');
+        $address = trim((string) ($order['address'] ?? ''));
+        $address = htmlspecialchars($address !== '' ? $address : 'Phnom Penh, Cambodia', ENT_QUOTES, 'UTF-8');
 
         $details = [];
         if ($size !== '') {
@@ -171,6 +174,8 @@ class TelegramService
         return "🛍️ <b>FASHION STORE ORDER</b>\n"
             .'📦 <b>Order ID:</b> <code>#'.htmlspecialchars((string) ($order['id'] ?? ''), ENT_QUOTES, 'UTF-8')."</code>\n"
             .'👤 <b>Customer:</b> '.htmlspecialchars((string) ($order['name'] ?? ''), ENT_QUOTES, 'UTF-8')."\n"
+            ."📞 <b>Phone:</b> <code>{$phone}</code>\n"
+            ."📍 <b>Delivery Address:</b> {$address}\n"
             .'🛒 <b>Product:</b> '.htmlspecialchars((string) ($item['name'] ?? 'Fashion Product'), ENT_QUOTES, 'UTF-8')."\n"
             .($details !== [] ? '▫️ '.implode(' · ', $details)."\n" : '')
             .'▫️ <b>Quantity:</b> '.$quantity."\n"
