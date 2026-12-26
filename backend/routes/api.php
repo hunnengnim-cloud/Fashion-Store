@@ -416,6 +416,8 @@ Route::prefix('v1')->group(function (): void {
                 $requestedQuantities[$key] = ($requestedQuantities[$key] ?? 0) + (int) $item['qty'];
             }
 
+            $stockOutMovements = [];
+            $movementTimestamp = now();
             foreach ($requestedQuantities as $key => $quantity) {
                 $productIndex = null;
                 foreach ($catalogProducts as $index => $product) {
@@ -450,10 +452,41 @@ Route::prefix('v1')->group(function (): void {
                     ]);
                 }
 
-                $catalogProducts[$productIndex]['stock'] = $availableStock - $quantity;
+                $stockAfter = $availableStock - $quantity;
+                $catalogProducts[$productIndex]['stock'] = $stockAfter;
+                $catalogProduct = $catalogProducts[$productIndex];
+
+                $stockOutMovements[] = [
+                    'id' => 'MOV-'.hash('sha256', $normalized['num'].'|'.$key),
+                    'type' => 'stock_out',
+                    'sku' => (string) ($catalogProduct['sku'] ?? ''),
+                    'productName' => (string) ($catalogProduct['name'] ?? ''),
+                    'productImage' => (string) ($catalogProduct['image'] ?? $catalogProduct['product_image'] ?? ''),
+                    'qty' => $quantity,
+                    'quantity_change' => -$quantity,
+                    'stockBefore' => $availableStock,
+                    'stockAfter' => $stockAfter,
+                    'stock_before' => $availableStock,
+                    'stock_after' => $stockAfter,
+                    'reference' => $normalized['num'],
+                    'location' => 'Customer Purchase',
+                    'reason' => 'Customer purchase',
+                    'timestamp' => $movementTimestamp->toIso8601String(),
+                    'dateStr' => $movementTimestamp->format('M j, Y · h:i A'),
+                    'user' => $normalized['customer']['name'] !== '' ? $normalized['customer']['name'] : 'Customer',
+                ];
             }
 
             SiteContent::setValue('catalog_products', $catalogProducts);
+
+            $inventoryMovements = SiteContent::getValue('inventory_movements', []);
+            if (! is_array($inventoryMovements)) {
+                $inventoryMovements = [];
+            }
+            SiteContent::setValue(
+                'inventory_movements',
+                array_slice(array_values(array_merge($stockOutMovements, $inventoryMovements)), 0, 500)
+            );
 
             $orders = array_values(array_filter($orders, fn ($o) => ($o['num'] ?? null) !== $normalized['num']));
             array_unshift($orders, $normalized);

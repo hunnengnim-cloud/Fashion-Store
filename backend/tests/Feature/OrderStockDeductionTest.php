@@ -29,6 +29,16 @@ class OrderStockDeductionTest extends TestCase
 
         $products = SiteContent::getValue('catalog_products', []);
         $this->assertSame(7, $products[0]['stock']);
+
+        $movements = SiteContent::getValue('inventory_movements', []);
+        $this->assertCount(1, $movements);
+        $this->assertSame('stock_out', $movements[0]['type']);
+        $this->assertSame('SKU-001', $movements[0]['sku']);
+        $this->assertSame(3, $movements[0]['qty']);
+        $this->assertSame(-3, $movements[0]['quantity_change']);
+        $this->assertSame(10, $movements[0]['stockBefore']);
+        $this->assertSame(7, $movements[0]['stockAfter']);
+        $this->assertSame('ORDER-001', $movements[0]['reference']);
     }
 
     public function test_repeating_the_same_order_does_not_deduct_stock_twice(): void
@@ -49,9 +59,11 @@ class OrderStockDeductionTest extends TestCase
 
         $products = SiteContent::getValue('catalog_products', []);
         $orders = SiteContent::getValue('store_orders', []);
+        $movements = SiteContent::getValue('inventory_movements', []);
 
         $this->assertSame(7, $products[0]['stock']);
         $this->assertCount(1, $orders);
+        $this->assertCount(1, $movements);
     }
 
     public function test_order_is_rejected_when_stock_is_insufficient(): void
@@ -72,9 +84,11 @@ class OrderStockDeductionTest extends TestCase
 
         $products = SiteContent::getValue('catalog_products', []);
         $orders = SiteContent::getValue('store_orders', []);
+        $movements = SiteContent::getValue('inventory_movements', []);
 
         $this->assertSame(2, $products[0]['stock']);
         $this->assertSame([], $orders);
+        $this->assertSame([], $movements);
     }
 
     public function test_order_snapshots_the_selected_product_image(): void
