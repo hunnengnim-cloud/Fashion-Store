@@ -1145,52 +1145,6 @@ body {
   min-width: 0 !important;
 }
 
-.product-card-size-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
-}
-
-.product-card-size-group {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-}
-
-.product-card-size-group > span {
-  flex-shrink: 0;
-  color: var(--text-muted);
-  font-size: 9px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  line-height: 22px;
-}
-
-.product-card-size-group > div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.product-card-size-group > div > span {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 27px;
-  height: 22px;
-  padding: 0 7px;
-  border: 1px solid rgba(212, 175, 55, 0.26);
-  border-radius: 999px;
-  background: rgba(212, 175, 55, 0.08);
-  color: var(--text-secondary);
-  font-size: 10px;
-  font-weight: 750;
-}
-
 .product-card-brand {
   font-size: 10px !important;
   font-weight: 700 !important;
@@ -10513,52 +10467,6 @@ body {
     margin-top: auto !important;
     margin-bottom: 0 !important;
     gap: 6px !important;
-  }
-
-  .product-card-size-list {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin-top: 10px;
-    padding-top: 10px;
-    border-top: 1px solid var(--border);
-  }
-
-  .product-card-size-group {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-  }
-
-  .product-card-size-group > span {
-    flex-shrink: 0;
-    color: var(--text-muted);
-    font-size: 9px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    line-height: 22px;
-  }
-
-  .product-card-size-group > div {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-  }
-
-  .product-card-size-group > div > span {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 27px;
-    height: 22px;
-    padding: 0 7px;
-    border: 1px solid rgba(212, 175, 55, 0.26);
-    border-radius: 999px;
-    background: rgba(212, 175, 55, 0.08);
-    color: var(--text-secondary);
-    font-size: 10px;
-    font-weight: 750;
   }
 
   .price-current {

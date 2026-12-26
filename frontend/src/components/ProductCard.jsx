@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { formatKHR, formatUSD, getLang } from '../lib/store';
-import { getProductSizeGroups } from '../lib/productSizes';
 import { getProductCoverImage } from '../lib/productImages';
 import { HeartIcon } from './Icons';
 
@@ -19,7 +18,6 @@ export default function ProductCard({
       ? Math.round(((product.price - product.sale_price) / product.price) * 100)
       : 0;
   const activePrice = product.sale_price || product.price;
-  const sizeGroups = getProductSizeGroups(product);
   const coverImage = getProductCoverImage(product);
 
   return (
@@ -114,20 +112,6 @@ export default function ProductCard({
           <span className="price-khr-pill">{formatKHR(activePrice)}</span>
         </div>
 
-        {sizeGroups.length > 0 && (
-          <div className="product-card-size-list" aria-label={lang === 'km' ? 'ទំហំដែលអាចជ្រើសរើស' : 'Available sizes'}>
-            {sizeGroups.map((group) => (
-              <div key={group.id} className="product-card-size-group">
-                <span>{group.label}</span>
-                <div>
-                  {group.selected.map((value) => (
-                    <span key={`${group.id}:${value}`}>{value}</span>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
       </div>
     </div>
   );
