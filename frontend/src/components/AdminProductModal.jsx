@@ -5,7 +5,9 @@ import { normalizeAvailableSizes, SIZE_GROUPS } from '../lib/productSizes';
 import { normalizeProductImages } from '../lib/productImages';
 
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
-const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/bmp', 'image/avif'];
+const ALLOWED_IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'avif'];
+const IMAGE_FILE_ACCEPT = '.jpg,.jpeg,.png,.webp,.gif,.bmp,.avif,image/jpeg,image/png,image/webp,image/gif,image/bmp,image/avif';
 const DEFAULT_PRODUCT_IMAGE = 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=600&q=80';
 
 const createGalleryId = () => `gallery-${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -23,7 +25,7 @@ const isValidImageFile = (file) => {
   const extension = file.name?.toLowerCase().split('.').pop();
   return file.type
     ? ALLOWED_IMAGE_TYPES.includes(file.type)
-    : ['jpg', 'jpeg', 'png', 'webp'].includes(extension);
+    : ALLOWED_IMAGE_EXTENSIONS.includes(extension);
 };
 
 const validateImageUrl = (value) => {
@@ -161,7 +163,9 @@ export default function AdminProductModal({ open, editingProduct, existingSkus, 
   const addFiles = async (files, replaceId = '') => {
     const validFiles = Array.from(files || []).filter((file) => {
       if (!isValidImageFile(file)) {
-        setImageError(currentLang === 'km' ? 'អនុញ្ញាតតែ JPG, JPEG, PNG ឬ WEBP ប៉ុណ្ណោះ។' : 'Only JPG, JPEG, PNG, or WEBP files are allowed.');
+        setImageError(currentLang === 'km'
+          ? 'អនុញ្ញាតតែរូបភាព JPG, PNG, WEBP, GIF, BMP ឬ AVIF ប៉ុណ្ណោះ។'
+          : 'Choose a JPG, PNG, WEBP, GIF, BMP, or AVIF image.');
         return false;
       }
       if (file.size > MAX_IMAGE_SIZE) {
@@ -473,13 +477,15 @@ export default function AdminProductModal({ open, editingProduct, existingSkus, 
                   <div className="product-image-dropzone-icon">🖼️</div>
                   <div>
                     <strong>{currentLang === 'km' ? 'ទម្លាក់រូបភាពទីនេះ' : 'Drop images here'}</strong>
-                    <span>{currentLang === 'km' ? 'JPG, JPEG, PNG, WEBP · អតិបរមា 5MB' : 'JPG, JPEG, PNG, WEBP · 5MB max'}</span>
+                    <span>{currentLang === 'km'
+                      ? 'JPG, JPEG, PNG, WEBP, GIF, BMP, AVIF · អតិបរមា 5MB'
+                      : 'JPG, JPEG, PNG, WEBP, GIF, BMP, AVIF · 5MB max'}</span>
                   </div>
                   <label className="product-image-add-btn">
                     + {currentLang === 'km' ? 'បន្ថែមរូបភាព' : 'Add Images'}
                     <input
                       type="file"
-                      accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                      accept={IMAGE_FILE_ACCEPT}
                       multiple
                       style={{ display: 'none' }}
                       onChange={(e) => {
@@ -565,7 +571,7 @@ export default function AdminProductModal({ open, editingProduct, existingSkus, 
                           ↻
                           <input
                             type="file"
-                            accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                            accept={IMAGE_FILE_ACCEPT}
                             style={{ display: 'none' }}
                             onChange={(e) => {
                               addFiles(e.target.files, item.id);
@@ -598,7 +604,7 @@ export default function AdminProductModal({ open, editingProduct, existingSkus, 
                     <strong>{currentLang === 'km' ? 'បន្ថែមទៀត' : 'Add more'}</strong>
                     <input
                       type="file"
-                      accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                      accept={IMAGE_FILE_ACCEPT}
                       multiple
                       style={{ display: 'none' }}
                       onChange={(e) => {

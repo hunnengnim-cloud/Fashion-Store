@@ -1180,11 +1180,11 @@ Route::prefix('v1')->group(function (): void {
 
                 Route::post('upload', function (Request $request): JsonResponse {
                     $request->validate([
-                        'image' => 'required|image|mimes:jpeg,png,jpg,webp,gif|max:8192',
+                        'image' => 'required|image|mimes:jpeg,png,jpg,webp,gif,bmp,avif|max:8192',
                     ]);
 
                     $file = $request->file('image');
-                    $filename = time().'_'.uniqid().'.'.$file->getClientOriginalExtension();
+                    $filename = time().'_'.uniqid().'.'.$file->extension();
 
                     // Save directly to public/uploads for instant web server serving
                     $publicDir = public_path('uploads');
