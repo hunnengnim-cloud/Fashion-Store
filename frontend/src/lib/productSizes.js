@@ -2,6 +2,7 @@ export const SIZE_GROUPS = [
   { id: 'letters', label: 'Letters', values: ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL'] },
   { id: 'kids', label: 'Years', values: ['1-2Y', '3-4Y', '5-6Y', '7-8Y', '9-10Y', '11-12Y', '13-14Y'] },
   { id: 'shoes', label: 'Number', values: ['35', '36', '37', '38', '39', '40', '41', '42', '43', '44', '45'] },
+  { id: 'weight', label: 'Weight', values: ['40 kg', '45 kg', '50 kg', '55 kg', '60 kg', '65 kg', '70 kg', '75 kg', '80 kg', '85 kg', '90 kg', '95 kg', '100 kg'] },
 ];
 
 const normalizeGroup = (group, category = '') => {
