@@ -466,12 +466,57 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
   }, [products, invMovements]);
 
   const inventoryReportMovements = useMemo(() => {
-    return {
-      stock_in: invMovements.filter((movement) => movement.type === 'stock_in'),
-      stock_out: invMovements.filter((movement) => movement.type === 'stock_out'),
-      damaged: invMovements.filter((movement) => movement.type === 'damaged'),
+    const buildReportRows = (type) => {
+      const matchingMovements = invMovements.filter((movement) => movement.type === type);
+      const movementRowsByKey = new Map();
+
+      matchingMovements.forEach((movement) => {
+        const key = movement.sku || movement.productName || '';
+        const existing = movementRowsByKey.get(key);
+        const quantity = Math.abs(Number(movement.qty || movement.quantity_change) || 0);
+
+        movementRowsByKey.set(key, {
+          ...existing,
+          productName: movement.productName || existing?.productName || '',
+          sku: movement.sku || existing?.sku || '',
+          quantity: (existing?.quantity || 0) + quantity,
+          lastMovement: existing?.lastMovement || movement,
+        });
+      });
+
+      const productRows = products.map((product) => {
+        const key = product.sku || product.name || '';
+        const movementRow = movementRowsByKey.get(key);
+        movementRowsByKey.delete(key);
+
+        return {
+          id: `${type}-${key || product.id || product.name}`,
+          productName: product.name || movementRow?.productName || '',
+          sku: product.sku || movementRow?.sku || '',
+          quantity: movementRow?.quantity || 0,
+          currentStock: Number(product.stock) || 0,
+          lastMovement: movementRow?.lastMovement,
+        };
+      });
+
+      const movementOnlyRows = [...movementRowsByKey.entries()].map(([key, movementRow]) => ({
+        id: `${type}-${key}`,
+        productName: movementRow.productName,
+        sku: movementRow.sku,
+        quantity: movementRow.quantity,
+        currentStock: movementRow.lastMovement?.stockAfter ?? 0,
+        lastMovement: movementRow.lastMovement,
+      }));
+
+      return [...productRows, ...movementOnlyRows];
     };
-  }, [invMovements]);
+
+    return {
+      stock_in: buildReportRows('stock_in'),
+      stock_out: buildReportRows('stock_out'),
+      damaged: buildReportRows('damaged'),
+    };
+  }, [products, invMovements]);
 
   const topSellingProducts = useMemo(() => {
     return [...products]
@@ -4587,6 +4632,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                               <th>{t.reports.inventoryColDate}</th>
                               <th>{t.reports.inventoryColProduct}</th>
                               <th style={{ textAlign: 'center' }}>{t.reports.inventoryColQty}</th>
+                              <th style={{ textAlign: 'center' }}>{t.reports.inventoryColCurrentStock}</th>
                               <th style={{ textAlign: 'center' }}>{t.reports.inventoryColStock}</th>
                               <th>{t.reports.inventoryColReference}</th>
                             </tr>
@@ -4594,30 +4640,31 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                           <tbody>
                             {reportMovements.length === 0 ? (
                               <tr>
-                                <td colSpan="5" style={{ textAlign: 'center', padding: 28, color: 'var(--text-muted)' }}>
+                                <td colSpan="6" style={{ textAlign: 'center', padding: 28, color: 'var(--text-muted)' }}>
                                   {t.reports.noInventoryMovements}
                                 </td>
                               </tr>
                             ) : (
                               reportMovements.map((movement) => {
-                                const quantity = Math.abs(Number(movement.qty || movement.quantity_change) || 0);
+                                const lastMovement = movement.lastMovement;
 
                                 return (
                                   <tr key={movement.id}>
                                     <td style={{ whiteSpace: 'nowrap', fontSize: 12, color: 'var(--text-muted)' }}>
-                                      {movement.dateStr || movement.timestamp || '—'}
+                                      {lastMovement?.dateStr || lastMovement?.timestamp || '—'}
                                     </td>
                                     <td>
                                       <div style={{ fontWeight: 650, fontSize: 13 }}>{movement.productName || '—'}</div>
                                       <div style={{ fontSize: 11, fontFamily: 'monospace', color: 'var(--text-muted)' }}>{movement.sku || '—'}</div>
                                     </td>
-                                    <td style={{ textAlign: 'center', fontWeight: 800 }}>{quantity}</td>
+                                    <td style={{ textAlign: 'center', fontWeight: 800 }}>{movement.quantity}</td>
+                                    <td style={{ textAlign: 'center', fontWeight: 700 }}>{movement.currentStock}</td>
                                     <td style={{ textAlign: 'center', whiteSpace: 'nowrap', fontSize: 12 }}>
-                                      <span style={{ color: 'var(--text-muted)' }}>{movement.stockBefore ?? '—'}</span>
+                                      <span style={{ color: 'var(--text-muted)' }}>{lastMovement?.stockBefore ?? '—'}</span>
                                       <span style={{ margin: '0 5px', color: 'var(--accent-dark)' }}>➔</span>
-                                      <span style={{ fontWeight: 700 }}>{movement.stockAfter ?? '—'}</span>
+                                      <span style={{ fontWeight: 700 }}>{lastMovement?.stockAfter ?? '—'}</span>
                                     </td>
-                                    <td style={{ fontSize: 12 }}>{movement.reference || '—'}</td>
+                                    <td style={{ fontSize: 12 }}>{lastMovement?.reference || '—'}</td>
                                   </tr>
                                 );
                               })
