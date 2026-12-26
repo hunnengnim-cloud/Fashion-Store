@@ -3932,22 +3932,6 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                                 >
                                   ↩️ {lang === 'km' ? 'បង្វិល' : 'Return'}
                                 </button>
-                                <button
-                                  type="button"
-                                  className="inv-row-op-btn op-damaged"
-                                  onClick={() => handleOpenInventoryModal('damaged', p.sku)}
-                                  title={lang === 'km' ? 'កត់ត្រាទំនិញខូចខាត' : 'Damaged Goods'}
-                                >
-                                  ⚠️ {lang === 'km' ? 'ខូច' : 'Damage'}
-                                </button>
-                                <button
-                                  type="button"
-                                  className="inv-row-op-btn op-count"
-                                  onClick={() => handleOpenInventoryModal('count_stock', p.sku)}
-                                  title={lang === 'km' ? 'រាប់ស្តុកជាក់ស្តែង' : 'Count Stock'}
-                                >
-                                  📝 {lang === 'km' ? 'រាប់' : 'Count'}
-                                </button>
                               </div>
                             </td>
                           </tr>
