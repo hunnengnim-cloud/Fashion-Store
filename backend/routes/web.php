@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 
 /*
 |--------------------------------------------------------------------------
@@ -15,18 +16,22 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/uploads/{filename}', function (string $filename) {
     $file = basename($filename);
-    foreach ([
+    $imageDisk = Storage::disk('product_images');
+
+    foreach (array_unique([
+        $imageDisk->path($file),
         public_path('uploads/'.$file),
         storage_path('app/public/uploads/'.$file),
         storage_path('app/uploads/'.$file),
-    ] as $path) {
+    ]) as $path) {
         if (file_exists($path) && is_file($path)) {
             return response()->file($path, [
-                'Content-Type'  => @mime_content_type($path) ?: 'image/jpeg',
+                'Content-Type' => @mime_content_type($path) ?: 'image/jpeg',
                 'Cache-Control' => 'public, max-age=31536000',
             ]);
         }
     }
+
     return response()->json(['message' => 'Not found'], 404);
 })->where('filename', '[A-Za-z0-9_.\\-]+');
 
