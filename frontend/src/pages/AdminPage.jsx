@@ -465,6 +465,12 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
     };
   }, [products, invMovements]);
 
+  const inventoryReportMovements = useMemo(() => {
+    return invMovements.filter((movement) =>
+      ['stock_in', 'stock_out', 'damaged'].includes(movement.type)
+    );
+  }, [invMovements]);
+
   const topSellingProducts = useMemo(() => {
     return [...products]
       .sort((a, b) => (b.sales || 0) - (a.sales || 0) || (b.rating || 0) - (a.rating || 0))
@@ -4516,6 +4522,97 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
                   <div className="admin-kpi-sub">
                     {t.reports.avgOrderSub.replace('{avg}', orders.length ? formatUSD(totalRevenue / orders.length) : '$0.00')}
                   </div>
+                </div>
+              </div>
+
+              {/* Inventory Movement Report */}
+              <div style={{ marginTop: 24, paddingTop: 18, borderTop: '1px solid var(--border)' }}>
+                <h4 style={{ margin: '0 0 4px', fontSize: 15, fontWeight: 700 }}>
+                  {t.reports.inventoryReportTitle}
+                </h4>
+                <div style={{ marginBottom: 14, fontSize: 12.5, color: 'var(--text-muted)' }}>
+                  {t.reports.inventoryReportSubtitle}
+                </div>
+                <div className="react-kpi-grid">
+                  <div className="admin-kpi-modern">
+                    <div className="admin-kpi-head">
+                      <span className="admin-kpi-label">{t.reports.stockInReport}</span>
+                      <div className="admin-kpi-icon-wrap" style={{ background: 'rgba(16, 185, 129, 0.12)', color: '#059669', borderColor: 'rgba(16, 185, 129, 0.25)' }}>📥</div>
+                    </div>
+                    <div className="admin-kpi-val">{inventorySummary.inCount}</div>
+                    <div className="admin-kpi-sub">{t.reports.unitsRecorded}</div>
+                  </div>
+                  <div className="admin-kpi-modern">
+                    <div className="admin-kpi-head">
+                      <span className="admin-kpi-label">{t.reports.stockOutReport}</span>
+                      <div className="admin-kpi-icon-wrap" style={{ background: 'rgba(239, 68, 68, 0.12)', color: '#dc2626', borderColor: 'rgba(239, 68, 68, 0.25)' }}>📤</div>
+                    </div>
+                    <div className="admin-kpi-val">{inventorySummary.outCount}</div>
+                    <div className="admin-kpi-sub">{t.reports.unitsRecorded}</div>
+                  </div>
+                  <div className="admin-kpi-modern">
+                    <div className="admin-kpi-head">
+                      <span className="admin-kpi-label">{t.reports.damagedStockReport}</span>
+                      <div className="admin-kpi-icon-wrap" style={{ background: 'rgba(225, 29, 72, 0.12)', color: '#e11d48', borderColor: 'rgba(225, 29, 72, 0.25)' }}>⚠️</div>
+                    </div>
+                    <div className="admin-kpi-val">{inventorySummary.damagedCount}</div>
+                    <div className="admin-kpi-sub">{t.reports.unitsRecorded}</div>
+                  </div>
+                </div>
+
+                <div style={{ marginTop: 16, overflowX: 'auto' }}>
+                  <table className="react-table">
+                    <thead>
+                      <tr>
+                        <th>{t.reports.inventoryColDate}</th>
+                        <th>{t.reports.inventoryColProduct}</th>
+                        <th>{t.reports.inventoryColType}</th>
+                        <th style={{ textAlign: 'center' }}>{t.reports.inventoryColQty}</th>
+                        <th style={{ textAlign: 'center' }}>{t.reports.inventoryColStock}</th>
+                        <th>{t.reports.inventoryColReference}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {inventoryReportMovements.length === 0 ? (
+                        <tr>
+                          <td colSpan="6" style={{ textAlign: 'center', padding: 28, color: 'var(--text-muted)' }}>
+                            {t.reports.noInventoryMovements}
+                          </td>
+                        </tr>
+                      ) : (
+                        inventoryReportMovements.map((movement) => {
+                          const typeLabel = movement.type === 'stock_in'
+                            ? t.reports.stockInReport
+                            : movement.type === 'stock_out'
+                              ? t.reports.stockOutReport
+                              : t.reports.damagedStockReport;
+                          const quantity = Math.abs(Number(movement.qty || movement.quantity_change) || 0);
+
+                          return (
+                            <tr key={movement.id}>
+                              <td style={{ whiteSpace: 'nowrap', fontSize: 12, color: 'var(--text-muted)' }}>
+                                {movement.dateStr || movement.timestamp || '—'}
+                              </td>
+                              <td>
+                                <div style={{ fontWeight: 650, fontSize: 13 }}>{movement.productName || '—'}</div>
+                                <div style={{ fontSize: 11, fontFamily: 'monospace', color: 'var(--text-muted)' }}>{movement.sku || '—'}</div>
+                              </td>
+                              <td>
+                                <span className={`inv-type-badge badge-type-${movement.type}`}>{typeLabel}</span>
+                              </td>
+                              <td style={{ textAlign: 'center', fontWeight: 800 }}>{quantity}</td>
+                              <td style={{ textAlign: 'center', whiteSpace: 'nowrap', fontSize: 12 }}>
+                                <span style={{ color: 'var(--text-muted)' }}>{movement.stockBefore ?? '—'}</span>
+                                <span style={{ margin: '0 5px', color: 'var(--accent-dark)' }}>➔</span>
+                                <span style={{ fontWeight: 700 }}>{movement.stockAfter ?? '—'}</span>
+                              </td>
+                              <td style={{ fontSize: 12 }}>{movement.reference || '—'}</td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
                 </div>
               </div>
 
