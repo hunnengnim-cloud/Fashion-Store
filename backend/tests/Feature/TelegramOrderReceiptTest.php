@@ -120,6 +120,32 @@ class TelegramOrderReceiptTest extends TestCase
         Http::assertSentCount(0);
     }
 
+    public function test_receipt_endpoint_returns_422_without_exposing_bot_token_when_photo_request_fails(): void
+    {
+        $botToken = 'test-secret-token';
+        config([
+            'services.telegram.bot_token' => $botToken,
+            'services.telegram.chat_id' => '123456',
+        ]);
+
+        Http::preventStrayRequests();
+        Http::fake([
+            'api.telegram.org/*/sendPhoto' => Http::failedConnection(),
+        ]);
+
+        $response = $this->postJson('/api/v1/telegram/send-receipt', [
+            'name' => 'Customer',
+            'total' => 25,
+            'items' => [['name' => 'Blazer', 'image' => 'https://example.com/blazer.jpg']],
+        ]);
+
+        $response->assertUnprocessable()
+            ->assertJsonPath('ok', false)
+            ->assertJsonPath('error', 'Telegram photo request failed.');
+        $this->assertStringNotContainsString($botToken, $response->getContent());
+        Http::assertSentCount(1);
+    }
+
     public function test_multiple_items_with_images_send_one_media_group_alert(): void
     {
         config([
