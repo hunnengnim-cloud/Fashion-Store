@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import AdminProductActivityReport from '../components/AdminProductActivityReport';
 import AdminProductModal from '../components/AdminProductModal';
 import {
   CambodiaFlagIcon,
@@ -317,7 +318,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
 
       const storefrontSync = await api.get('/admin/storefront/sync');
       if (storefrontSync.ok && Array.isArray(storefrontSync.data?.inventory_movements)) {
-        saveInventoryMovements(storefrontSync.data.inventory_movements);
+        saveInventoryMovements(storefrontSync.data.inventory_movements, false);
         setInvMovements(storefrontSync.data.inventory_movements);
       }
 
@@ -4691,6 +4692,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
           {/* ── 6. REPORTS ── */}
           {activeTab === 'reports' && (
             <div className="react-card">
+              <AdminProductActivityReport adminAuthorized={adminAuthorized} t={t.reports} />
               <div className="reports-header-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 18 }}>
                 <div>
                   <h3 style={{ margin: '0 0 4px', fontSize: 18, fontWeight: 800 }}>{t.reports.cardTitle}</h3>

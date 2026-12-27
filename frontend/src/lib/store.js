@@ -982,11 +982,14 @@ export function getInventoryMovements() {
   return DEFAULT_INVENTORY_MOVEMENTS;
 }
 
-export function saveInventoryMovements(list) {
+export function saveInventoryMovements(list, syncRemote = true) {
   try {
     const validList = Array.isArray(list) ? list : [];
     localStorage.setItem(KEYS.INVENTORY_MOVEMENTS, JSON.stringify(validList));
     window.dispatchEvent(new CustomEvent('fashionstore:inventoryMovements', { detail: { movements: validList } }));
+    if (syncRemote) {
+      syncStorefrontToServer({ inventory_movements: validList });
+    }
   } catch {
     // ignore
   }

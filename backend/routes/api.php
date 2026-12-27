@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\Admin\InventoryController;
 use App\Http\Controllers\Api\V1\Admin\InventoryReportController;
+use App\Http\Controllers\Api\V1\Admin\ProductActivityReportController;
 use App\Http\Controllers\Api\V1\Auth\ForgotPasswordController;
 use App\Http\Controllers\Api\V1\Auth\GoogleAuthController;
 use App\Http\Controllers\Api\V1\Auth\LoginController;
@@ -794,6 +795,9 @@ Route::prefix('v1')->group(function (): void {
 
                 Route::get('reports/inventory/all-stock', [InventoryReportController::class, 'allStock'])
                     ->name('reports.inventory.all-stock');
+
+                Route::get('reports/product-activity', [ProductActivityReportController::class, 'index'])
+                    ->name('reports.product-activity');
 
                 // Phase 3 — Products
                 Route::get('products', fn () => response()->json([
