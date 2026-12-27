@@ -614,12 +614,16 @@ export function saveCart(items) {
   window.dispatchEvent(new Event('fashionstore:cart'));
 }
 
-export function addToCart(product, qty = 1, size = 'M', color = 'Default') {
+export function addToCart(product, qty = 1, size = 'M', color = 'Default', selectedImage = '') {
   const items = getCart();
   const pid = product.id ?? product.sku;
   const idx = items.findIndex((i) => i.id === pid && i.size === size && i.color === color);
   if (idx > -1) {
-    items[idx] = { ...items[idx], qty: (items[idx].qty || 1) + qty };
+    items[idx] = {
+      ...items[idx],
+      qty: (items[idx].qty || 1) + qty,
+      image: selectedImage || items[idx].image || product.image,
+    };
   } else {
     items.push({
       id: pid,
@@ -628,7 +632,7 @@ export function addToCart(product, qty = 1, size = 'M', color = 'Default') {
       brand: product.brand || 'Fashion Store KH',
       price: product.price,
       sale_price: product.sale_price,
-      image: product.image,
+      image: selectedImage || product.image,
       category: product.category || normalizeProductCat(product),
       qty,
       size,

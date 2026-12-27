@@ -327,7 +327,7 @@ export function QuickViewModal({ product, isWishlisted, onToggleWishlist, onClos
                     type="button"
                     className="qv-add-bag-pill"
                     onClick={() => {
-                      addToCart(product, qty, size);
+                      addToCart(product, qty, size, 'Default', activeImage || product.image);
                       notify(
                         lang === 'km'
                           ? `បានបន្ថែម ${qty}x "${product.name}" (${size}) ចូលកន្ត្រក! 🛍`
