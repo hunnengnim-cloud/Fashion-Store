@@ -198,7 +198,7 @@ class TelegramService
     protected function sendPhoto(string $chatId, string $photoUrl, string $caption): array
     {
         try {
-            $response = Http::connectTimeout(5)->timeout(30)->post(
+            $response = Http::connectTimeout(5)->timeout(10)->post(
                 "https://api.telegram.org/bot{$this->botToken}/sendPhoto",
                 [
                     'chat_id' => $chatId,
@@ -231,7 +231,7 @@ class TelegramService
         );
 
         try {
-            $response = Http::connectTimeout(5)->timeout(30)->post(
+            $response = Http::connectTimeout(5)->timeout(10)->post(
                 "https://api.telegram.org/bot{$this->botToken}/sendMediaGroup",
                 [
                     'chat_id' => $chatId,
@@ -250,7 +250,7 @@ class TelegramService
     protected function sendMessage(string $chatId, string $message): array
     {
         try {
-            $response = Http::connectTimeout(5)->timeout(30)->post(
+            $response = Http::connectTimeout(5)->timeout(10)->post(
                 "https://api.telegram.org/bot{$this->botToken}/sendMessage",
                 [
                     'chat_id' => $chatId,

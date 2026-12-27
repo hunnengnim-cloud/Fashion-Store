@@ -120,7 +120,7 @@ class TelegramOrderReceiptTest extends TestCase
         Http::assertSentCount(0);
     }
 
-    public function test_receipt_endpoint_returns_422_without_exposing_bot_token_when_photo_request_fails(): void
+    public function test_receipt_endpoint_does_not_expose_bot_token_when_photo_request_fails(): void
     {
         $botToken = 'test-secret-token';
         config([
