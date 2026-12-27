@@ -1,6 +1,66 @@
 import React, { useEffect, useState } from 'react';
 import { api, formatUSD } from '../lib/store';
 
+function ProductReportItem({ name, sku, image, showSku = true }) {
+  return (
+    <span className="product-report-item">
+      <span className="product-report-item-image">
+        <span className="product-report-item-image-placeholder" aria-hidden="true" />
+        {image && (
+          <img
+            src={image}
+            alt=""
+            loading="lazy"
+            onError={(event) => { event.currentTarget.style.display = 'none'; }}
+          />
+        )}
+      </span>
+      <span className="product-report-item-copy">
+        <strong>{name}</strong>
+        {showSku && sku && <small>{sku}</small>}
+      </span>
+    </span>
+  );
+}
+
+function InventoryActivityReport({ title, activities, emptyMessage, t }) {
+  return (
+    <section className="product-report-table-card">
+      <h5>{title}</h5>
+      <div className="product-report-table-wrap">
+        <table className="product-report-table">
+          <thead>
+            <tr>
+              <th>{t.reportDate}</th>
+              <th>{t.reportProduct}</th>
+              <th>{t.reportUnits}</th>
+              <th>{t.reportReference}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {activities.length ? activities.map((activity, index) => (
+              <tr key={`${activity.date}-${activity.sku}-${activity.reference}-${index}`}>
+                <td>{activity.date}</td>
+                <td>
+                  <ProductReportItem
+                    name={activity.product_name}
+                    sku={activity.sku}
+                    image={activity.product_image}
+                  />
+                </td>
+                <td>{Number(activity.quantity || 0).toLocaleString()}</td>
+                <td>{activity.reference || '—'}</td>
+              </tr>
+            )) : (
+              <tr><td colSpan="4" className="product-report-empty">{emptyMessage}</td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
 function localDateInputValue() {
   const now = new Date();
   const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
@@ -67,6 +127,8 @@ export default function AdminProductActivityReport({ adminAuthorized, t }) {
   };
 
   const summary = report?.summary || {};
+  const stockInActivities = (report?.inventory_activity || []).filter((activity) => activity.type === 'stock_in');
+  const damagedActivities = (report?.inventory_activity || []).filter((activity) => activity.type === 'damaged');
 
   return (
     <section className="product-activity-report" aria-labelledby="product-activity-title">
@@ -119,7 +181,7 @@ export default function AdminProductActivityReport({ adminAuthorized, t }) {
             </div>
           </div>
 
-          <div className="product-report-tables">
+          <div className="product-report-tables is-product-sales">
             <section className="product-report-table-card">
               <h5>{t.productsSoldTitle}</h5>
               <div className="product-report-table-wrap">
@@ -135,7 +197,13 @@ export default function AdminProductActivityReport({ adminAuthorized, t }) {
                   <tbody>
                     {report.products_sold?.length ? report.products_sold.map((product) => (
                       <tr key={product.sku || product.product_name}>
-                        <td>{product.product_name}</td>
+                        <td>
+                          <ProductReportItem
+                            name={product.product_name}
+                            image={product.product_image}
+                            showSku={false}
+                          />
+                        </td>
                         <td>{product.sku || '—'}</td>
                         <td>{Number(product.units_sold || 0).toLocaleString()}</td>
                         <td>{formatUSD(Number(product.sales_total || 0))}</td>
@@ -147,43 +215,21 @@ export default function AdminProductActivityReport({ adminAuthorized, t }) {
                 </table>
               </div>
             </section>
+          </div>
 
-            <section className="product-report-table-card">
-              <h5>{t.inventoryActivityTitle}</h5>
-              <div className="product-report-table-wrap">
-                <table className="product-report-table">
-                  <thead>
-                    <tr>
-                      <th>{t.reportDate}</th>
-                      <th>{t.reportType}</th>
-                      <th>{t.reportProduct}</th>
-                      <th>{t.reportUnits}</th>
-                      <th>{t.reportReference}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {report.inventory_activity?.length ? report.inventory_activity.map((activity, index) => (
-                      <tr key={`${activity.date}-${activity.type}-${activity.sku}-${activity.reference}-${index}`}>
-                        <td>{activity.date}</td>
-                        <td>
-                          <span className={`product-report-activity-tag ${activity.type === 'stock_in' ? 'is-stock-in' : 'is-damaged'}`}>
-                            {activity.type === 'stock_in' ? t.stockInQuantity : t.damagedQuantity}
-                          </span>
-                        </td>
-                        <td>
-                          <strong>{activity.product_name}</strong>
-                          {activity.sku && <small>{activity.sku}</small>}
-                        </td>
-                        <td>{Number(activity.quantity || 0).toLocaleString()}</td>
-                        <td>{activity.reference || '—'}</td>
-                      </tr>
-                    )) : (
-                      <tr><td colSpan="5" className="product-report-empty">{t.noInventoryActivity}</td></tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </section>
+          <div className="product-report-tables is-inventory-activity">
+            <InventoryActivityReport
+              title={t.stockInReportTitle || t.stockInQuantity}
+              activities={stockInActivities}
+              emptyMessage={t.noStockInActivity || t.noInventoryActivity}
+              t={t}
+            />
+            <InventoryActivityReport
+              title={t.damagedStockReportTitle || t.damagedQuantity}
+              activities={damagedActivities}
+              emptyMessage={t.noDamagedActivity || t.noInventoryActivity}
+              t={t}
+            />
           </div>
         </>
       ) : null}

@@ -60,10 +60,13 @@ class ProductActivityReportService
                     $productsSold[$productKey] = [
                         'product_name' => $productName,
                         'sku' => $sku,
+                        'product_image' => $this->productImage($item),
                         'units_sold' => 0,
                         'sales_total' => 0.0,
                         'orders' => [],
                     ];
+                } elseif ($productsSold[$productKey]['product_image'] === '') {
+                    $productsSold[$productKey]['product_image'] = $this->productImage($item);
                 }
 
                 $productsSold[$productKey]['units_sold'] += $quantity;
@@ -129,6 +132,7 @@ class ProductActivityReportService
                 'date' => $movementDate,
                 'type' => $reportType,
                 'product_name' => trim((string) ($movement['productName'] ?? $movement['product_name'] ?? '')) ?: 'Unknown product',
+                'product_image' => $this->productImage($movement),
                 'sku' => trim((string) ($movement['sku'] ?? '')),
                 'quantity' => $quantity,
                 'reference' => trim((string) ($movement['reference'] ?? $movement['reference_code'] ?? '')) ?: '—',
@@ -154,6 +158,18 @@ class ProductActivityReportService
             'products_sold' => $productsSold,
             'inventory_activity' => $inventoryRows,
         ];
+    }
+
+    private function productImage(array $record): string
+    {
+        foreach (['productImage', 'product_image', 'image'] as $key) {
+            $image = $record[$key] ?? null;
+            if (is_scalar($image) && trim((string) $image) !== '') {
+                return trim((string) $image);
+            }
+        }
+
+        return '';
     }
 
     private function dateInRange(
