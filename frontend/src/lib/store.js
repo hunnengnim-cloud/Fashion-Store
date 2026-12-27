@@ -614,6 +614,30 @@ export function saveCart(items) {
   window.dispatchEvent(new Event('fashionstore:cart'));
 }
 
+export function updateCartProductImage(product, selectedImage) {
+  if (!selectedImage) {
+    return getCart();
+  }
+
+  const productId = product.id ?? product.sku;
+  let changed = false;
+  const items = getCart().map((item) => {
+    const matchesProduct = item.id === productId || (product.sku && item.sku === product.sku);
+    if (!matchesProduct || item.image === selectedImage) {
+      return item;
+    }
+
+    changed = true;
+    return { ...item, image: selectedImage };
+  });
+
+  if (changed) {
+    saveCart(items);
+  }
+
+  return items;
+}
+
 export function addToCart(product, qty = 1, size = 'M', color = 'Default', selectedImage = '') {
   const items = getCart();
   const pid = product.id ?? product.sku;

@@ -16,6 +16,7 @@ import {
   saveOrders,
   saveProducts,
   saveWishlist,
+  updateCartProductImage,
 } from '../lib/store';
 import cambodiaAdminLocations from '../lib/cambodia-admin-locations.json';
 import { STOREFRONT_T } from '../lib/storefrontTranslations';
@@ -287,7 +288,10 @@ export function QuickViewModal({ product, isWishlisted, onToggleWishlist, onClos
                         key={`${image.url}-${index}`}
                         type="button"
                         className={activeImage === image.url ? 'is-active' : ''}
-                        onClick={() => setActiveImage(image.url)}
+                        onClick={() => {
+                          setActiveImage(image.url);
+                          updateCartProductImage(product, image.url);
+                        }}
                         aria-label={`${lang === 'km' ? 'រូបភាព' : 'Image'} ${index + 1}`}
                       >
                         <img src={image.url} alt="" />
