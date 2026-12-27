@@ -331,9 +331,10 @@ Route::prefix('v1')->group(function (): void {
     };
 
     // ── Place Order Sync (persists storefront orders across all devices) ──
-    Route::post('orders/place', function (Request $request) use ($normalizeStoreOrder): JsonResponse {
+    Route::post('orders/place', function (Request $request, TelegramService $telegram) use ($normalizeStoreOrder): JsonResponse {
         $payload = $request->validate([
             'num' => 'required|string|max:120',
+            'notify_telegram' => 'sometimes|boolean',
             'date' => 'nullable|string|max:120',
             'name' => 'nullable|string|max:255',
             'phone' => 'nullable|string|max:60',
@@ -385,8 +386,9 @@ Route::prefix('v1')->group(function (): void {
         ]);
 
         $normalized = $normalizeStoreOrder($payload);
+        $orderAlreadyPlaced = false;
 
-        $stockUpdates = DB::transaction(function () use ($normalized): array {
+        $stockUpdates = DB::transaction(function () use ($normalized, &$orderAlreadyPlaced): array {
             $ordersRow = SiteContent::query()
                 ->where('key', 'store_orders')
                 ->lockForUpdate()
@@ -398,6 +400,8 @@ Route::prefix('v1')->group(function (): void {
 
             foreach ($orders as $existingOrder) {
                 if (is_array($existingOrder) && ($existingOrder['num'] ?? null) === $normalized['num']) {
+                    $orderAlreadyPlaced = true;
+
                     return [];
                 }
             }
@@ -504,11 +508,84 @@ Route::prefix('v1')->group(function (): void {
             );
         });
 
-        return response()->json([
+        $telegramNotification = null;
+        if ($request->boolean('notify_telegram')) {
+            if ($orderAlreadyPlaced) {
+                $telegramNotification = ['ok' => true, 'skipped' => true];
+            } else {
+                $receiptItems = array_map(
+                    static fn (array $item): array => [
+                        'name' => $item['name'],
+                        'size' => $item['size'],
+                        'color' => $item['color'],
+                        'qty' => $item['qty'],
+                        'price' => $item['price'],
+                        'sale_price' => $item['price'],
+                        'total' => $item['price'] * $item['qty'],
+                        'image' => $item['image'],
+                    ],
+                    $normalized['products']
+                );
+
+                try {
+                    $result = $telegram->sendOrderReceipt([
+                        'id' => $normalized['num'],
+                        'date' => $normalized['date'] !== '' ? $normalized['date'] : $normalized['created_at'],
+                        'name' => $normalized['customer']['name'] !== '' ? $normalized['customer']['name'] : 'Customer',
+                        'phone' => $normalized['customer']['phone'],
+                        'address' => $normalized['customer']['address'],
+                        'google_maps_url' => $normalized['customer']['google_maps_url'],
+                        'items' => $receiptItems,
+                        'subtotal' => $normalized['subtotal'],
+                        'shipping' => $normalized['shipping'],
+                        'total' => $normalized['total'],
+                        'khr_total' => $normalized['khr_total'],
+                        'payment' => $normalized['payment'],
+                        'payment_method' => $normalized['payment_method'],
+                        'status' => $normalized['payment_method'] === 'cod'
+                            ? 'Pending (COD - មិនទាន់បង់ប្រាក់)'
+                            : 'Paid (Bakong KHQR - បានទូទាត់)',
+                        'courier' => $normalized['courier'],
+                        'tracking_number' => $normalized['tracking_number'],
+                    ]);
+
+                    $wasSent = (bool) ($result['ok'] ?? false);
+                    if (! $wasSent) {
+                        Log::warning('Telegram order notification was not delivered.', [
+                            'order_id' => $normalized['num'],
+                            'reason' => $result['error'] ?? $result['message'] ?? 'Unknown error',
+                        ]);
+                    }
+
+                    $telegramNotification = [
+                        'ok' => $wasSent,
+                        'skipped' => (bool) ($result['skipped'] ?? false),
+                        'error' => $wasSent ? null : 'Telegram notification failed.',
+                    ];
+                } catch (Throwable $exception) {
+                    Log::error('Telegram order notification failed after order placement.', [
+                        'order_id' => $normalized['num'],
+                        'exception' => $exception::class,
+                    ]);
+
+                    $telegramNotification = [
+                        'ok' => false,
+                        'error' => 'Telegram notification failed.',
+                    ];
+                }
+            }
+        }
+
+        $response = [
             'ok' => true,
             'order' => $normalized,
             'stock_updates' => $stockUpdates,
-        ]);
+        ];
+        if ($telegramNotification !== null) {
+            $response['telegram_notification'] = $telegramNotification;
+        }
+
+        return response()->json($response);
     })->name('orders.place');
 
     // ── Bakong KHQR Payment Gateway ──────────────────────────────

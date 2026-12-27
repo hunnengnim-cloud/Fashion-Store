@@ -1402,6 +1402,7 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
       courier: newOrder.courier || 'J&T Express 🚚',
       tracking_number: newOrder.tracking_number || null,
       created_at: newOrder.created_at,
+      notify_telegram: true,
     }, false);
 
     if (!placement.ok || placement.data?.ok !== true) {
@@ -1432,58 +1433,11 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
     const existingOrders = getOrders();
     saveOrders([newOrder, ...existingOrders]);
 
-    // Rich product items with actual purchase prices and subtotals
-    const receiptItems = newOrder.products.map((p) => {
-      const unitPrice = Number(p.price || 0);
-      const qty = Number(p.qty || 1);
-      return {
-        name: p.name || 'Fashion Product',
-        size: p.size || 'M',
-        color: p.color || '',
-        qty: qty,
-        price: unitPrice,
-        sale_price: unitPrice,
-        total: unitPrice * qty,
-        image: p.image || '',
-      };
-    });
-
-    // ── Send Telegram order receipt notification to admin ──
-    // Only sends when order has real customer name, positive total, and actual items
-    try {
-      const telegramResponse = await api.post(
-        '/telegram/send-receipt',
-        {
-          id: orderNum,
-          date: `${nowStr} · ${new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}`,
-          name: newOrder.customer.name,
-          phone: newOrder.customer.phone,
-          address: address,
-          google_maps_url: mapsLink,
-          items: receiptItems,
-          subtotal: total,
-          shipping: 0,
-          total,
-          khr_total: khrTotal,
-          payment: newOrder.payment,
-          payment_method: newOrder.payment_method,
-          status: isCod ? 'Pending (COD - មិនទាន់បង់ប្រាក់)' : 'Paid (Bakong KHQR - បានទូទាត់)',
-          courier: newOrder.courier,
-          tracking_number: newOrder.tracking_number,
-        },
-        false
-      );
-      if (!telegramResponse.ok || telegramResponse.data?.ok !== true) {
-        console.error('Telegram order receipt was not delivered.', {
-          orderId: orderNum,
-          status: telegramResponse.status,
-          error: telegramResponse.data?.error || telegramResponse.data?.message || 'Unknown notification error',
-        });
-      }
-    } catch (error) {
-      console.error('Telegram order receipt request failed unexpectedly.', {
+    const telegramNotification = placement.data?.telegram_notification;
+    if (!telegramNotification?.ok && !telegramNotification?.skipped) {
+      console.error('Telegram order receipt was not delivered.', {
         orderId: orderNum,
-        error,
+        error: telegramNotification?.error || 'No notification status returned',
       });
     }
 
