@@ -52,8 +52,9 @@ printf 'BCRYPT_ROUNDS=12\n'                  >> $ENV
 printf 'FRONTEND_URL=%s\n' "${APP_URL:-https://fashion-store1234.onrender.com}" >> $ENV
 printf 'SANCTUM_STATEFUL_DOMAINS=fashion-store1234.onrender.com\n' >> $ENV
 printf 'GOOGLE_CLIENT_ID=%s\n' "${GOOGLE_CLIENT_ID:-412750580225-apke00777tp5t6g2e3q1f8223jevkfeq.apps.googleusercontent.com}" >> $ENV
-printf 'TELEGRAM_BOT_TOKEN=%s\n' "${TELEGRAM_BOT_TOKEN:-8914044934:AAHYn5I5loQlw7L0CQv-TNbU5I8GdIkq2w8}" >> $ENV
-printf 'TELEGRAM_CHAT_ID=%s\n' "${TELEGRAM_CHAT_ID:-8039165243}" >> $ENV
+printf 'TELEGRAM_BOT_TOKEN=%s\n' "${TELEGRAM_BOT_TOKEN:-}" >> $ENV
+printf 'TELEGRAM_CHAT_ID=%s\n' "${TELEGRAM_CHAT_ID:-}" >> $ENV
+printf 'TELEGRAM_BOT_USERNAME=%s\n' "${TELEGRAM_BOT_USERNAME:-}" >> $ENV
 printf 'MAIL_MAILER=smtp\n'                  >> $ENV
 printf 'MAIL_HOST=smtp.gmail.com\n'          >> $ENV
 printf 'MAIL_PORT=587\n'                     >> $ENV
@@ -62,6 +63,10 @@ printf 'MAIL_USERNAME=%s\n' "${MAIL_USERNAME:-hunnengnim@gmail.com}" >> $ENV
 printf 'MAIL_PASSWORD=%s\n' "${MAIL_PASSWORD:-finkaeqlsfxiomlk}" >> $ENV
 printf 'MAIL_FROM_ADDRESS=%s\n' "${MAIL_FROM_ADDRESS:-hunnengnim@gmail.com}" >> $ENV
 printf 'MAIL_FROM_NAME="Fashion Store"\n'    >> $ENV
+
+if [ -z "${TELEGRAM_BOT_TOKEN:-}" ] || [ -z "${TELEGRAM_CHAT_ID:-}" ]; then
+  echo "==> WARNING: Telegram order notifications require TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID."
+fi
 
 # Database
 if [ "$USE_PGSQL" = "1" ]; then

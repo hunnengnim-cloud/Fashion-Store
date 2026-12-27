@@ -43,9 +43,9 @@ return [
     ],
 
     'telegram' => [
-        'bot_token' => env('TELEGRAM_BOT_TOKEN', '8914044934:AAHYn5I5loQlw7L0CQv-TNbU5I8GdIkq2w8'),
-        'chat_id' => env('TELEGRAM_CHAT_ID', '8039165243'),
-        'bot_username' => env('TELEGRAM_BOT_USERNAME', 'ClothingOnlineShop_bot'),
+        'bot_token' => env('TELEGRAM_BOT_TOKEN', ''),
+        'chat_id' => env('TELEGRAM_CHAT_ID', ''),
+        'bot_username' => env('TELEGRAM_BOT_USERNAME', ''),
     ],
 
 ];

@@ -15,9 +15,9 @@ class TelegramService
 
     public function __construct()
     {
-        $this->botToken = (string) config('services.telegram.bot_token', '8914044934:AAHYn5I5loQlw7L0CQv-TNbU5I8GdIkq2w8');
-        $this->chatId = (string) config('services.telegram.chat_id', '8039165243');
-        $this->botUsername = (string) config('services.telegram.bot_username', 'ClothingOnlineShop_bot');
+        $this->botToken = trim((string) config('services.telegram.bot_token', ''));
+        $this->chatId = trim((string) config('services.telegram.chat_id', ''));
+        $this->botUsername = trim((string) config('services.telegram.bot_username', ''));
     }
 
     // ── Helper: does a string contain real characters (not empty / whitespace / "." only)? ──
@@ -104,11 +104,15 @@ class TelegramService
                 'message' => 'Skipped: built message is empty or contains only dots/separators.'];
         }
 
+        if ($this->botToken === '') {
+            Log::error('Telegram: TELEGRAM_BOT_TOKEN is not configured.');
+
+            return ['ok' => false, 'message' => 'Telegram bot token is not configured.'];
+        }
+
         // ── Resolve chat ID (always from config — never from getUpdates) ──
         $chatId = $this->resolveChatId();
         if (! $chatId) {
-            Log::warning('Telegram: no chat_id configured.');
-
             return ['ok' => false, 'message' => 'No chat_id configured.'];
         }
 
@@ -206,7 +210,7 @@ class TelegramService
 
             return $this->telegramResponse($response, 'photo');
         } catch (\Throwable $e) {
-            Log::error('Telegram sendPhoto exception: '.$e->getMessage());
+            Log::error('Telegram sendPhoto exception: '.str_replace($this->botToken, '[redacted]', $e->getMessage()));
 
             return ['ok' => false, 'error' => $e->getMessage()];
         }
@@ -237,7 +241,7 @@ class TelegramService
 
             return $this->telegramResponse($response, 'media_group');
         } catch (\Throwable $e) {
-            Log::error('Telegram sendMediaGroup exception: '.$e->getMessage());
+            Log::error('Telegram sendMediaGroup exception: '.str_replace($this->botToken, '[redacted]', $e->getMessage()));
 
             return ['ok' => false, 'error' => $e->getMessage()];
         }
@@ -259,7 +263,7 @@ class TelegramService
 
             return $this->telegramResponse($response, 'message');
         } catch (\Throwable $e) {
-            Log::error('Telegram sendMessage exception: '.$e->getMessage());
+            Log::error('Telegram sendMessage exception: '.str_replace($this->botToken, '[redacted]', $e->getMessage()));
 
             return ['ok' => false, 'error' => $e->getMessage()];
         }
@@ -456,7 +460,7 @@ class TelegramService
         // NOTE: getUpdates has been intentionally removed to prevent the bot
         // from accidentally consuming pending "." or empty messages from users
         // who typed something to the bot, which then got forwarded as a notification.
-        Log::warning('Telegram: TELEGRAM_CHAT_ID is not configured. Set it in .env to enable notifications.');
+        Log::error('Telegram: TELEGRAM_CHAT_ID is not configured. Set it in the deployment environment to enable notifications.');
 
         return null;
     }
