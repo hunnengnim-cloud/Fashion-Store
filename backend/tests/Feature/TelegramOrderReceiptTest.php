@@ -8,7 +8,7 @@ use Tests\TestCase;
 
 class TelegramOrderReceiptTest extends TestCase
 {
-    public function test_single_item_order_with_image_sends_only_the_official_receipt(): void
+    public function test_single_item_order_with_image_sends_one_photo_alert(): void
     {
         config([
             'services.telegram.bot_token' => 'test-token',
@@ -51,15 +51,16 @@ class TelegramOrderReceiptTest extends TestCase
 
         $this->assertTrue($result['ok']);
         Http::assertSentCount(1);
-        Http::assertSent(fn ($request) => str_contains($request->url(), '/sendMessage')
-            && str_contains($request['text'], 'FASHION STORE — OFFICIAL RECEIPT')
-            && str_contains($request['text'], 'Shirt')
-            && str_contains($request['text'], '<code>+855 12 345 678</code>')
-            && str_contains($request['text'], '#24B, St. 240 &amp; Phnom Penh')
-            && str_contains($request['text'], '🗺️ <b>Map Location:</b> <a href="https://www.google.com/maps?q=11.5,104.9&amp;z=15">📍 View on Google Maps</a>'));
+        Http::assertSent(fn ($request) => str_contains($request->url(), '/sendPhoto')
+            && $request['photo'] === 'https://example.com/shirt.jpg'
+            && str_contains($request['caption'], 'FASHION STORE ORDER')
+            && str_contains($request['caption'], 'Shirt')
+            && str_contains($request['caption'], '<code>+855 12 345 678</code>')
+            && str_contains($request['caption'], '#24B, St. 240 &amp; Phnom Penh')
+            && str_contains($request['caption'], '🗺️ <b>Map Location:</b> 📍 <a href="https://www.google.com/maps?q=11.5,104.9&amp;z=15">View on Google Maps</a>'));
     }
 
-    public function test_multiple_items_with_images_send_only_one_official_receipt(): void
+    public function test_multiple_items_with_images_send_one_media_group_alert(): void
     {
         config([
             'services.telegram.bot_token' => 'test-token',
@@ -104,9 +105,43 @@ class TelegramOrderReceiptTest extends TestCase
 
         $this->assertTrue($result['ok']);
         Http::assertSentCount(1);
+        Http::assertSent(fn ($request) => str_contains($request->url(), '/sendMediaGroup')
+            && count($request['media']) === 2
+            && str_contains($request['media'][0]['caption'], 'FASHION STORE ORDER'));
+    }
+
+    public function test_order_without_images_sends_the_text_receipt(): void
+    {
+        config([
+            'services.telegram.bot_token' => 'test-token',
+            'services.telegram.chat_id' => '123456',
+        ]);
+
+        Http::preventStrayRequests();
+        Http::fake([
+            '*/sendMessage' => Http::response([
+                'ok' => true,
+                'result' => ['message_id' => 12, 'chat' => ['id' => 123456]],
+            ]),
+        ]);
+
+        $result = app(TelegramService::class)->sendOrderReceipt([
+            'id' => 'ORDER-003',
+            'name' => 'Customer',
+            'total' => 25,
+            'items' => [
+                [
+                    'name' => 'Shirt',
+                    'qty' => 1,
+                    'price' => 25,
+                ],
+            ],
+        ]);
+
+        $this->assertTrue($result['ok']);
+        Http::assertSentCount(1);
         Http::assertSent(fn ($request) => str_contains($request->url(), '/sendMessage')
             && str_contains($request['text'], 'FASHION STORE — OFFICIAL RECEIPT')
-            && str_contains($request['text'], 'Shirt')
-            && str_contains($request['text'], 'Pants'));
+            && str_contains($request['text'], 'Shirt'));
     }
 }
