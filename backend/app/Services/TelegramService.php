@@ -206,7 +206,7 @@ class TelegramService
                 $image = url($image);
             }
 
-            if (! filter_var($image, FILTER_VALIDATE_URL) || ! str_starts_with(strtolower($image), 'https://')) {
+            if (! filter_var($image, FILTER_VALIDATE_URL) || ! preg_match('#^https?://#i', $image)) {
                 continue;
             }
 
