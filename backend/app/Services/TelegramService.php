@@ -118,10 +118,24 @@ class TelegramService
 
         $imageUrls = $this->resolveItemImageUrls($items);
         if (count($imageUrls) > 1) {
-            return $this->sendMediaGroup($chatId, $imageUrls, $this->buildPhotoCaption($order));
+            $photoResult = $this->sendMediaGroup($chatId, $imageUrls, $this->buildPhotoCaption($order));
+            if ($photoResult['ok'] || ! ($photoResult['retry_as_text'] ?? false)) {
+                return $photoResult;
+            }
+
+            Log::warning('Telegram rejected order photos; retrying the order alert as text.');
+
+            return $this->sendMessage($chatId, $message);
         }
         if (count($imageUrls) === 1) {
-            return $this->sendPhoto($chatId, $imageUrls[0], $this->buildPhotoCaption($order));
+            $photoResult = $this->sendPhoto($chatId, $imageUrls[0], $this->buildPhotoCaption($order));
+            if ($photoResult['ok'] || ! ($photoResult['retry_as_text'] ?? false)) {
+                return $photoResult;
+            }
+
+            Log::warning('Telegram rejected the order photo; retrying the order alert as text.');
+
+            return $this->sendMessage($chatId, $message);
         }
 
         return $this->sendMessage($chatId, $message);
@@ -176,7 +190,14 @@ class TelegramService
                 continue;
             }
 
-            $image = trim((string) ($item['product_image'] ?? $item['image'] ?? ''));
+            $image = '';
+            foreach (['product_image', 'selected_image', 'image', 'productImage'] as $key) {
+                $candidate = $item[$key] ?? null;
+                if (is_scalar($candidate) && trim((string) $candidate) !== '') {
+                    $image = trim((string) $candidate);
+                    break;
+                }
+            }
             if ($image === '') {
                 continue;
             }
@@ -208,7 +229,12 @@ class TelegramService
                 ]
             );
 
-            return $this->telegramResponse($response, 'photo');
+            $result = $this->telegramResponse($response, 'photo');
+            if (! $result['ok']) {
+                $result['retry_as_text'] = true;
+            }
+
+            return $result;
         } catch (\Throwable $e) {
             Log::error('Telegram sendPhoto exception: '.str_replace($this->botToken, '[redacted]', $e->getMessage()));
 
@@ -239,7 +265,12 @@ class TelegramService
                 ]
             );
 
-            return $this->telegramResponse($response, 'media_group');
+            $result = $this->telegramResponse($response, 'media_group');
+            if (! $result['ok']) {
+                $result['retry_as_text'] = true;
+            }
+
+            return $result;
         } catch (\Throwable $e) {
             Log::error('Telegram sendMediaGroup exception: '.str_replace($this->botToken, '[redacted]', $e->getMessage()));
 

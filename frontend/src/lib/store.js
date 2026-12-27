@@ -623,12 +623,12 @@ export function updateCartProductImage(product, selectedImage) {
   let changed = false;
   const items = getCart().map((item) => {
     const matchesProduct = item.id === productId || (product.sku && item.sku === product.sku);
-    if (!matchesProduct || item.image === selectedImage) {
+    if (!matchesProduct || (item.image === selectedImage && item.product_image === selectedImage)) {
       return item;
     }
 
     changed = true;
-    return { ...item, image: selectedImage };
+    return { ...item, image: selectedImage, product_image: selectedImage };
   });
 
   if (changed) {
@@ -643,12 +643,15 @@ export function addToCart(product, qty = 1, size = 'M', color = 'Default', selec
   const pid = product.id ?? product.sku;
   const idx = items.findIndex((i) => i.id === pid && i.size === size && i.color === color);
   if (idx > -1) {
+    const image = selectedImage || items[idx].product_image || items[idx].image || product.image;
     items[idx] = {
       ...items[idx],
       qty: (items[idx].qty || 1) + qty,
-      image: selectedImage || items[idx].image || product.image,
+      image,
+      product_image: image,
     };
   } else {
+    const image = selectedImage || product.product_image || product.image;
     items.push({
       id: pid,
       sku: product.sku,
@@ -656,7 +659,8 @@ export function addToCart(product, qty = 1, size = 'M', color = 'Default', selec
       brand: product.brand || 'Fashion Store KH',
       price: product.price,
       sale_price: product.sale_price,
-      image: selectedImage || product.image,
+      image,
+      product_image: image,
       category: product.category || normalizeProductCat(product),
       qty,
       size,

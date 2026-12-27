@@ -332,7 +332,7 @@ Route::prefix('v1')->group(function (): void {
     };
 
     // ── Place Order Sync (persists storefront orders across all devices) ──
-    Route::post('orders/place', function (Request $request) use ($normalizeStoreOrder): JsonResponse {
+    Route::post('orders/place', function (Request $request, TelegramService $telegram) use ($normalizeStoreOrder): JsonResponse {
         $payload = $request->validate([
             'num' => 'required|string|max:120',
             'date' => 'nullable|string|max:120',
@@ -387,7 +387,8 @@ Route::prefix('v1')->group(function (): void {
 
         $normalized = $normalizeStoreOrder($payload);
 
-        $stockUpdates = DB::transaction(function () use ($normalized): array {
+        $orderWasCreated = false;
+        $stockUpdates = DB::transaction(function () use ($normalized, &$orderWasCreated): array {
             $ordersRow = SiteContent::query()
                 ->where('key', 'store_orders')
                 ->lockForUpdate()
@@ -495,6 +496,7 @@ Route::prefix('v1')->group(function (): void {
             $orders = array_values(array_filter($orders, fn ($o) => ($o['num'] ?? null) !== $normalized['num']));
             array_unshift($orders, $normalized);
             SiteContent::setValue('store_orders', $orders);
+            $orderWasCreated = true;
 
             return array_map(
                 fn (array $movement): array => [
@@ -504,6 +506,27 @@ Route::prefix('v1')->group(function (): void {
                 $stockOutMovements
             );
         });
+
+        if ($orderWasCreated) {
+            $telegram->sendOrderReceipt([
+                'id' => $normalized['num'],
+                'date' => $normalized['date'],
+                'name' => $normalized['name'],
+                'phone' => $normalized['phone'],
+                'address' => $normalized['address'],
+                'google_maps_url' => $normalized['google_maps_url'],
+                'items' => $normalized['products'],
+                'subtotal' => $normalized['subtotal'],
+                'shipping' => $normalized['shipping'],
+                'total' => $normalized['total'],
+                'khr_total' => $normalized['khr_total'],
+                'payment' => $normalized['payment'],
+                'payment_method' => $normalized['payment_method'],
+                'status' => $normalized['status'],
+                'courier' => $normalized['courier'],
+                'tracking_number' => $normalized['tracking_number'],
+            ]);
+        }
 
         return response()->json([
             'ok' => true,
