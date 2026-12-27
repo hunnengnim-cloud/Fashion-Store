@@ -1447,7 +1447,7 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
     // ── Send Telegram order receipt notification to admin ──
     // Only sends when order has real customer name, positive total, and actual items
     try {
-      await api.post(
+      const telegramResponse = await api.post(
         '/telegram/send-receipt',
         {
           id: orderNum,
@@ -1469,8 +1469,18 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
         },
         false
       );
-    } catch {
-      // Telegram failure never blocks checkout
+      if (!telegramResponse.ok || telegramResponse.data?.ok !== true) {
+        console.error('Telegram order receipt was not delivered.', {
+          orderId: orderNum,
+          status: telegramResponse.status,
+          error: telegramResponse.data?.error || telegramResponse.data?.message || 'Unknown notification error',
+        });
+      }
+    } catch (error) {
+      console.error('Telegram order receipt request failed unexpectedly.', {
+        orderId: orderNum,
+        error,
+      });
     }
 
     saveCart([]);
