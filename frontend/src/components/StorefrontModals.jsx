@@ -912,6 +912,27 @@ export function isLocationInCambodia(addressText, coords) {
 }
 
 const CHECKOUT_LOCATION_STORAGE_KEY = 'cs_checkout_location';
+const CHECKOUT_PHONE_STORAGE_KEY = 'cs_checkout_phone';
+
+const readSavedCheckoutPhone = () => {
+  try {
+    return localStorage.getItem(CHECKOUT_PHONE_STORAGE_KEY)?.trim() || '';
+  } catch {
+    return '';
+  }
+};
+
+const saveCheckoutPhone = (phoneNumber) => {
+  try {
+    if (phoneNumber.trim()) {
+      localStorage.setItem(CHECKOUT_PHONE_STORAGE_KEY, phoneNumber);
+    } else {
+      localStorage.removeItem(CHECKOUT_PHONE_STORAGE_KEY);
+    }
+  } catch {
+    // Phone persistence is optional when storage is unavailable.
+  }
+};
 
 const readSavedCheckoutLocation = () => {
   try {
@@ -944,7 +965,7 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
   const t = STOREFRONT_T[lang]?.checkoutModal || STOREFRONT_T.km.checkoutModal;
   const user = getUser();
   const [name, setName] = useState(user?.name || '');
-  const [phone, setPhone] = useState(user?.phone || '');
+  const [phone, setPhone] = useState(() => readSavedCheckoutPhone() || user?.phone || '');
   const [address, setAddress] = useState('');
   const [userCoords, setUserCoords] = useState(null);
   const [locationConfirmed, setLocationConfirmed] = useState(false);
@@ -1241,7 +1262,7 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
       const current = getUser();
       const savedLocation = readSavedCheckoutLocation();
       setName(current?.name || '');
-      setPhone(current?.phone || '');
+      setPhone(readSavedCheckoutPhone() || current?.phone || '');
       setQrData(null);
       setSuccessOrder(null);
       setAddress(savedLocation?.address || '');
@@ -1770,7 +1791,17 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
               </div>
               <div className="form-group" style={{ marginBottom: 12 }}>
                 <label className="form-label">{t.phoneLabel}</label>
-                <input className="form-control" placeholder={t.phonePlaceholder} value={phone} onChange={(e) => setPhone(e.target.value)} required />
+                <input
+                  className="form-control"
+                  placeholder={t.phonePlaceholder}
+                  value={phone}
+                  onChange={(event) => {
+                    const nextPhone = event.target.value;
+                    setPhone(nextPhone);
+                    saveCheckoutPhone(nextPhone);
+                  }}
+                  required
+                />
               </div>
               {/* Delivery Address & Google Map Location Picker (Mandatory Cambodian Location Selection) */}
               <div
