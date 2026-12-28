@@ -191,9 +191,17 @@ class TelegramOrderReceiptTest extends TestCase
 
         $this->assertTrue($result['ok']);
         Http::assertSentCount(1);
-        Http::assertSent(fn ($request) => str_contains($request->url(), '/sendMediaGroup')
-            && count($request['media']) === 2
-            && str_contains($request['media'][0]['caption'], 'FASHION STORE ORDER'));
+        Http::assertSent(function ($request): bool {
+            if (! str_contains($request->url(), '/sendMediaGroup')) {
+                return false;
+            }
+
+            $media = json_decode((string) $request['media'], true);
+
+            return is_array($media)
+                && count($media) === 2
+                && str_contains($media[0]['caption'] ?? '', 'FASHION STORE ORDER');
+        });
     }
 
     public function test_order_without_images_sends_the_text_receipt(): void

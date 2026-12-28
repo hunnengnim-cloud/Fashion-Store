@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\UploadedImage;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Intervention\Image\Format;
+use Intervention\Image\Interfaces\ImageManagerInterface;
 
 class TelegramService
 {
@@ -14,7 +16,7 @@ class TelegramService
 
     protected string $botUsername;
 
-    public function __construct()
+    public function __construct(protected ImageManagerInterface $imageManager)
     {
         $this->botToken = trim((string) config('services.telegram.bot_token', ''));
         $this->chatId = trim((string) config('services.telegram.chat_id', ''));
@@ -243,6 +245,14 @@ class TelegramService
             }
 
             $result = $this->telegramResponse($response, 'photo');
+            if (! $result['ok'] && $photoAttachment !== null) {
+                $urlResponse = Http::connectTimeout(5)->timeout(10)->post(
+                    "https://api.telegram.org/bot{$this->botToken}/sendPhoto",
+                    [...$parameters, 'photo' => $photoUrl]
+                );
+                $result = $this->telegramResponse($urlResponse, 'photo_url_retry');
+            }
+
             if (! $result['ok']) {
                 $result['retry_as_text'] = true;
             }
@@ -293,9 +303,7 @@ class TelegramService
                 );
             }
 
-            $mediaPayload = $attachments === []
-                ? $media
-                : json_encode($media, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            $mediaPayload = json_encode($media, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
             $response = $request->post(
                 "https://api.telegram.org/bot{$this->botToken}/sendMediaGroup",
                 [
@@ -305,6 +313,28 @@ class TelegramService
             );
 
             $result = $this->telegramResponse($response, 'media_group');
+            if (! $result['ok'] && $attachments !== []) {
+                $urlMedia = [];
+                foreach ($imageUrls as $index => $imageUrl) {
+                    $urlMedia[] = [
+                        'type' => 'photo',
+                        'media' => $imageUrl,
+                        ...($index === 0 && mb_strlen($caption) <= 1024
+                            ? ['caption' => $caption, 'parse_mode' => 'HTML']
+                            : []),
+                    ];
+                }
+
+                $urlResponse = Http::connectTimeout(5)->timeout(10)->post(
+                    "https://api.telegram.org/bot{$this->botToken}/sendMediaGroup",
+                    [
+                        'chat_id' => $chatId,
+                        'media' => json_encode($urlMedia, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+                    ]
+                );
+                $result = $this->telegramResponse($urlResponse, 'media_group_url_retry');
+            }
+
             if (! $result['ok']) {
                 $result['retry_as_text'] = true;
             }
@@ -346,11 +376,7 @@ class TelegramService
                 return null;
             }
 
-            return [
-                'contents' => $imageContents,
-                'filename' => $uploadedImage->filename,
-                'mime_type' => $uploadedImage->mime_type,
-            ];
+            return $this->jpegAttachment($imageContents, $uploadedImage->filename);
         }
 
         $urlParts = parse_url($imageUrl);
@@ -385,19 +411,31 @@ class TelegramService
             return null;
         }
 
-        $extension = match ($mimeType) {
-            'image/jpeg' => 'jpg',
-            'image/png' => 'png',
-            'image/webp' => 'webp',
-            'image/avif' => 'avif',
-            'image/gif' => 'gif',
-            default => 'img',
-        };
+        return $this->jpegAttachment($imageContents, 'selected-product-image');
+    }
+
+    /**
+     * @return array{contents: string, filename: string, mime_type: string}|null
+     */
+    protected function jpegAttachment(string $imageContents, string $sourceFilename): ?array
+    {
+        try {
+            $jpegContents = $this->imageManager
+                ->decodeBinary($imageContents)
+                ->encodeUsingFormat(Format::JPEG, quality: 88);
+        } catch (\Throwable $exception) {
+            Log::warning('Telegram could not convert the selected product image to JPEG.', [
+                'source_filename' => basename($sourceFilename),
+                'exception' => $exception::class,
+            ]);
+
+            return null;
+        }
 
         return [
-            'contents' => $imageContents,
-            'filename' => 'selected-product-image.'.$extension,
-            'mime_type' => $mimeType,
+            'contents' => (string) $jpegContents,
+            'filename' => pathinfo($sourceFilename, PATHINFO_FILENAME).'.jpg',
+            'mime_type' => 'image/jpeg',
         ];
     }
 

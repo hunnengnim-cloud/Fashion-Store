@@ -21,8 +21,10 @@ RUN apk add --no-cache \
     icu-dev \
     libpng-dev \
     libjpeg-turbo-dev \
+    libwebp-dev \
+    libavif-dev \
     freetype-dev \
-    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp --with-avif \
     && docker-php-ext-install pdo pdo_pgsql pdo_sqlite zip gd bcmath intl opcache
 
 # Install Composer
