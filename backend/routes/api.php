@@ -262,7 +262,10 @@ Route::prefix('v1')->group(function (): void {
             if (! is_array($item)) {
                 continue;
             }
-            $image = $resolveOrderItemImage($item['product_image'] ?? $item['image'] ?? null);
+            $selectedImage = $toString($item['selected_image'] ?? null);
+            $image = $resolveOrderItemImage(
+                $selectedImage !== '' ? $selectedImage : ($item['image'] ?? $item['product_image'] ?? null)
+            );
             $products[] = [
                 'name' => $toString($item['name'] ?? null),
                 'sku' => $toString($item['sku'] ?? null),
@@ -270,6 +273,7 @@ Route::prefix('v1')->group(function (): void {
                 'color' => $toString($item['color'] ?? $item['color_name_en'] ?? null),
                 'qty' => max(1, (int) ($item['qty'] ?? 1)),
                 'price' => (float) ($item['price'] ?? $item['sale_price'] ?? 0),
+                'selected_image' => $image,
                 'image' => $image,
                 'product_image' => $image,
             ];
@@ -358,6 +362,7 @@ Route::prefix('v1')->group(function (): void {
             'products.*.color' => 'nullable|string|max:60',
             'products.*.qty' => 'nullable|numeric|min:1',
             'products.*.price' => 'nullable|numeric|min:0',
+            'products.*.selected_image' => 'nullable|string|max:2000',
             'products.*.image' => 'nullable|string|max:2000',
             'products.*.product_image' => 'nullable|string|max:2000',
             'items' => 'nullable|array',
@@ -367,6 +372,7 @@ Route::prefix('v1')->group(function (): void {
             'items.*.color' => 'nullable|string|max:60',
             'items.*.qty' => 'nullable|numeric|min:1',
             'items.*.price' => 'nullable|numeric|min:0',
+            'items.*.selected_image' => 'nullable|string|max:2000',
             'items.*.image' => 'nullable|string|max:2000',
             'items.*.product_image' => 'nullable|string|max:2000',
             'subtotal' => 'nullable|numeric',
@@ -608,6 +614,7 @@ Route::prefix('v1')->group(function (): void {
             'items.*.price' => 'nullable|numeric|min:0',
             'items.*.sale_price' => 'nullable|numeric|min:0',
             'items.*.total' => 'nullable|numeric|min:0',
+            'items.*.selected_image' => 'nullable|string|max:2000',
             'items.*.image' => 'nullable|string|max:2000',
             'items.*.product_image' => 'nullable|string|max:2000',
             'subtotal' => 'nullable|numeric',

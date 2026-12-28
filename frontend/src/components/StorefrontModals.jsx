@@ -1383,7 +1383,7 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
         avatar: user?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&q=80',
       },
       products: safeItems.map((item) => {
-        const selectedImage = item.product_image || item.image || '';
+        const selectedImage = item.selected_image || item.image || item.product_image || '';
 
         return {
           name: item.name,
@@ -1392,6 +1392,7 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
           color: item.color || '',
           qty: item.qty || 1,
           price: Number(item.sale_price || item.price || 0),
+          selected_image: selectedImage,
           image: selectedImage,
           product_image: selectedImage,
         };

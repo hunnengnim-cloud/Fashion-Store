@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\UploadedImage;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -191,7 +192,7 @@ class TelegramService
             }
 
             $image = '';
-            foreach (['product_image', 'selected_image', 'image', 'productImage'] as $key) {
+            foreach (['selected_image', 'image', 'product_image', 'productImage'] as $key) {
                 $candidate = $item[$key] ?? null;
                 if (is_scalar($candidate) && trim((string) $candidate) !== '') {
                     $image = trim((string) $candidate);
@@ -219,15 +220,32 @@ class TelegramService
     protected function sendPhoto(string $chatId, string $photoUrl, string $caption): array
     {
         try {
-            $response = Http::connectTimeout(5)->timeout(10)->post(
-                "https://api.telegram.org/bot{$this->botToken}/sendPhoto",
-                [
-                    'chat_id' => $chatId,
-                    'photo' => $photoUrl,
-                    'caption' => mb_substr($caption, 0, 1024),
-                    'parse_mode' => 'HTML',
-                ]
-            );
+            $parameters = [
+                'chat_id' => $chatId,
+                'caption' => mb_substr($caption, 0, 1024),
+                'parse_mode' => 'HTML',
+            ];
+            $request = Http::connectTimeout(5)->timeout(10);
+            $uploadedImage = $this->uploadedImageForUrl($photoUrl);
+
+            if ($uploadedImage !== null) {
+                $imageContents = base64_decode($uploadedImage->image_data, true);
+                if ($imageContents === false) {
+                    return ['ok' => false, 'error' => 'Stored product image data is invalid.', 'retry_as_text' => true];
+                }
+
+                $response = $request->attach(
+                    'photo',
+                    $imageContents,
+                    $uploadedImage->filename,
+                    ['Content-Type' => $uploadedImage->mime_type]
+                )->post("https://api.telegram.org/bot{$this->botToken}/sendPhoto", $parameters);
+            } else {
+                $response = $request->post(
+                    "https://api.telegram.org/bot{$this->botToken}/sendPhoto",
+                    [...$parameters, 'photo' => $photoUrl]
+                );
+            }
 
             $result = $this->telegramResponse($response, 'photo');
             if (! $result['ok']) {
@@ -244,24 +262,57 @@ class TelegramService
 
     protected function sendMediaGroup(string $chatId, array $imageUrls, string $caption): array
     {
-        $media = array_map(
-            fn (string $url, int $index): array => [
-                'type' => 'photo',
-                'media' => $url,
-                ...($index === 0 && mb_strlen($caption) <= 1024
-                    ? ['caption' => $caption, 'parse_mode' => 'HTML']
-                    : []),
-            ],
-            $imageUrls,
-            array_keys($imageUrls)
-        );
-
         try {
-            $response = Http::connectTimeout(5)->timeout(10)->post(
+            $media = [];
+            $attachments = [];
+
+            foreach ($imageUrls as $index => $imageUrl) {
+                $uploadedImage = $this->uploadedImageForUrl($imageUrl);
+                $mediaUrl = $imageUrl;
+
+                if ($uploadedImage !== null) {
+                    $imageContents = base64_decode($uploadedImage->image_data, true);
+                    if ($imageContents === false) {
+                        return ['ok' => false, 'error' => 'Stored product image data is invalid.', 'retry_as_text' => true];
+                    }
+
+                    $attachmentName = 'photo'.$index;
+                    $mediaUrl = 'attach://'.$attachmentName;
+                    $attachments[] = [
+                        'name' => $attachmentName,
+                        'contents' => $imageContents,
+                        'filename' => $uploadedImage->filename,
+                        'mime_type' => $uploadedImage->mime_type,
+                    ];
+                }
+
+                $media[] = [
+                    'type' => 'photo',
+                    'media' => $mediaUrl,
+                    ...($index === 0 && mb_strlen($caption) <= 1024
+                        ? ['caption' => $caption, 'parse_mode' => 'HTML']
+                        : []),
+                ];
+            }
+
+            $request = Http::connectTimeout(5)->timeout(10);
+            foreach ($attachments as $attachment) {
+                $request = $request->attach(
+                    $attachment['name'],
+                    $attachment['contents'],
+                    $attachment['filename'],
+                    ['Content-Type' => $attachment['mime_type']]
+                );
+            }
+
+            $mediaPayload = $attachments === []
+                ? $media
+                : json_encode($media, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            $response = $request->post(
                 "https://api.telegram.org/bot{$this->botToken}/sendMediaGroup",
                 [
                     'chat_id' => $chatId,
-                    'media' => $media,
+                    'media' => $mediaPayload,
                 ]
             );
 
@@ -276,6 +327,23 @@ class TelegramService
 
             return ['ok' => false, 'error' => 'Telegram media group request failed.', 'retry_as_text' => true];
         }
+    }
+
+    protected function uploadedImageForUrl(string $imageUrl): ?UploadedImage
+    {
+        $urlParts = parse_url($imageUrl);
+        $applicationHost = parse_url((string) config('app.url'), PHP_URL_HOST);
+        if (! is_array($urlParts)
+            || ! is_string($applicationHost)
+            || $applicationHost === ''
+            || strcasecmp((string) ($urlParts['host'] ?? ''), $applicationHost) !== 0
+            || ! str_starts_with((string) ($urlParts['path'] ?? ''), '/uploads/')) {
+            return null;
+        }
+
+        $filename = basename(rawurldecode((string) $urlParts['path']));
+
+        return UploadedImage::query()->where('filename', $filename)->first();
     }
 
     protected function sendMessage(string $chatId, string $message): array

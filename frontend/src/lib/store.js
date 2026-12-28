@@ -623,12 +623,21 @@ export function updateCartProductImage(product, selectedImage) {
   let changed = false;
   const items = getCart().map((item) => {
     const matchesProduct = item.id === productId || (product.sku && item.sku === product.sku);
-    if (!matchesProduct || (item.image === selectedImage && item.product_image === selectedImage)) {
+    if (!matchesProduct || (
+      item.selected_image === selectedImage
+      && item.image === selectedImage
+      && item.product_image === selectedImage
+    )) {
       return item;
     }
 
     changed = true;
-    return { ...item, image: selectedImage, product_image: selectedImage };
+    return {
+      ...item,
+      selected_image: selectedImage,
+      image: selectedImage,
+      product_image: selectedImage,
+    };
   });
 
   if (changed) {
@@ -643,10 +652,11 @@ export function addToCart(product, qty = 1, size = 'M', color = 'Default', selec
   const pid = product.id ?? product.sku;
   const idx = items.findIndex((i) => i.id === pid && i.size === size && i.color === color);
   if (idx > -1) {
-    const image = selectedImage || items[idx].product_image || items[idx].image || product.image;
+    const image = selectedImage || items[idx].selected_image || items[idx].image || items[idx].product_image || product.image;
     items[idx] = {
       ...items[idx],
       qty: (items[idx].qty || 1) + qty,
+      selected_image: image,
       image,
       product_image: image,
     };
@@ -659,6 +669,7 @@ export function addToCart(product, qty = 1, size = 'M', color = 'Default', selec
       brand: product.brand || 'Fashion Store KH',
       price: product.price,
       sale_price: product.sale_price,
+      selected_image: image,
       image,
       product_image: image,
       category: product.category || normalizeProductCat(product),
@@ -731,14 +742,20 @@ export function normalizeOrder(raw) {
 
   const products = rawItems
     .filter((item) => item && typeof item === 'object')
-    .map((item) => ({
-      name: str(item.name),
-      size: str(item.size) || 'M',
-      color: str(item.color) || str(item.color_name_en) || str(item.color_name_km),
-      qty: Math.max(1, Number(item.qty || 1)),
-      price: Number(item.price ?? item.sale_price ?? 0),
-      image: str(item.product_image) || str(item.image) || ORDER_ITEM_FALLBACK_IMAGE,
-    }));
+    .map((item) => {
+      const selectedImage = str(item.selected_image) || str(item.image) || str(item.product_image) || ORDER_ITEM_FALLBACK_IMAGE;
+
+      return {
+        name: str(item.name),
+        size: str(item.size) || 'M',
+        color: str(item.color) || str(item.color_name_en) || str(item.color_name_km),
+        qty: Math.max(1, Number(item.qty || 1)),
+        price: Number(item.price ?? item.sale_price ?? 0),
+        selected_image: selectedImage,
+        image: selectedImage,
+        product_image: selectedImage,
+      };
+    });
 
   const payment = str(raw.payment) || 'Cash on Delivery (COD)';
   const paymentLower = payment.toLowerCase();
