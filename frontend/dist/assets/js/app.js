@@ -678,8 +678,6 @@ function toggleTheme() {
 
 /* ── Telegram Order Receipt Service ───────────────────────── */
 const TelegramReceipt = {
-  BOT_TOKEN: '8914044934:AAHYn5I5loQlw7L0CQv-TNbU5I8GdIkq2w8',
-  CHAT_ID: '8039165243',
   BOT_USERNAME: 'ClothingOnlineShop_bot',
 
   hasActualCharacters(value) {
@@ -723,39 +721,11 @@ const TelegramReceipt = {
           return true;
         }
       }
-    } catch (e) {
-      console.warn('Backend Telegram send failed, trying direct Telegram API:', e);
+    } catch (error) {
+      console.warn('Backend Telegram send failed:', error);
     }
 
-    // 2. Direct fallback to Telegram Bot API
-    try {
-      const text = String(this.formatReceipt(orderData) ?? '').trim();
-      const plainText = text.replace(/<[^>]*>/g, '').trim();
-      if (!text || plainText === '.' || !this.hasActualCharacters(plainText)) {
-        console.warn('Telegram send skipped: formatted message is empty or only ".".');
-        return false;
-      }
-      const url = `https://api.telegram.org/bot${this.BOT_TOKEN}/sendMessage`;
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          chat_id: this.CHAT_ID,
-          text: text,
-          parse_mode: 'HTML',
-          disable_web_page_preview: true
-        })
-      });
-      const data = await res.json();
-      if (data && data.ok) {
-        console.log('Telegram order receipt delivered directly to Telegram.');
-        return true;
-      }
-      return false;
-    } catch (err) {
-      console.error('Direct Telegram send error:', err);
-      return false;
-    }
+    return false;
   },
 
   formatReceipt(o) {
