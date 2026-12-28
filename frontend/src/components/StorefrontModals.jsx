@@ -1359,6 +1359,8 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
 
   const finalizeOrder = async (paymentLabel, method = 'cod') => {
     const orderNum = generateOrderNumber();
+    const clientOrderId = globalThis.crypto?.randomUUID?.()
+      || `order-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
     const nowStr = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
     const isCod = method === 'cod' || paymentLabel.toLowerCase().includes('cash');
 
@@ -1368,6 +1370,7 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
 
     const newOrder = {
       num: orderNum,
+      client_order_id: clientOrderId,
       date: nowStr,
       customer: {
         name: name || user?.name || 'Customer',
@@ -1406,6 +1409,7 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
     // Sync this order to server so admin can see it on ALL computers and phones
     const placement = await api.post('/orders/place', {
       num: newOrder.num,
+      client_order_id: newOrder.client_order_id,
       date: newOrder.date,
       customer: newOrder.customer,
       name: newOrder.customer?.name,
@@ -1455,8 +1459,12 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
       )));
     }
 
+    const placedOrder = placement.data?.order && typeof placement.data.order === 'object'
+      ? { ...newOrder, ...placement.data.order }
+      : newOrder;
+
     const existingOrders = getOrders();
-    saveOrders([newOrder, ...existingOrders]);
+    saveOrders([placedOrder, ...existingOrders]);
 
     saveCart([]);
 
@@ -1465,14 +1473,14 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
 
     notify(
       isCod
-        ? (lang === 'km' ? `🎉 ការបញ្ជាទិញលេខ ${orderNum} ទទួលបានជោគជ័យ!` : `🎉 Order ${orderNum} placed successfully!`)
-        : (lang === 'km' ? `🎉 ការទូទាត់ប្រាក់តាមបាគង KHQR បានជោគជ័យ!` : `🎉 Bakong KHQR Payment for ${orderNum} Received!`),
+        ? (lang === 'km' ? `🎉 ការបញ្ជាទិញលេខ ${placedOrder.num} ទទួលបានជោគជ័យ!` : `🎉 Order ${placedOrder.num} placed successfully!`)
+        : (lang === 'km' ? `🎉 ការទូទាត់ប្រាក់តាមបាគង KHQR បានជោគជ័យ!` : `🎉 Bakong KHQR Payment for ${placedOrder.num} Received!`),
       'success',
       4500
     );
 
     // Show celebration screen with animation and confetti!
-    setSuccessOrder(newOrder);
+    setSuccessOrder(placedOrder);
   };
 
   // Auto-poll Bakong open API every 3.5s to detect live payments (Unconditionally declared hook)

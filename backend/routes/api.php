@@ -304,6 +304,7 @@ Route::prefix('v1')->group(function (): void {
 
         return [
             'num' => $toString($raw['num'] ?? null),
+            'client_order_id' => $toString($raw['client_order_id'] ?? null),
             'date' => $toString($raw['date'] ?? null),
             'customer' => $customer,
             'name' => $customer['name'],
@@ -335,6 +336,7 @@ Route::prefix('v1')->group(function (): void {
     Route::post('orders/place', function (Request $request, TelegramService $telegram) use ($normalizeStoreOrder): JsonResponse {
         $payload = $request->validate([
             'num' => 'required|string|max:120',
+            'client_order_id' => 'nullable|string|max:120',
             'date' => 'nullable|string|max:120',
             'name' => 'nullable|string|max:255',
             'phone' => 'nullable|string|max:60',
@@ -388,7 +390,7 @@ Route::prefix('v1')->group(function (): void {
         $normalized = $normalizeStoreOrder($payload);
 
         $orderWasCreated = false;
-        $stockUpdates = DB::transaction(function () use ($normalized, &$orderWasCreated): array {
+        $stockUpdates = DB::transaction(function () use (&$normalized, &$orderWasCreated): array {
             $ordersRow = SiteContent::query()
                 ->where('key', 'store_orders')
                 ->lockForUpdate()
@@ -398,10 +400,49 @@ Route::prefix('v1')->group(function (): void {
                 $orders = [];
             }
 
+            $clientOrderId = $normalized['client_order_id'];
+            $orderNumberExists = false;
             foreach ($orders as $existingOrder) {
-                if (is_array($existingOrder) && ($existingOrder['num'] ?? null) === $normalized['num']) {
+                if (! is_array($existingOrder)) {
+                    continue;
+                }
+
+                if ($clientOrderId !== '' && ($existingOrder['client_order_id'] ?? null) === $clientOrderId) {
+                    $normalized = $existingOrder;
+
                     return [];
                 }
+
+                if (($existingOrder['num'] ?? null) !== $normalized['num']) {
+                    continue;
+                }
+
+                if (($existingOrder['created_at'] ?? null) === $normalized['created_at']) {
+                    $normalized = $existingOrder;
+
+                    return [];
+                }
+
+                $orderNumberExists = true;
+            }
+
+            if ($clientOrderId !== '' || $orderNumberExists) {
+                $lastOrderSequence = 0;
+                $existingOrderNumbers = [];
+                foreach ($orders as $existingOrder) {
+                    $existingOrderNumber = is_array($existingOrder) ? (string) ($existingOrder['num'] ?? '') : '';
+                    $existingOrderNumbers[] = $existingOrderNumber;
+                    if (preg_match('/^ORD-(\d+)$/', $existingOrderNumber, $matches) === 1) {
+                        $lastOrderSequence = max($lastOrderSequence, (int) $matches[1]);
+                    }
+                }
+
+                do {
+                    $lastOrderSequence++;
+                    $nextOrderNumber = 'ORD-'.str_pad((string) $lastOrderSequence, 4, '0', STR_PAD_LEFT);
+                } while (in_array($nextOrderNumber, $existingOrderNumbers, true));
+
+                $normalized['num'] = $nextOrderNumber;
             }
 
             $productsRow = SiteContent::query()
