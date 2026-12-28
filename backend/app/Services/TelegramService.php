@@ -226,19 +226,14 @@ class TelegramService
                 'parse_mode' => 'HTML',
             ];
             $request = Http::connectTimeout(5)->timeout(10);
-            $uploadedImage = $this->uploadedImageForUrl($photoUrl);
+            $photoAttachment = $this->imageAttachmentForUrl($photoUrl);
 
-            if ($uploadedImage !== null) {
-                $imageContents = base64_decode($uploadedImage->image_data, true);
-                if ($imageContents === false) {
-                    return ['ok' => false, 'error' => 'Stored product image data is invalid.', 'retry_as_text' => true];
-                }
-
+            if ($photoAttachment !== null) {
                 $response = $request->attach(
                     'photo',
-                    $imageContents,
-                    $uploadedImage->filename,
-                    ['Content-Type' => $uploadedImage->mime_type]
+                    $photoAttachment['contents'],
+                    $photoAttachment['filename'],
+                    ['Content-Type' => $photoAttachment['mime_type']]
                 )->post("https://api.telegram.org/bot{$this->botToken}/sendPhoto", $parameters);
             } else {
                 $response = $request->post(
@@ -267,22 +262,15 @@ class TelegramService
             $attachments = [];
 
             foreach ($imageUrls as $index => $imageUrl) {
-                $uploadedImage = $this->uploadedImageForUrl($imageUrl);
+                $photoAttachment = $this->imageAttachmentForUrl($imageUrl);
                 $mediaUrl = $imageUrl;
 
-                if ($uploadedImage !== null) {
-                    $imageContents = base64_decode($uploadedImage->image_data, true);
-                    if ($imageContents === false) {
-                        return ['ok' => false, 'error' => 'Stored product image data is invalid.', 'retry_as_text' => true];
-                    }
-
+                if ($photoAttachment !== null) {
                     $attachmentName = 'photo'.$index;
                     $mediaUrl = 'attach://'.$attachmentName;
                     $attachments[] = [
                         'name' => $attachmentName,
-                        'contents' => $imageContents,
-                        'filename' => $uploadedImage->filename,
-                        'mime_type' => $uploadedImage->mime_type,
+                        ...$photoAttachment,
                     ];
                 }
 
@@ -340,6 +328,105 @@ class TelegramService
         $filename = basename(rawurldecode((string) $urlParts['path']));
 
         return UploadedImage::query()->where('filename', $filename)->first();
+    }
+
+    /**
+     * @return array{contents: string, filename: string, mime_type: string}|null
+     */
+    protected function imageAttachmentForUrl(string $imageUrl): ?array
+    {
+        $uploadedImage = $this->uploadedImageForUrl($imageUrl);
+        if ($uploadedImage !== null) {
+            $imageContents = base64_decode($uploadedImage->image_data, true);
+            if ($imageContents === false) {
+                Log::error('Telegram selected product image could not be decoded.', [
+                    'filename' => $uploadedImage->filename,
+                ]);
+
+                return null;
+            }
+
+            return [
+                'contents' => $imageContents,
+                'filename' => $uploadedImage->filename,
+                'mime_type' => $uploadedImage->mime_type,
+            ];
+        }
+
+        $urlParts = parse_url($imageUrl);
+        if (! is_array($urlParts)) {
+            return null;
+        }
+
+        $scheme = strtolower((string) ($urlParts['scheme'] ?? ''));
+        $host = trim((string) ($urlParts['host'] ?? ''), '[]');
+        if (! in_array($scheme, ['http', 'https'], true)
+            || $host === ''
+            || isset($urlParts['user'])
+            || isset($urlParts['pass'])
+            || ! $this->hasPublicImageHost($host)) {
+            return null;
+        }
+
+        try {
+            $response = Http::connectTimeout(3)
+                ->timeout(8)
+                ->withOptions(['allow_redirects' => false])
+                ->get($imageUrl);
+        } catch (\Throwable) {
+            return null;
+        }
+
+        $mimeType = strtolower(trim(explode(';', (string) $response->header('Content-Type'), 2)[0]));
+        $imageContents = $response->body();
+        if (! $response->successful()
+            || ! str_starts_with($mimeType, 'image/')
+            || strlen($imageContents) > 10 * 1024 * 1024) {
+            return null;
+        }
+
+        $extension = match ($mimeType) {
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+            'image/webp' => 'webp',
+            'image/avif' => 'avif',
+            'image/gif' => 'gif',
+            default => 'img',
+        };
+
+        return [
+            'contents' => $imageContents,
+            'filename' => 'selected-product-image.'.$extension,
+            'mime_type' => $mimeType,
+        ];
+    }
+
+    protected function hasPublicImageHost(string $host): bool
+    {
+        $ipValidationFlags = FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE;
+        if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
+            return filter_var($host, FILTER_VALIDATE_IP, $ipValidationFlags) !== false;
+        }
+
+        $records = @dns_get_record($host, DNS_A | DNS_AAAA);
+        if (! is_array($records) || $records === []) {
+            return false;
+        }
+
+        $resolvedAddress = false;
+        foreach ($records as $record) {
+            $address = $record['ip'] ?? $record['ipv6'] ?? null;
+            if (! is_string($address)) {
+                continue;
+            }
+
+            $resolvedAddress = true;
+            if (filter_var($address, FILTER_VALIDATE_IP, $ipValidationFlags) === false) {
+                return false;
+            }
+        }
+
+        return $resolvedAddress;
     }
 
     protected function sendMessage(string $chatId, string $message): array
