@@ -332,11 +332,7 @@ class TelegramService
     protected function uploadedImageForUrl(string $imageUrl): ?UploadedImage
     {
         $urlParts = parse_url($imageUrl);
-        $applicationHost = parse_url((string) config('app.url'), PHP_URL_HOST);
         if (! is_array($urlParts)
-            || ! is_string($applicationHost)
-            || $applicationHost === ''
-            || strcasecmp((string) ($urlParts['host'] ?? ''), $applicationHost) !== 0
             || ! str_starts_with((string) ($urlParts['path'] ?? ''), '/uploads/')) {
             return null;
         }
