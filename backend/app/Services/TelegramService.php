@@ -238,7 +238,7 @@ class TelegramService
         } catch (\Throwable $e) {
             Log::error('Telegram sendPhoto exception: '.str_replace($this->botToken, '[redacted]', $e->getMessage()));
 
-            return ['ok' => false, 'error' => 'Telegram photo request failed.'];
+            return ['ok' => false, 'error' => 'Telegram photo request failed.', 'retry_as_text' => true];
         }
     }
 
@@ -274,7 +274,7 @@ class TelegramService
         } catch (\Throwable $e) {
             Log::error('Telegram sendMediaGroup exception: '.str_replace($this->botToken, '[redacted]', $e->getMessage()));
 
-            return ['ok' => false, 'error' => 'Telegram media group request failed.'];
+            return ['ok' => false, 'error' => 'Telegram media group request failed.', 'retry_as_text' => true];
         }
     }
 

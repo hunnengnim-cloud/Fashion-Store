@@ -508,7 +508,7 @@ Route::prefix('v1')->group(function (): void {
         });
 
         if ($orderWasCreated) {
-            $telegram->sendOrderReceipt([
+            $telegramResult = $telegram->sendOrderReceipt([
                 'id' => $normalized['num'],
                 'date' => $normalized['date'],
                 'name' => $normalized['name'],
@@ -526,6 +526,13 @@ Route::prefix('v1')->group(function (): void {
                 'courier' => $normalized['courier'],
                 'tracking_number' => $normalized['tracking_number'],
             ]);
+
+            if (! ($telegramResult['ok'] ?? false)) {
+                Log::warning('Telegram order notification was not delivered.', [
+                    'order_id' => $normalized['num'],
+                    'reason' => $telegramResult['error'] ?? $telegramResult['message'] ?? 'Unknown Telegram error.',
+                ]);
+            }
         }
 
         return response()->json([
