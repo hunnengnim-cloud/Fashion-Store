@@ -284,7 +284,7 @@ export default function AdminPage({ theme, onToggleTheme, onNavigate }) {
         const serverNums = new Set(serverOrders.map((o) => o.num));
         const localOnly = localOrders.filter((o) => o.num && !serverNums.has(o.num));
         for (const o of localOnly) {
-          try { await api.post('/orders/place', o, false); } catch { /* ignore */ }
+          try { await api.post('/orders/place', o); } catch { /* ignore */ }
         }
 
         // Final merged list: server orders + any local-only ones just pushed

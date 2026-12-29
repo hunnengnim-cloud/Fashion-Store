@@ -45,6 +45,7 @@ import {
   getProducts,
   getSiteCms,
   getStorefrontLayout,
+  getToken,
   getUser,
   getWishlist,
   isAdminUser,
@@ -2022,6 +2023,18 @@ export default function StorefrontPage({ initialCategory = 'all', theme, onToggl
         onClose={() => setCartOpen(false)}
         onCheckout={() => {
           setCartOpen(false);
+          const currentUser = getUser();
+          if (!currentUser || isAdminUser(currentUser) || !getToken()) {
+            notify(
+              lang === 'km'
+                ? 'សូមចូលគណនីអតិថិជន ឬបង្កើតគណនី មុនពេលទូទាត់។'
+                : 'Please sign in or create a customer account before checkout.',
+              'error',
+              3200
+            );
+            onNavigate('/login');
+            return;
+          }
           setCheckoutOpen(true);
         }}
       />

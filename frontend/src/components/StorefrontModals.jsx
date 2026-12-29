@@ -8,6 +8,7 @@ import {
   getLang,
   getProducts,
   getOrders,
+  getToken,
   getUser,
   isAdminUser,
   notify,
@@ -377,6 +378,8 @@ export function QuickViewModal({ product, isWishlisted, onToggleWishlist, onClos
 export function CartDrawer({ open, items, onClose, onCheckout, lang: propLang }) {
   const lang = propLang || getLang();
   const t = STOREFRONT_T[lang]?.cartModal || STOREFRONT_T.km.cartModal;
+  const cartUser = getUser();
+  const canCheckout = Boolean(cartUser && !isAdminUser(cartUser) && getToken());
   if (!open) return null;
 
   const subtotal = items.reduce((sum, i) => sum + Number(i.sale_price || i.price || 0) * (i.qty || 1), 0);
@@ -587,7 +590,7 @@ export function CartDrawer({ open, items, onClose, onCheckout, lang: propLang })
             </div>
 
             <button type="button" className="luxury-cart-checkout-btn" onClick={onCheckout}>
-              <span>{t.checkoutBtn}</span>
+              <span>{canCheckout ? t.checkoutBtn : (lang === 'km' ? 'ចូលគណនីដើម្បីទិញ' : 'Sign in to Checkout')}</span>
               <span className="luxury-checkout-arrow">→</span>
             </button>
           </div>
@@ -1397,6 +1400,8 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
           product_image: selectedImage,
         };
       }),
+      subtotal,
+      shipping,
       total,
       payment: isCod ? 'Cash on Delivery (COD)' : paymentLabel,
       payment_method: isCod ? 'cod' : 'khqr',
@@ -1419,8 +1424,8 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
       google_maps_url: newOrder.customer?.google_maps_url || null,
       products: newOrder.products || [],
       items: newOrder.products || [],
-      subtotal: total,
-      shipping: 0,
+      subtotal: newOrder.subtotal,
+      shipping: newOrder.shipping,
       total: newOrder.total,
       khr_total: khrTotal,
       payment: newOrder.payment,
@@ -1433,7 +1438,7 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
       courier: newOrder.courier || 'J&T Express 🚚',
       tracking_number: newOrder.tracking_number || null,
       created_at: newOrder.created_at,
-    }, false);
+    });
 
     if (!placement.ok || placement.data?.ok !== true) {
       const serverMessage = placement.data?.errors?.products?.[0] || placement.data?.message;
@@ -1508,7 +1513,7 @@ export function CheckoutModal({ open, items = [], onClose, onNavigateLogin, onOp
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!user || isAdminUser(user)) {
+    if (!user || isAdminUser(user) || !getToken()) {
       notify(lang === 'km' ? 'សូមចូលគណនីអតិថិជនដើម្បីធ្វើការបញ្ជាទិញ។' : 'Please sign in with a customer account to place orders.', 'error', 3200);
       onClose();
       onNavigateLogin();
@@ -2234,6 +2239,23 @@ export function OrdersModal({ open, orders, onClose, lang: customLang }) {
   const [expandedFlow, setExpandedFlow] = useState({});
   const [copiedTracking, setCopiedTracking] = useState(null);
   const [confirmingNum, setConfirmingNum] = useState(null);
+  const [receiptOrder, setReceiptOrder] = useState(null);
+
+  const getReceiptBreakdown = (order) => {
+    const itemSubtotal = (order.products || []).reduce(
+      (sum, product) => sum + Number(product.price || 0) * Number(product.qty || 0),
+      0
+    );
+    const total = Number(order.total || 0);
+    const subtotal = Number(order.subtotal ?? total);
+    const shipping = Number(order.shipping || 0);
+    const storedBreakdownMatchesItems = Math.abs(subtotal + shipping - total) < 0.01
+      && Math.abs(subtotal - itemSubtotal) < 0.01;
+
+    return storedBreakdownMatchesItems
+      ? { subtotal, shipping }
+      : { subtotal: itemSubtotal, shipping: Math.max(0, total - itemSubtotal) };
+  };
 
   if (!open) return null;
 
@@ -2416,7 +2438,10 @@ export function OrdersModal({ open, orders, onClose, lang: customLang }) {
     );
   };
 
+  const receiptBreakdown = receiptOrder ? getReceiptBreakdown(receiptOrder) : null;
+
   return (
+    <>
     <div
       className="modal-overlay open"
       onClick={(e) => {
@@ -2533,6 +2558,17 @@ export function OrdersModal({ open, orders, onClose, lang: customLang }) {
                         >
                           {getStatusText(o.status)}
                         </span>
+
+                        {isPaid && (
+                          <button
+                            type="button"
+                            className="order-receipt-btn"
+                            onClick={() => setReceiptOrder(o)}
+                          >
+                            <span aria-hidden="true">🧾</span>
+                            <span>{lang === 'km' ? 'មើលបង្កាន់ដៃ' : 'View Receipt'}</span>
+                          </button>
+                        )}
 
                         <button
                           type="button"
@@ -2821,6 +2857,94 @@ export function OrdersModal({ open, orders, onClose, lang: customLang }) {
         </div>
       </div>
     </div>
+    {receiptOrder && (
+      <div
+        className="modal-overlay open customer-receipt-overlay"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) setReceiptOrder(null);
+        }}
+      >
+        <div className="modal customer-receipt-dialog" role="dialog" aria-modal="true" aria-label={lang === 'km' ? 'បង្កាន់ដៃការទិញ' : 'Purchase receipt'}>
+          <div className="customer-receipt-toolbar">
+            <strong>{lang === 'km' ? 'បង្កាន់ដៃការទិញ' : 'Purchase Receipt'}</strong>
+            <div className="customer-receipt-actions">
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => window.print()}>
+                {lang === 'km' ? 'បោះពុម្ពបង្កាន់ដៃ' : 'Print Receipt'}
+              </button>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setReceiptOrder(null)}>
+                {lang === 'km' ? 'បិទ' : 'Close'}
+              </button>
+            </div>
+          </div>
+
+          <article className="customer-order-receipt-paper">
+            <header className="customer-receipt-heading">
+              <div className="customer-receipt-brand">Fashion Store</div>
+              <div>{lang === 'km' ? 'បង្កាន់ដៃទិញទំនិញ' : 'Purchase Receipt'}</div>
+              <span className="customer-receipt-paid">{lang === 'km' ? 'បានបង់ប្រាក់' : 'PAID'}</span>
+            </header>
+
+            <div className="customer-receipt-meta">
+              <div>
+                <span>{lang === 'km' ? 'លេខបញ្ជាទិញ' : 'Order number'}</span>
+                <strong>#{receiptOrder.num}</strong>
+              </div>
+              <div>
+                <span>{lang === 'km' ? 'កាលបរិច្ឆេទ' : 'Order date'}</span>
+                <strong>{receiptOrder.date}</strong>
+              </div>
+            </div>
+
+            <section className="customer-receipt-customer">
+              <h4>{lang === 'km' ? 'ព័ត៌មានអតិថិជន' : 'Customer'}</h4>
+              <strong>{receiptOrder.customer?.name || receiptOrder.name || (lang === 'km' ? 'អតិថិជន' : 'Customer')}</strong>
+              {(receiptOrder.customer?.phone || receiptOrder.phone) && <span>{receiptOrder.customer?.phone || receiptOrder.phone}</span>}
+              {(receiptOrder.customer?.address || receiptOrder.address) && <span>{receiptOrder.customer?.address || receiptOrder.address}</span>}
+            </section>
+
+            <table className="customer-receipt-items">
+              <thead>
+                <tr>
+                  <th>{lang === 'km' ? 'ទំនិញ' : 'Item'}</th>
+                  <th>{lang === 'km' ? 'ចំនួន' : 'Qty'}</th>
+                  <th>{lang === 'km' ? 'តម្លៃ' : 'Price'}</th>
+                  <th>{lang === 'km' ? 'សរុប' : 'Total'}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(receiptOrder.products || []).map((product, index) => (
+                  <tr key={`${product.sku || product.name}-${index}`}>
+                    <td>
+                      <strong>{product.name}</strong>
+                      {(product.size || product.color) && (
+                        <small>{[product.size && `${lang === 'km' ? 'ទំហំ' : 'Size'}: ${product.size}`, product.color && `${lang === 'km' ? 'ពណ៌' : 'Color'}: ${product.color}`].filter(Boolean).join(' · ')}</small>
+                      )}
+                    </td>
+                    <td>{product.qty}</td>
+                    <td>{formatUSD(product.price)}</td>
+                    <td>{formatUSD(Number(product.price || 0) * Number(product.qty || 0))}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            <div className="customer-receipt-totals">
+              <div><span>{lang === 'km' ? 'សរុបទំនិញ' : 'Subtotal'}</span><strong>{formatUSD(receiptBreakdown.subtotal)}</strong></div>
+              <div><span>{lang === 'km' ? 'ថ្លៃដឹកជញ្ជូន' : 'Delivery'}</span><strong>{receiptBreakdown.shipping > 0 ? formatUSD(receiptBreakdown.shipping) : (lang === 'km' ? 'ឥតគិតថ្លៃ' : 'Free')}</strong></div>
+              <div className="customer-receipt-grand-total"><span>{lang === 'km' ? 'បានបង់សរុប' : 'Total paid'}</span><strong>{formatUSD(receiptOrder.total)}</strong></div>
+              <div className="customer-receipt-khr">{formatKHR(receiptOrder.total)}</div>
+            </div>
+
+            <footer className="customer-receipt-footer">
+              <div><span>{lang === 'km' ? 'វិធីបង់ប្រាក់' : 'Payment method'}:</span> {receiptOrder.payment || (lang === 'km' ? 'សាច់ប្រាក់ពេលដឹកជញ្ជូន' : 'Cash on Delivery')}</div>
+              {receiptOrder.tracking_number && <div><span>{lang === 'km' ? 'លេខតាមដាន' : 'Tracking number'}:</span> {receiptOrder.tracking_number}</div>}
+              <p>{lang === 'km' ? 'អរគុណសម្រាប់ការទិញទំនិញជាមួយ Fashion Store!' : 'Thank you for shopping with Fashion Store!'}</p>
+            </footer>
+          </article>
+        </div>
+      </div>
+    )}
+    </>
   );
 }
 

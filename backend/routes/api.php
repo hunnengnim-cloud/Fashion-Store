@@ -587,7 +587,7 @@ Route::prefix('v1')->group(function (): void {
             'order' => $normalized,
             'stock_updates' => $stockUpdates,
         ]);
-    })->name('orders.place');
+    })->middleware('auth:sanctum')->name('orders.place');
 
     // ── Bakong KHQR Payment Gateway ──────────────────────────────
     Route::prefix('payment/bakong')->name('payment.bakong.')->group(function (): void {
